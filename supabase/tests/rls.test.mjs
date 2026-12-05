@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -427,11 +427,11 @@ test('2 etap: admin efase l pou yon moun ki pèdi telefòn, jounal kenbe', async
   await denied(as('admin', 'select * from admin_security_log'));
 });
 // ---------- Klinik S3 (0015) ----------
-const clinic = async () => {
+const clinic = async (paid = true, roles = ['doctor', 'nurse', 'receptionist', 'cashier', 'lab_tech']) => {
   const owner = await user(`k${seq}`);
   const c = { owner, id: (await as(owner, `select create_establishment('Klinik Tès', 1, null, 'clinic') id`))[0].id };
-  await pay(c, 'clinic-basic', 'month', 100000);
-  for (const r of ['doctor', 'nurse', 'receptionist', 'cashier', 'lab_tech']) c[r] = await add(c, r);
+  if (paid) await pay(c, 'clinic-basic', 'month', 100000);
+  for (const r of roles) c[r] = await add(c, r);
   return c;
 };
 const P = (x = {}) => JSON.stringify({ first_name: 'Rose', last_name: 'Pierre', sex: 'F', birth_date: '1990-05-01', phone: '3712-0000', ...x });
@@ -495,4 +495,90 @@ test('klinik: sèvis ak depatman (admin sèlman, non inik)', async () => {
   await denied(as(c.doctor, `select save_service($1,null,'X',null,1)`, [c.id]));
   const setup = (await as(c.receptionist, 'select clinic_setup($1) s', [c.id]))[0].s;
   assert.equal(setup.services.length, 2); assert.equal(setup.departments[0].name, 'Pedyatri');
+});
+// ---------- Klinik S4 (0017): fil datant, triyaj, ijans, nòt, randevou ----------
+const patient = async (c, x = {}) => (await as(c.receptionist, 'select save_patient($1,$2,$3,true) r', [c.id, op(), P(x)]))[0].r.patient.id;
+const visitOf = async (c, who, pid, emergency = false) =>
+  (await as(who, 'select check_in($1,$2,$3,null,null,$4) r', [c.id, op(), pid, emergency]))[0].r;
+const queue = async (c, who) => (await as(who, 'select queue_today($1) q', [c.id]))[0].q.visits;
+test('klinik S4: arive, tikè, yon sèl vizit ouvè, lòd fil la (ijans, koulè, lè)', async () => {
+  const c = await clinic();
+  const p1 = await patient(c), p2 = await patient(c, { first_name: 'Jak' }), p3 = await patient(c, { first_name: 'Mari' });
+  const o = op();
+  const v1 = (await as(c.receptionist, 'select check_in($1,$2,$3) r', [c.id, o, p1]))[0].r;
+  assert.equal(v1.status, 'saved'); assert.equal(v1.visit.ticket_no, 1);
+  assert.deepEqual((await as(c.receptionist, 'select check_in($1,$2,$3) r', [c.id, o, p1]))[0].r, v1);
+  assert.equal((await visitOf(c, c.receptionist, p1)).status, 'already_open');
+  const v2 = (await visitOf(c, c.receptionist, p2)).visit, v3 = (await visitOf(c, c.receptionist, p3)).visit;
+  assert.equal(v3.ticket_no, 3);
+  await as(c.nurse, 'select triage_visit($1,$2,$3,$4,$5,$6)', [c.id, op(), v2.id, 'yellow', 'Tèt fè mal', JSON.stringify({ bp_sys: 130, bp_dia: 85, temp_c: 37.2 })]);
+  await as(c.cashier, 'select flag_emergency($1,$2)', [c.id, v3.id]);
+  const q = await queue(c, c.receptionist);
+  assert.deepEqual(q.map((v) => v.ticket_no), [3, 2, 1]);
+  assert.equal(q[1].reason, null);                                     // resepsyonis pa wè motif la
+  assert.equal((await queue(c, c.nurse))[1].reason, 'Tèt fè mal');
+  await denied(as(c.cashier, 'select check_in($1,$2,$3)', [c.id, op(), p1]));
+});
+test('klinik S4: ijans pase menm an lekti sèlman; retire l mande enfimyè/doktè + rezon', async () => {
+  const c = await clinic(false, ['doctor', 'nurse', 'receptionist', 'lab_tech']); const pid = await patient(c);
+  await expire(c);
+  assert.equal((await ent(c)).status, 'read_only');
+  await assert.rejects(as(c.receptionist, 'select check_in($1,$2,$3)', [c.id, op(), pid]), /read_only/);
+  const v = (await visitOf(c, c.lab_tech, pid, true)).visit;
+  assert.equal(v.is_emergency, true);
+  await denied(as(c.receptionist, `select downgrade_emergency($1,$2,'pa grav')`, [c.id, v.id]));
+  await assert.rejects(as(c.nurse, `select downgrade_emergency($1,$2,'')`, [c.id, v.id]), /reason_required/);
+  const d = (await as(c.nurse, `select downgrade_emergency($1,$2,'Siy vital nòmal') r`, [c.id, v.id]))[0].r;
+  assert.equal(d.is_emergency, false);
+  await denied(db.query(`select 1`).then(() => as(c.doctor, 'delete from emergency_events')));
+  await assert.rejects(db.query('update emergency_events set reason = null'));
+});
+test('klinik S4: triyaj wouj = ijans; siy vital kontwole; resepsyonis pa ka anile yon ijans', async () => {
+  const c = await clinic(); const pid = await patient(c);
+  const v = (await visitOf(c, c.receptionist, pid)).visit;
+  await assert.rejects(as(c.nurse, 'select triage_visit($1,$2,$3,$4,null,$5)', [c.id, op(), v.id, 'red', JSON.stringify({ temp_c: 70 })]), /vitals_range/);
+  await assert.rejects(as(c.nurse, 'select triage_visit($1,$2,$3,$4,null,$5)', [c.id, op(), v.id, 'red', JSON.stringify({ bp_sys: 120 })]), /vitals_range/);
+  await assert.rejects(as(c.nurse, 'select triage_visit($1,$2,$3,$4,null,null)', [c.id, op(), v.id, 'purple']), /priority/);
+  await denied(as(c.receptionist, 'select triage_visit($1,$2,$3,$4,null,null)', [c.id, op(), v.id, 'green']));
+  const t = (await as(c.nurse, 'select triage_visit($1,$2,$3,$4,null,$5) r', [c.id, op(), v.id, 'red', JSON.stringify({ spo2: 85, pulse: 130 })]))[0].r.visit;
+  assert.equal(t.is_emergency, true); assert.equal(t.status, 'triaged');
+  await assert.rejects(as(c.receptionist, `select set_visit_status($1,$2,'left')`, [c.id, v.id]), /emergency_open/);
+  await denied(as(c.receptionist, `select set_visit_status($1,$2,'in_consult')`, [c.id, v.id]));
+  await as(c.doctor, `select set_visit_status($1,$2,'in_consult')`, [c.id, v.id]);
+  await assert.rejects(as(c.doctor, `select set_visit_status($1,$2,'in_consult')`, [c.id, v.id]), /visit_state/);
+});
+test('klinik S4: nòt pa janm chanje, koreksyon ak rezon, dosye medikal ekri nan jounal', async () => {
+  const c = await clinic(); const pid = await patient(c);
+  const v = (await visitOf(c, c.receptionist, pid)).visit;
+  const n1 = (await as(c.doctor, 'select save_note($1,$2,$3,$4) r', [c.id, op(), v.id, JSON.stringify({ subjective: 'Lafyèv 3 jou', diagnosis: 'Malarya', icd10: 'b54' })]))[0].r.id;
+  await assert.rejects(as(c.doctor, 'select save_note($1,$2,$3,$4)', [c.id, op(), v.id, JSON.stringify({ subjective: '  ' })]), /note_invalid/);
+  await assert.rejects(as(c.doctor, 'select save_note($1,$2,$3,$4)', [c.id, op(), v.id, JSON.stringify({ diagnosis: 'X', amends: n1 })]), /note_invalid/);
+  await as(c.doctor, 'select save_note($1,$2,$3,$4)', [c.id, op(), v.id, JSON.stringify({ diagnosis: 'Tifoyid', amends: n1, amend_reason: 'Rezilta laboratwa' })]);
+  await denied(as(c.receptionist, 'select save_note($1,$2,$3,$4)', [c.id, op(), v.id, JSON.stringify({ plan: 'x' })]));
+  await denied(as(c.owner, 'select patient_clinical($1,$2)', [c.id, pid]));
+  await denied(as(c.cashier, 'select patient_clinical($1,$2)', [c.id, pid]));
+  const h = (await as(c.nurse, 'select patient_clinical($1,$2) h', [c.id, pid]))[0].h;
+  assert.equal(h[0].notes.length, 2); assert.equal(h[0].notes[0].icd10, 'B54'); assert.equal(h[0].notes[1].amends, n1);
+  await assert.rejects(db.query(`update clinical_notes set diagnosis = 'X'`));
+  await assert.rejects(db.query('delete from vitals'));
+  const log = (await as(c.owner, 'select patient_access($1,$2) l', [c.id, pid]))[0].l;
+  assert.equal(log[0].action, 'clinical');
+  await as(c.doctor, `select set_visit_status($1,$2,'done')`, [c.id, v.id]);
+  assert.equal((await visitOf(c, c.receptionist, pid)).status, 'saved');  // nouvo vizit apre l fini
+});
+test('klinik S4: randevou (klinisyen sèlman, arive = vizit, lòt klinik pa wè)', async () => {
+  const c = await clinic(), d = await clinic(); const pid = await patient(c);
+  const at = new Date(Date.now() + 864e5).toISOString();
+  await assert.rejects(as(c.receptionist, 'select save_appointment($1,$2,$3)', [c.id, op(), JSON.stringify({ patient_id: pid, starts_at: at, clinician_id: U[c.cashier] })]), /not_clinician/);
+  const a = (await as(c.receptionist, 'select save_appointment($1,$2,$3) r', [c.id, op(), JSON.stringify({ patient_id: pid, starts_at: at, clinician_id: U[c.doctor], note: 'Kontwòl' })]))[0].r.appointment;
+  assert.equal(a.clinician, `${c.doctor}@test.ht`);
+  const day = new Date(Date.now() + 864e5).toLocaleString('en-CA', { timeZone: 'America/Port-au-Prince' }).slice(0, 10);
+  assert.equal((await as(c.cashier, 'select jsonb_array_length(appointments_day($1,$2)) n', [c.id, day]))[0].n, 1);
+  await denied(as(d.owner, 'select appointments_day($1,$2)', [c.id, day]));
+  await denied(as(c.cashier, 'select save_appointment($1,$2,$3)', [c.id, op(), JSON.stringify({ patient_id: pid, starts_at: at })]));
+  const v = (await as(c.receptionist, 'select check_in($1,$2,$3,null,$4) r', [c.id, op(), pid, a.id]))[0].r.visit;
+  assert.equal(v.clinician_id, U[c.doctor]);
+  await assert.rejects(as(c.receptionist, `select set_appointment_status($1,$2,'cancelled')`, [c.id, a.id]), /appointment_state/);
+  const cl = (await as(c.receptionist, 'select clinic_clinicians($1) l', [c.id]))[0].l;
+  assert.deepEqual(cl.map((x) => x.role).sort(), ['doctor', 'nurse']);
 });
