@@ -45,7 +45,7 @@ export const appbar = (s, title, sub, back) => html`<header class="appbar">
 /** Plas rezève pandan done yo ap chaje, pou paj la pa sote. */
 export const skeleton = (rows = 3) => html`<div class="skeleton" aria-busy="true" role="status"><span class="sr-only">${t('auth.wait')}</span>
   ${Array.from({ length: rows }, () => html`<div class="card row" aria-hidden="true"><span class="bone thumb"></span><span class="grow"><span class="bone line"></span><span class="bone line short"></span></span></div>`)}</div>`;
-export const statusline = (s) => html`<div class="statusline"><span id="sync">${syncPill(s)}</span>${s.account ? '' : html`<span class="pill demo">${t('demo.badge')}</span>`}${s.account ? html`<a class="pill" href="#/plans">${t(`plan.${s.account.entitlement.plan_code}`)}: ${t(`planStatus.${s.account.entitlement.status}`)}</a>` : ''}</div>`;
+export const statusline = (s) => html`<div class="statusline"><span id="sync">${syncPill(s)}</span>${s.account ? '' : html`<span class="pill demo">${t('demo.badge')}</span>`}${s.account ? html`<a class="pill" href="#/plans">${t(`plan.${String(s.account.entitlement.plan_code).replace(/^[a-z_]+-/, '')}`)}: ${t(`planStatus.${s.account.entitlement.status}`)}</a>` : ''}</div>`;
 
 /** Pri nan deviz ki chwazi a; si to a poko mete, nou kenbe deviz pwodwi a. */
 export function price(s, minor, from = 'HTG') {

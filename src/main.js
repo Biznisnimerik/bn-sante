@@ -33,7 +33,7 @@ const state = {
   products: [], sub: [], cart: new Map(), currency: 'HTG', rates: {}, query: '', category: 'all', onlyLow: false,
   online: navigator.onLine, queue: { pending: 0, review: 0 }, canInstall: false,
   // auth !== null: nou sou yon ekran kont. account === null: mòd demonstrasyon.
-  auth: freshAuth('loading'), admin: null, user: null, account: null, team: [], pending: [], teamError: '',
+  auth: freshAuth('loading'), admin: null, user: null, account: null, team: [], pending: [], teamError: '', planList: null,
 };
 let db = null;
 let installEvent = null;
@@ -101,12 +101,17 @@ const buy = createBuyController({ state, getBackend: () => backend, stock, rende
 const scan = createScanController({ state, buy, stock, render });
 const fin = createFinController({ state, getBackend: () => backend, stock, sales, render, toast });
 const intel = createIntelController({ state, getBackend: () => backend, stock, sales, render });
-const entered = () => { if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); };
+const entered = () => { if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); };
 // Chaje stock la ak vant yo (famasi ki konekte a, oswa done demonstrasyon yo)
 function openStock() {
   stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset();
   state.sub = segments().slice(1);
   Promise.all([stock.load(), sales.load()]).then(entered);
+}
+// Pri yo soti nan baz la (admin ka chanje yo). San koneksyon: valè enstalasyon yo (core/plans.js).
+async function loadPlans() {
+  if (!backend?.plans) return;
+  try { state.planList = await backend.plans(); if (route() === 'plans' && !state.auth) render(); } catch (err) { console.warn(err); }
 }
 const admin = createAdminController({ getBackend: () => backend, state, render });
 async function showAuth(view, extra) {
@@ -182,7 +187,7 @@ const FORMS = {
   },
   forgot: async (d) => { await backend.resetPassword(d.email.trim()); await showAuth('login', { info: 'auth.resetSent', email: d.email }); },
   password: async (d) => { await backend.updatePassword(d.password); await enter(); toast(t('auth.passwordSaved')); },
-  establishment: async (d) => { await backend.createEstablishment(d.name.trim(), Number(d.city), d.locality?.trim()); await enter(); },
+  establishment: async (d) => { await backend.createEstablishment(d.name.trim(), Number(d.city), d.locality?.trim(), d.kind || 'pharmacy'); await enter(); },
 };
 
 async function submitForm(form, submitter) {

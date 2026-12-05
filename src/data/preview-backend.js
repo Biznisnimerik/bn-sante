@@ -1,5 +1,6 @@
 // SÈLMAN pou apèsi a: tout bagay rete nan memwa, pa gen sèvè, pa gen vrè kont.
 import { BackendError } from './backend.js';
+import { DEFAULT_PLANS, CYCLE_MONTHS } from '../core/plans.js';
 import CITIES from './preview-cities.js';
 import { createMemoryInventory } from './memory-inventory.js';
 import { demoInventory } from './demo.js';
@@ -14,12 +15,13 @@ export function createPreviewBackend() {
   const FEATURES = { offline: typeof location !== 'undefined' && /[?&]offline/.test(location.search), patients: 'none', multi_branch: false };
   // Egzanp envante pou montre panèl admin lan
   const later = (days) => new Date(Date.now() + days * 864e5).toISOString();
-  const sample = (id, name, city, verification, plan_code, status, days) => ({ id, name, department: 'Nord', city, locality: city ? null : 'Zòn egzanp',
+  const sample = (id, name, city, verification, plan_code, status, days) => ({ id, name, kind: id === 'egzanp-c' ? 'clinic' : 'pharmacy', department: 'Nord', city, locality: city ? null : 'Zòn egzanp',
     verification, owner_email: `${id}@egzanp.ht`, plan_code, status, valid_until: later(days), active_members: 2 });
   const shops = [sample('egzanp-a', 'Famasi Egzanp A', 'Cap-Haïtien', 'pending', 'free', 'trial', 24),
-    sample('egzanp-b', 'Famasi Egzanp B', 'Limbé', 'verified', 'basic', 'active', 5), sample('egzanp-c', 'Famasi Egzanp C', null, 'pending', 'free', 'read_only', -3)];
+    sample('egzanp-b', 'Famasi Egzanp B', 'Limbé', 'verified', 'basic', 'active', 5), sample('egzanp-c', 'Klinik Egzanp C', null, 'pending', 'clinic-free', 'read_only', -3)];
   const history = {};
-  const quote = (x) => ({ amount_minor: x.amount, period_start: later(0), period_end: later(x.cycle === 'year' ? 365 : 30), credit_minor: 0 });
+  const plans = DEFAULT_PLANS.map((p) => ({ ...p, prices: { ...p.prices } }));
+  const quote = (x) => ({ amount_minor: x.amount, period_start: later(0), period_end: later((CYCLE_MONTHS[x.cycle] || 1) * 30), credit_minor: 0 });
   const login = async (email) => { user = { id: 'preview-user', email }; return { session: {} }; };
   const inventory = createMemoryInventory(FEATURES.offline ? { products: demoInventory() } : {});   // ?offline = tès: katalòg demo deja ladan
   const sales = createMemorySales(inventory, { establishment: () => ({ name: establishment?.name || 'Famasi' }) });
@@ -56,17 +58,23 @@ export function createPreviewBackend() {
     },
     memberships: async () => (establishment ? [{ role: 'owner', establishment }] : []),
     cities: async () => CITIES,
-    createEstablishment: async (name) => {
-      establishment = { id: 'preview-establishment', name, verification: 'pending' };
+    plans: async () => plans.map((p) => ({ ...p })),
+    adminUpdatePlan: async (x) => {
+      const p = plans.find((q) => q.code === x.code);
+      Object.assign(p, { name: x.name, max_members: x.max, is_active: x.active, prices: x.month ? { HTG: { month: x.month } } : {} });
+      return { ...p };
+    },
+    createEstablishment: async (name, _city, _locality, kind = 'pharmacy') => {
+      establishment = { id: 'preview-establishment', name, kind, verification: 'pending' };
       team = [{ user_id: 'preview-user', email: user.email, role: 'owner', is_active: true }]; invites = [];
       return establishment.id;
     },
-    entitlement: async () => ({ plan_code: 'free', status: 'trial', max_members: 2, features: FEATURES, can_write: true,
-      active_members: 1, offline_max_days: 7, valid_until: new Date(Date.now() + 30 * 864e5).toISOString() }),
+    entitlement: async () => ({ plan_code: establishment?.kind === 'clinic' ? 'clinic-free' : 'free', status: 'trial', max_members: establishment?.kind === 'clinic' ? 5 : 3, features: FEATURES, can_write: true,
+      active_members: 1, offline_max_days: 7, valid_until: new Date(Date.now() + 15 * 864e5).toISOString() }),
     team: async () => team,
     invitations: async () => invites,
     invite: async (_, email, role) => {
-      if (team.length + invites.length >= 2) throw new BackendError('error.memberLimit');
+      if (team.length + invites.length >= 3) throw new BackendError('error.memberLimit');
       invites.push({ id: `inv-${++seq}`, email: email.toLowerCase(), role });
     },
     revoke: async (id) => { invites = invites.filter((i) => i.id !== id); },

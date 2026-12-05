@@ -5,6 +5,7 @@ import { formatMoney } from '../core/money.js';
 import { ecgPath } from '../design/art.js';
 import { icon } from '../design/icons.js';
 import { appbar, formatDate } from './ui.js';
+import { KINDS, CYCLES, planAmount, monthPrice, tierOf, plansFor, DEFAULT_PLANS } from '../core/plans.js';
 
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
 const langBar = () => html`<div class="segment auth-lang">${LANGS.map(([c, n]) => html`<button type="button" data-lang="${c}" lang="${c}" aria-pressed="${String(getLang() === c)}">${n}</button>`)}</div>`;
@@ -34,6 +35,9 @@ export function authScreen(a, preview) {
     return shell(t('onboard.title'), a.user?.email, html`${messages(a)}
       ${a.invitations.length ? html`<section class="stack"><h2 class="h2">${t('onboard.invited')}</h2>${a.invitations.map((i) => html`<div class="invite"><div class="grow"><b>${i.establishment_name}</b><p class="meta">${t(`role.${i.role}`)}</p></div><button class="btn" data-accept="${i.id}">${t('onboard.accept')}</button></div>`)}</section>` : ''}
       <form data-form="establishment" class="stack"><h2 class="h2">${t('onboard.create')}</h2>
+        <fieldset class="kinds"><legend>${t('onboard.kind')}</legend>${KINDS.map((k, i) => html`<label class="kind ${k.ready ? '' : 'soon'}">
+          <input type="radio" name="kind" value="${k.code}" ${raw(k.ready ? (i === 0 ? 'checked' : '') : 'disabled')}><span class="grow">${t(`kind.${k.code}`)}</span>
+          ${k.ready ? '' : html`<span class="tag low">${t('kind.soon')}</span>`}</label>`)}</fieldset>
         ${field('name', t('onboard.name'), 'required minlength="2" maxlength="120" autocomplete="organization"', a.establishmentName)}
         <label class="field">${t('onboard.department')}<select name="department" required><option value="">${t('onboard.chooseDepartment')}</option>${departments.map((d) => html`<option value="${d}">${d}</option>`)}</select></label>
         <label class="field">${t('onboard.city')}<select name="city" required disabled><option value="">${t('onboard.chooseCity')}</option></select></label>
@@ -55,7 +59,7 @@ export const cityOptions = (cities, department) => html`<option value="">${t('on
 export function planBadge(s) {
   const e = s.account?.entitlement;
   if (!e) return '';
-  return html`<a class="pill ${e.can_write ? '' : 'demo'}" href="#/plans">${t(`plan.${e.plan_code}`)}: ${t(`planStatus.${e.status}`)}</a>`;
+  return html`<a class="pill ${e.can_write ? '' : 'demo'}" href="#/plans">${planName(e.plan_code)}: ${t(`planStatus.${e.status}`)}</a>`;
 }
 
 export function team(s) {
@@ -74,16 +78,30 @@ export function team(s) {
   return html`${appbar(s, t('team.title'), a?.establishment.name || t('home.establishment'))}<div class="content">${body}</div>`;
 }
 
-const PLANS = [['free', 0, 2, ['online', 'readonlyAfter']], ['basic', 50000, 5, ['offline', 'network', 'patientsBasic']],
-  ['plus', 100000, 20, ['offline', 'network', 'patientsAdvanced', 'forecast', 'branches']], ['custom', null, null, ['custom']]];
+const CYCLE_LABEL = { month: 'plan.cycle.month', quarter: 'plan.cycle.quarter', half: 'plan.cycle.half', year: 'plan.cycle.year' };
+const planFeatures = (p) => {
+  const f = p.features || {}, out = [];
+  if (p.tier === 'free') out.push('trial15', 'readonlyAfter');
+  if (p.tier === 'custom') return ['custom'];
+  if (f.offline) out.push('offline');
+  if (f.forecast) out.push('forecast');
+  if (f.scan && f.scan !== 'none') out.push('scan');
+  if (f.multi_branch) out.push('branches');
+  return out;
+};
+export const planName = (code) => t(`plan.${tierOf(code)}`);
 export function plans(s) {
-  const e = s.account?.entitlement;
-  return html`${appbar(s, t('plan.title'), t('plan.lead'))}<div class="content">
-    ${e ? html`<p class="card panel"><b>${t(`plan.${e.plan_code}`)}: ${t(`planStatus.${e.status}`)}</b><span class="meta">${t('plan.until', { d: formatDate(e.valid_until.slice(0, 10)) })}</span></p>` : ''}
-    <div class="plans">${PLANS.map(([code, price, max, feats]) => html`<section class="card plan ${e?.plan_code === code ? 'current' : ''} ${code === 'plus' ? 'featured' : ''}">
-      <h2>${t(`plan.${code}`)}</h2>
-      <p class="plan-price">${price === null ? t('plan.onDemand') : price === 0 ? t('plan.freeDays') : t('plan.perMonth', { p: formatMoney(price, 'HTG') })}</p>
-      ${price ? html`<p class="meta">${t('plan.perYear', { p: formatMoney(price * 10, 'HTG') })}</p>` : ''}
-      <ul class="rules">${max ? html`<li>${icon('shield')}<span>${t('plan.users', { n: max })}</span></li>` : ''}${feats.map((f) => html`<li>${icon('shield')}<span>${t(`feature.${f}`)}</span></li>`)}</ul></section>`)}</div>
+  const e = s.account?.entitlement, kind = s.account?.establishment?.kind || 'pharmacy';
+  const list = plansFor(s.planList || DEFAULT_PLANS, kind);
+  return html`${appbar(s, t('plan.title'), t(`plan.lead.${kind}`))}<div class="content">
+    ${e ? html`<p class="card panel"><b>${planName(e.plan_code)}: ${t(`planStatus.${e.status}`)}</b><span class="meta">${t('plan.until', { d: formatDate(e.valid_until.slice(0, 10)) })}</span></p>` : ''}
+    <div class="plans">${list.map((p) => {
+      const m = monthPrice(p);
+      return html`<section class="card plan ${e?.plan_code === p.code ? 'current' : ''} ${p.tier === 'pro' ? 'featured' : ''}">
+      <h2>${planName(p.code)}</h2>
+      <p class="plan-price">${p.tier === 'custom' ? t('plan.onDemand') : p.tier === 'free' ? t('plan.freeDays') : t('plan.perMonth', { p: formatMoney(m, 'HTG') })}</p>
+      ${m ? html`<ul class="plan-cycles">${CYCLES.slice(1).map((c) => html`<li><span>${t(CYCLE_LABEL[c])}</span><b>${formatMoney(planAmount(m, c), 'HTG')}</b></li>`)}</ul>` : ''}
+      <ul class="rules">${p.max_members ? html`<li>${icon('users')}<span>${t('plan.users', { n: p.max_members })}</span></li>` : ''}${planFeatures(p).map((f) => html`<li>${icon('check')}<span>${t(`feature.${f}`)}</span></li>`)}</ul></section>`;
+    })}</div>
     <p class="meta">${t('plan.future')}</p></div>`;
 }
