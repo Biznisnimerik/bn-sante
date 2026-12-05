@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -582,4 +582,115 @@ test('klinik S4: randevou (klinisyen sèlman, arive = vizit, lòt klinik pa wè)
   await assert.rejects(as(c.receptionist, `select set_appointment_status($1,$2,'cancelled')`, [c.id, a.id]), /appointment_state/);
   const cl = (await as(c.receptionist, 'select clinic_clinicians($1) l', [c.id]))[0].l;
   assert.deepEqual(cl.map((x) => x.role).sort(), ['doctor', 'nurse']);
+});
+// ---------- Klinik S5 (0019): fakti, asirans, rabè, kès ----------
+const J = (x) => JSON.stringify(x);
+const billed = async (c, price = 50000) => {
+  const svc = (await as(c.owner, `select save_service($1,null,$2,null,$3) id`, [c.id, `Konsiltasyon ${op().slice(0, 6)}`, price]))[0].id;
+  const pid = await patient(c, { first_name: `P${op().slice(0, 5)}` });
+  const v = (await as(c.receptionist, 'select check_in($1,$2,$3,$4) r', [c.id, op(), pid, svc]))[0].r.visit;
+  const inv = (await as(c.receptionist, 'select visit_invoice($1,$2) i', [c.id, v.id]))[0].i;
+  return { svc, pid, v, inv };
+};
+const payInv = async (c, who, inv, payments) => (await as(who, 'select pay_invoice($1,$2,$3,$4) r', [c.id, op(), inv, J(payments)]))[0].r;
+test('klinik S5: fakti otomatik nan check-in, nimewo ANE-000001, kesye pa wè dyagnostik', async () => {
+  const c = await clinic();
+  const yr = new Date().toLocaleString('en-CA', { timeZone: 'America/Port-au-Prince' }).slice(0, 4);
+  const { inv, pid } = await billed(c);
+  assert.equal(inv.invoice_no, `${yr}-000001`);
+  assert.equal(inv.lines.length, 1); assert.equal(inv.totals.gross, 50000); assert.equal(inv.totals.due, 50000);
+  assert.equal((await as(c.cashier, 'select patient_billing($1,$2) b', [c.id, pid]))[0].b.balance, 50000);
+  assert.equal(JSON.stringify(inv).includes('diagnosis'), false);
+  // lòt klinik ak famasi pa wè anyen
+  const d = await clinic();
+  await denied(as(d.owner, 'select invoice_detail($1,$2)', [c.id, inv.id]));
+  await denied(as(c.doctor, 'select * from invoices'));
+  await denied(as(c.lab_tech, 'select billing_board($1)', [c.id]));
+});
+test('klinik S5: ijans an lekti sèlman pase san fakti; fakti a kreye apre', async () => {
+  const c = await clinic(false, ['doctor', 'nurse', 'receptionist', 'lab_tech']); const pid = await patient(c);
+  await expire(c);
+  const v = (await visitOf(c, c.lab_tech, pid, true)).visit;
+  assert.equal(v.is_emergency, true);
+  assert.equal((await as(c.receptionist, 'select visit_invoice($1,$2) i', [c.id, v.id]))[0].i, null);
+  await pay(c, 'clinic-basic', 'month', 100000);
+  assert.equal((await as(c.receptionist, 'select visit_invoice($1,$2) i', [c.id, v.id]))[0].i.status, 'open');
+});
+test('klinik S5: peman pasyèl ak monnen, mobil ak referans inik, kès obligatwa', async () => {
+  const c = await clinic(); const { inv } = await billed(c);
+  await assert.rejects(payInv(c, c.receptionist, inv.id, [{ method: 'cash', amount_minor: 20000 }]), /cash_closed/);
+  await as(c.receptionist, 'select open_cash($1,$2,$3)', [c.id, op(), J({ HTG: 0 })]);
+  const r1 = await payInv(c, c.receptionist, inv.id, [{ method: 'cash', amount_minor: 20000 }]);
+  assert.equal(r1.invoice.totals.due, 30000);
+  await assert.rejects(payInv(c, c.receptionist, inv.id, [{ method: 'moncash', amount_minor: 40000, reference: 'MC123' }]), /payment_over/);
+  await assert.rejects(payInv(c, c.receptionist, inv.id, [{ method: 'moncash', amount_minor: 1000 }]), /reference_required/);
+  const r2 = await payInv(c, c.receptionist, inv.id, [{ method: 'moncash', amount_minor: 10000, reference: 'MC123' }, { method: 'cash', amount_minor: 25000 }]);
+  assert.equal(r2.change, 5000); assert.equal(r2.invoice.totals.due, 0); assert.equal(r2.invoice.totals.paid, 50000);
+  await assert.rejects(payInv(c, c.receptionist, inv.id, [{ method: 'cash', amount_minor: 1 }]), /invoice_settled/);
+  const other = await billed(c);
+  await assert.rejects(payInv(c, c.receptionist, other.inv.id, [{ method: 'moncash', amount_minor: 1000, reference: 'mc123' }]), /reference_used/);
+  await denied(as(c.doctor, 'select pay_invoice($1,$2,$3,$4)', [c.id, op(), other.inv.id, J([{ method: 'cash', amount_minor: 1 }])]));
+  await assert.rejects(db.query('delete from invoice_lines'));
+  // kès la konnen lajan kach la (20000 + 25000 - 5000)
+  const b = (await as(c.owner, 'select billing_board($1) b', [c.id]))[0].b;
+  assert.equal(b.summary.collected_today, 50000 + 0);
+  assert.equal(b.cash.session, null);   // pwopriyetè a pa gen kès li ouvè
+  const mine = (await as(c.receptionist, 'select billing_board($1) b', [c.id]))[0].b.cash.session;
+  assert.equal(mine.collected, 50000); assert.equal(mine.expected, undefined);
+});
+test('klinik S5: rabè ak liy pri lib mande pwopriyetè/manadjè, toujou ak rezon', async () => {
+  const c = await clinic(); const { inv, svc } = await billed(c);
+  await assert.rejects(as(c.receptionist, 'select add_invoice_line($1,$2,$3,$4)', [c.id, op(), inv.id, J({ service_id: svc, unit_minor: 1 })]), /approval_required/);
+  await assert.rejects(as(c.receptionist, 'select add_invoice_line($1,$2,$3,$4)', [c.id, op(), inv.id, J({ label: 'Pansman', unit_minor: 5000 })]), /approval_required/);
+  const l = (await as(c.nurse, 'select add_invoice_line($1,$2,$3,$4) r', [c.id, op(), inv.id, J({ service_id: svc, qty: 2 })]))[0].r;
+  assert.equal(l.totals.gross, 150000);
+  await as(c.owner, 'select add_invoice_line($1,$2,$3,$4)', [c.id, op(), inv.id, J({ label: 'Pansman', unit_minor: 5000 })]);
+  await assert.rejects(as(c.receptionist, 'select request_discount($1,$2,$3,$4,$5)', [c.id, op(), inv.id, 10000, '']), /reason_required/);
+  const d1 = (await as(c.receptionist, 'select request_discount($1,$2,$3,$4,$5) r', [c.id, op(), inv.id, 10000, 'Pasyan pa gen mwayen']))[0].r;
+  assert.equal(d1.discounts[0].status, 'pending'); assert.equal(d1.totals.discount, 0); assert.equal(d1.totals.pending_discount, 10000);
+  await denied(as(c.receptionist, 'select decide_discount($1,$2,true)', [c.id, d1.discounts[0].id]));
+  const ok = (await as(c.owner, 'select decide_discount($1,$2,true) r', [c.id, d1.discounts[0].id]))[0].r;
+  assert.equal(ok.totals.discount, 10000); assert.equal(ok.totals.due, 145000);
+  const free = (await as(c.owner, 'select request_discount($1,$2,$3,$4,$5) r', [c.id, op(), inv.id, 145000, 'Swen gratis (ka sosyal)']))[0].r;
+  assert.equal(free.totals.due, 0); assert.equal(free.discounts[1].status, 'approved');
+  await assert.rejects(as(c.owner, 'select request_discount($1,$2,$3,$4,$5)', [c.id, op(), inv.id, 999999, 'Twòp']), /discount_amount/);
+});
+test('klinik S5: anile liy ak rezon; apre peman sèlman apwobatè; fakti peye pa ka anile', async () => {
+  const c = await clinic(); const { inv } = await billed(c);
+  const line = inv.lines[0].id;
+  await as(c.receptionist, 'select open_cash($1,$2,$3)', [c.id, op(), J({ HTG: 0 })]);
+  await payInv(c, c.receptionist, inv.id, [{ method: 'cash', amount_minor: 10000 }]);
+  await assert.rejects(as(c.receptionist, 'select cancel_invoice_line($1,$2,$3,$4)', [c.id, op(), line, 'Erè']), /approval_required/);
+  await assert.rejects(as(c.owner, 'select cancel_invoice_line($1,$2,$3,$4)', [c.id, op(), line, 'Erè sèvis']), /invoice_overpaid/);
+  await assert.rejects(as(c.owner, `select void_invoice($1,$2,'Erè')`, [c.id, inv.id]), /invoice_has_payments/);
+  const other = await billed(c);
+  await assert.rejects(as(c.receptionist, 'select cancel_invoice_line($1,$2,$3,$4)', [c.id, op(), other.inv.lines[0].id, 'x']), /reason_required/);
+  const r = (await as(c.receptionist, 'select cancel_invoice_line($1,$2,$3,$4) r', [c.id, op(), other.inv.lines[0].id, 'Move sèvis']))[0].r;
+  assert.equal(r.totals.gross, 0); assert.equal(r.lines[0].cancelled, true);
+  await assert.rejects(as(c.receptionist, 'select cancel_invoice_line($1,$2,$3,$4)', [c.id, op(), other.inv.lines[0].id, 'Ankò']), /line_cancelled/);
+  await denied(as(c.receptionist, `select void_invoice($1,$2,'Erè')`, [c.id, other.inv.id]));
+  assert.equal((await as(c.owner, `select void_invoice($1,$2,'Doub vizit') r`, [c.id, other.inv.id]))[0].r.status, 'void');
+});
+test('klinik S5: asirans pousantaj; pati asirè peye alamen; rejte = pasyan peye tout', async () => {
+  const c = await clinic();
+  await denied(as(c.receptionist, `select save_insurer($1,null,'Asirans X',8000)`, [c.id]));
+  const ins = (await as(c.owner, `select save_insurer($1,null,'Asirans X',8000) id`, [c.id]))[0].id;
+  await assert.rejects(as(c.owner, `select save_insurer($1,null,'asirans x',5000)`, [c.id]), /duplicate_name/);
+  const { inv, pid } = await billed(c, 100000);
+  const pb = (await as(c.receptionist, `select set_patient_coverage($1,$2,$3,'AX-77') b`, [c.id, pid, ins]))[0].b;
+  assert.equal(pb.coverage.coverage_bp, 8000); assert.equal(pb.balance, 20000);   // fakti ouvè a pran asirans lan
+  let x = (await as(c.cashier, 'select invoice_detail($1,$2) i', [c.id, inv.id]))[0].i;
+  assert.equal(x.insurer_status, 'pending'); assert.equal(x.totals.insurer, 80000); assert.equal(x.totals.patient, 20000);
+  await denied(as(c.cashier, `select set_insurer_status($1,$2,'paid')`, [c.id, inv.id]));
+  x = (await as(c.owner, `select set_insurer_status($1,$2,'rejected','Kat ekspire') i`, [c.id, inv.id]))[0].i;
+  assert.equal(x.totals.due, 100000);
+  x = (await as(c.owner, `select set_insurer_status($1,$2,'paid') i`, [c.id, inv.id]))[0].i;
+  assert.equal(x.totals.due, 20000);
+  const board = (await as(c.owner, `select billing_board($1,'unpaid') b`, [c.id]))[0].b;
+  assert.equal(board.invoices.length, 1); assert.equal(board.summary.unpaid_total, 20000);
+  // nouvo vizit: asirans lan aplike otomatikman
+  await as(c.doctor, `select set_visit_status($1,$2,'done')`, [c.id, inv.visit_id]);
+  const v2 = (await as(c.receptionist, 'select check_in($1,$2,$3) r', [c.id, op(), pid]))[0].r.visit;
+  const i2 = (await as(c.receptionist, 'select visit_invoice($1,$2) i', [c.id, v2.id]))[0].i;
+  assert.equal(i2.coverage_bp, 8000); assert.equal(i2.member_no, 'AX-77');
 });

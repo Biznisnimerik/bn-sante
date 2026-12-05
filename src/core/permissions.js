@@ -6,17 +6,17 @@ export const ROLES_FOR = Object.freeze({
   pharmacy: ['owner', 'manager', 'pharmacist', 'cashier', 'stock', 'purchaser'],
   clinic: ['owner', 'manager', 'doctor', 'nurse', 'receptionist', 'cashier', 'lab_tech', 'pharmacist', 'stock', 'purchaser'],
 });
-const CLINIC_ADMIN = ['patient.view', 'patient.edit', 'queue.manage', 'emergency.flag', 'services.manage'];
+const CLINIC_ADMIN = ['patient.view', 'patient.edit', 'queue.manage', 'emergency.flag', 'services.manage', 'invoice.view', 'invoice.edit', 'invoice.collect', 'invoice.approve'];
 export const ROLE_PERMISSIONS = Object.freeze({
   owner: ['establishment.manage','members.manage','billing.view','audit.view','catalog.view','catalog.edit','stock.view','stock.move','stock.adjust.approve','sales.create','sales.approve','cash.own','reports.finance','purchasing.manage','scan.draft','costs.view','stock.regulated','returns.decide', ...CLINIC_ADMIN],
   manager: ['audit.view','catalog.view','catalog.edit','stock.view','stock.move','stock.adjust.approve','sales.create','sales.approve','cash.own','reports.finance','purchasing.manage','scan.draft','costs.view','stock.regulated','returns.decide', ...CLINIC_ADMIN],
   pharmacist: ['catalog.view','catalog.edit','stock.view','stock.move','sales.create','cash.own','scan.draft','stock.regulated','returns.decide'],
-  cashier: ['catalog.view','stock.view','sales.create','cash.own','patient.view','emergency.flag'],
+  cashier: ['catalog.view','stock.view','sales.create','cash.own','patient.view','emergency.flag','invoice.view','invoice.edit','invoice.collect'],
   stock: ['catalog.view','stock.view','stock.move','scan.draft'],
   purchaser: ['catalog.view','stock.view','purchasing.manage','scan.draft','costs.view'],
-  doctor: ['catalog.view','stock.view','patient.view','patient.edit','clinical.view','clinical.write','vitals.write','queue.manage','emergency.flag','emergency.downgrade','lab.write'],
-  nurse: ['catalog.view','stock.view','patient.view','patient.edit','clinical.view','clinical.write','vitals.write','queue.manage','emergency.flag','emergency.downgrade'],
-  receptionist: ['patient.view','patient.edit','queue.manage','emergency.flag'],
+  doctor: ['catalog.view','stock.view','patient.view','patient.edit','clinical.view','clinical.write','vitals.write','queue.manage','emergency.flag','emergency.downgrade','lab.write','invoice.view','invoice.edit'],
+  nurse: ['catalog.view','stock.view','patient.view','patient.edit','clinical.view','clinical.write','vitals.write','queue.manage','emergency.flag','emergency.downgrade','invoice.view','invoice.edit'],
+  receptionist: ['patient.view','patient.edit','queue.manage','emergency.flag','invoice.view','invoice.edit','invoice.collect','cash.own'],
   lab_tech: ['patient.view','lab.write','emergency.flag'],
 });
 export const can = (role, permission, clinician = false) => Boolean(ROLE_PERMISSIONS[role]?.includes(permission)

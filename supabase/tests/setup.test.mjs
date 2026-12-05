@@ -39,7 +39,7 @@ const kept = async (db) => (await db.query(`select ph.id, ph.name, ph.city_id, p
 
 test('setup.sql ajou ak preflight la ak migrasyon yo', async () => {
   const setup = await read('setup.sql');
-  for (const f of ['preflight.sql', 'migrations/0001_foundation.sql', 'migrations/0002_plans.sql', 'migrations/0003_team_and_credit.sql', 'migrations/0004_locations.sql', 'migrations/0005_admin.sql', 'migrations/0006_inventory.sql', 'migrations/0007_sales.sql', 'migrations/0008_purchasing.sql', 'migrations/0009_finance.sql', 'migrations/0010_intelligence.sql', 'migrations/0011_offline.sql', 'migrations/0012_sante_foundation.sql', 'migrations/0013_mfa.sql', 'migrations/0014_hardening.sql', 'migrations/0015_clinic_foundation.sql', 'migrations/0016_direct_sales.sql', 'migrations/0017_clinic_visits.sql', 'migrations/0018_mfa_optional.sql'])
+  for (const f of ['preflight.sql', 'migrations/0001_foundation.sql', 'migrations/0002_plans.sql', 'migrations/0003_team_and_credit.sql', 'migrations/0004_locations.sql', 'migrations/0005_admin.sql', 'migrations/0006_inventory.sql', 'migrations/0007_sales.sql', 'migrations/0008_purchasing.sql', 'migrations/0009_finance.sql', 'migrations/0010_intelligence.sql', 'migrations/0011_offline.sql', 'migrations/0012_sante_foundation.sql', 'migrations/0013_mfa.sql', 'migrations/0014_hardening.sql', 'migrations/0015_clinic_foundation.sql', 'migrations/0016_direct_sales.sql', 'migrations/0017_clinic_visits.sql', 'migrations/0018_mfa_optional.sql', 'migrations/0019_clinic_billing.sql'])
     assert.ok(setup.includes(await read(f)), f);
 });
 test('setup.sql kouri 3 fwa: menm sekirite, menm done', async () => {
@@ -59,7 +59,7 @@ test('mizajou depi v0.16 (baz ki an liy lan): done yo rete, nouvo wòl klinik yo
   const data = await kept(db);
   await db.exec(await read('setup.sql'));
   assert.deepEqual(await kept(db), data);
-  assert.equal((await db.query(`select count(*)::int n from public.role_permissions where role = 'doctor'`)).rows[0].n, 11);
+  assert.equal((await db.query(`select count(*)::int n from public.role_permissions where role = 'doctor'`)).rows[0].n, 13);   // 11 (S3) + invoice.view, invoice.edit (S5)
   await db.exec(await read('setup.sql'));
 });
 test('tablo yon lòt app: script la kanpe san chanje anyen', async () => {
