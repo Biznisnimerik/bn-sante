@@ -10,8 +10,8 @@ a{color:inherit;text-decoration:none}
 :focus-visible{outline:3px solid var(--teal-600);outline-offset:2px}
 .appbar :focus-visible,.rail :focus-visible{outline-color:#fff}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip{position:fixed;left:12px;top:-60px;z-index:60;background:#fff;padding:10px 16px;border-radius:var(--r-sm)}
-.skip:focus{top:12px}
+.skip{position:fixed;left:12px;top:12px;z-index:90;background:#fff;padding:10px 16px;border-radius:var(--r-sm);transform:translateY(-200%);opacity:0;pointer-events:none}
+.skip:focus-visible{transform:none;opacity:1;pointer-events:auto}
 .icon{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---- Estrikti ---- */
@@ -691,3 +691,92 @@ details>summary{cursor:pointer;min-height:40px;display:flex;align-items:center}
 [data-theme=dark] .ticket{background:#1c2d3f;color:var(--text)}
 [data-theme=dark] .visit-head.is-emergency{background:#3a1d22}
 [data-theme=dark] .note.amend{background:#3a2f17}
+/* Paramèt sekirite (2 etap opsyonèl) */
+.sec-state{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;background:var(--surface-2,rgba(127,127,127,.08));margin:12px 0}
+.sec-state p{margin:0}
+.sec-dot{flex:none;width:12px;height:12px;margin-top:5px;border-radius:50%;background:var(--warn)}
+.sec-state.on .sec-dot{background:var(--ok);box-shadow:0 0 0 4px var(--ok-bg)}
+.sec-state.off .sec-dot{box-shadow:0 0 0 4px var(--warn-bg)}
+.sec-steps{margin:4px 0 0;padding-inline-start:20px;display:grid;gap:6px}
+.sec-enroll .mfa-secret{display:block;text-align:center;font-size:.95rem;letter-spacing:.06em}
+
+/* ---------- Akèy klinik: banyè jounen an ---------- */
+.care-hero{text-align:left;position:relative;overflow:hidden;isolation:isolate;border-radius:var(--r-lg);padding:20px 18px 18px;color:#fff;
+  background:radial-gradient(120% 90% at 100% 0%,rgba(185,220,225,.28),transparent 55%),
+             radial-gradient(90% 80% at 0% 100%,rgba(106,166,179,.35),transparent 60%),
+             linear-gradient(145deg,#173a5e,#235a7c 50%,#2b7d8a);
+  box-shadow:0 18px 40px -18px rgba(18,44,74,.55),0 2px 6px rgba(18,44,74,.12)}
+.care-hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.07;
+  background-image:linear-gradient(rgba(255,255,255,.9) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.9) 1px,transparent 1px);background-size:22px 22px;
+  mask-image:linear-gradient(180deg,#000,transparent 75%)}
+.hero-pulse{position:absolute;left:0;right:0;top:34px;width:100%;height:60px;z-index:-1;fill:none;stroke:#b9dce1;stroke-width:1.6;opacity:.45;
+  stroke-dasharray:140 900;stroke-linecap:round;animation:pulse-run 4.2s linear infinite}
+@keyframes pulse-run{from{stroke-dashoffset:1040}to{stroke-dashoffset:0}}
+.hero-date{font-size:12.5px;letter-spacing:.02em;color:#d9ecef;text-transform:capitalize}
+.care-hero h2{font-size:26px;line-height:1.15;font-weight:700;margin-top:2px;letter-spacing:-.01em}
+.ch-lead{font-size:14px;color:#e3f1f5;margin-top:4px;max-width:46ch}
+.hero-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+@media (min-width:640px){.hero-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.hs{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:12px;border-radius:16px;
+  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+  transition:background var(--dur-ui,.2s),transform var(--dur-ui,.2s) var(--ease-spring,ease)}
+a.hs:hover{background:rgba(255,255,255,.2);transform:translateY(-2px)}
+a.hs:active{transform:scale(.98)}
+.hs-ico{grid-row:1/3;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff}
+.hs-ico .icon{width:20px;height:20px}
+.hs-num{font-size:24px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.hs-label{font-size:12px;line-height:1.25;color:#d9ecef;min-width:0}
+.hs.alert{background:rgba(214,64,72,.9);border-color:rgba(255,255,255,.35)}
+.hs.alert .hs-ico{background:rgba(255,255,255,.22);animation:siren 1.6s ease-in-out infinite}
+@keyframes siren{50%{box-shadow:0 0 0 6px rgba(255,255,255,0);transform:scale(1.06)}0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.45)}}
+.enter .care-hero h2,.enter .hero-date,.enter .ch-lead{animation:enter .5s var(--ease,ease) backwards}
+.enter .ch-lead{animation-delay:.08s}
+.enter .hs{animation:enter .5s var(--ease,ease) backwards}
+.enter .hs:nth-child(2){animation-delay:.06s}.enter .hs:nth-child(3){animation-delay:.12s}.enter .hs:nth-child(4){animation-delay:.18s}
+
+/* Triyaj an kou */
+.mix .section-head{margin-bottom:12px}
+.mixbar{display:flex;gap:3px;height:14px;border-radius:var(--r-pill);overflow:hidden;background:var(--mist-100)}
+.mixbar i{flex:0 0 var(--w);min-width:6px;transform-origin:left;animation:grow .7s .15s var(--ease,ease) backwards}
+.mixbar i:first-child{border-radius:var(--r-pill) 0 0 var(--r-pill)}.mixbar i:last-child{border-radius:0 var(--r-pill) var(--r-pill) 0}
+.mixlegend{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;font-size:13px}
+.mixlegend li{display:flex;align-items:center;gap:8px}
+.mixlegend b{margin-left:auto;font-variant-numeric:tabular-nums}
+.mixlegend i,.tri-dot{flex:none;width:10px;height:10px;border-radius:50%}
+:is(.mixbar,.mixlegend) .red,.tri-dot.red{background:#c62828}
+:is(.mixbar,.mixlegend) .orange,.tri-dot.orange{background:#ef6c00}
+:is(.mixbar,.mixlegend) .yellow,.tri-dot.yellow{background:#f2b705}
+:is(.mixbar,.mixlegend) .green,.tri-dot.green{background:#2e7d32}
+:is(.mixbar,.mixlegend) .none{background:var(--teal-200)}
+.nextrow{gap:12px}
+.ticket.small{min-width:38px;height:38px;font-size:15px;border-radius:11px}
+.empty.calm{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ok)}
+.avatar{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-weight:700;font-size:15px;
+  color:var(--navy-700);background:linear-gradient(135deg,var(--teal-100),var(--teal-200))}
+
+/* Aksyon rapid: konpak sou telefòn (ikòn agoch, tèks adwat) */
+.qtile{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;min-height:0;padding:14px;
+  transition:transform var(--dur-ui,.2s) var(--ease-spring,ease),box-shadow var(--dur-ui,.2s)}
+.qtile:hover{transform:translateY(-2px)}
+.qtile:active{transform:scale(.98)}
+.qtext{display:grid;gap:2px;min-width:0}
+.qtile b{font-size:14.5px;line-height:1.25}
+.qtile .meta{font-size:12px;line-height:1.35}
+.qicon{transition:background var(--dur-ui,.2s),color var(--dur-ui,.2s)}
+.qtile:hover .qicon,.qtile:focus-visible .qicon{background:var(--primary);color:#fff}
+@media (max-width:520px){.qgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.qtile{grid-template-columns:1fr;justify-items:start;gap:10px;padding:14px}.qtile .meta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+@media (min-width:760px){.qtile{grid-template-columns:1fr;align-items:start;align-content:start}}
+
+[data-theme=dark] .care-hero{background:radial-gradient(120% 90% at 100% 0%,rgba(106,166,179,.22),transparent 55%),linear-gradient(145deg,#0f2238,#1b3a55 55%,#1f5563)}
+[data-theme=dark] .mixbar{background:#1c2d3f}
+[data-theme=dark] .avatar{background:#1c2d3f;color:var(--text)}
+@media (prefers-reduced-motion:reduce){.hero-pulse,.hs.alert .hs-ico{animation:none}.hero-pulse{stroke-dasharray:none}}
+
+/* Vizit: aksyon yo ak siy vital yo */
+.visit-head .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.visit-head .actions .btn{margin:0;min-width:0;padding-inline:10px}
+.visit-head .actions .btn.danger,.visit-head .actions .btn:not(.ghost){grid-column:1/-1}
+@media (min-width:760px){.visit-head .actions{grid-template-columns:repeat(3,minmax(0,1fr))}.visit-head .actions .btn.danger,.visit-head .actions .btn:not(.ghost){grid-column:auto}}
+.unit-in{position:relative;display:block}
+.unit-in input{padding-right:58px;width:100%}
+.unit-in small{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:600;color:var(--muted);pointer-events:none}

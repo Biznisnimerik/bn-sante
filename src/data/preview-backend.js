@@ -11,7 +11,7 @@ import { createMemoryIntelligence } from './memory-intelligence.js';
 import { createMemoryClinic } from './memory-clinic.js';
 export function createPreviewBackend() {
   let user = null, establishment = null, seq = 0;
-  let team = [], invites = [];
+  let team = [], invites = [], mfaOn = false;
   // ?offline dans l'URL: apèsi a montre vant san entènèt (sèlman pou tès yo)
   const FEATURES = { offline: typeof location !== 'undefined' && /[?&]offline/.test(location.search), patients: 'none', multi_branch: false };
   // Egzanp envante pou montre panèl admin lan
@@ -43,9 +43,10 @@ export function createPreviewBackend() {
     resetPassword: async () => ({}), updatePassword: async () => ({}),
     signOut: async () => { user = null; },
     isAdmin: async () => Boolean(user?.email.startsWith('admin@')),
-    securityStatus: async () => ({ has_factor: false, required: false, aal2: false, need_code: false, need_enroll: false }),
-    mfaEnroll: async () => ({ factorId: 'demo', qr: '', secret: 'DEMO' }),
-    mfaVerify: async () => {},
+    securityStatus: async () => ({ has_factor: mfaOn, required: false, aal2: mfaOn, need_code: false, need_enroll: false }),
+    mfaEnroll: async () => ({ factorId: 'demo', qr: '', secret: 'DEMO SECRET KEY' }),
+    mfaVerify: async (factorId) => { if (factorId === 'demo') mfaOn = true; },
+    mfaDisable: async () => { mfaOn = false; },
     adminResetMfa: async () => 0,
     adminList: async (filter, search) => {
       const q = search.toLowerCase();

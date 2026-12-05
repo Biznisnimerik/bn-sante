@@ -18,5 +18,7 @@ for (const n of [64, 192]) {
 }
 await mkdir(new URL('preview/out/', root), { recursive: true });
 await writeFile(new URL('preview/out/bn-sante-apercu.html', root),
-  `<title>BN Santé Apèsi</title>\n<style>${css}</style>\n${body}\n<script>${js.replaceAll('</script', '<\\/script')}</script>\n`);
+  `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BN Santé Apèsi</title>\n<style>${css}</style>\n${body}\n<script>${js.replaceAll('</script', '<\\/script')}</script>\n`);
 console.log('apèsi prè');

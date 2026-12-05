@@ -80,7 +80,13 @@ export function createBackend(client) {
         const { data } = await client.auth.mfa.listFactors();
         factorId = (data?.totp ?? []).find((f) => f.status === 'verified')?.id;
       }
-      await auth(client.auth.mfa.challengeAndVerify({ factorId, code: String(code).replace(/D/g, '').slice(0, 6) }));
+      await auth(client.auth.mfa.challengeAndVerify({ factorId, code: String(code).replace(/\D/g, '').slice(0, 6) }));
+    },
+    // Dezaktive 2 etap (Paramèt). Supabase mande yon sesyon aal2: mfaVerify fèt anvan.
+    async mfaDisable() {
+      const { data } = await client.auth.mfa.listFactors();
+      for (const f of data?.all ?? []) await auth(client.auth.mfa.unenroll({ factorId: f.id }));
+      await client.auth.refreshSession().catch(() => {});
     },
     async memberships(userId) {
       return check(await client.from('memberships').select('role, is_clinician, establishment:establishments(id,name,kind,verification)')

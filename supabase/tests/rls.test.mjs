@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -398,11 +398,12 @@ test('editè plan: admin sèlman, pri ak limit chanje, jounal kenbe', async () =
 });
 // ---------- 2 etap (0013) ----------
 const aal = (level) => db.query(`select set_config('test.aal', $1, false)`, [level]);
-test('2 etap: pwopriyetè ak admin bloke san li, lòt manm pa bloke', async () => {
+test('2 etap: opsyonèl pou pwopriyetè (0018), obligatwa pou admin BN', async () => {
   try {
     await aal('aal1');
-    assert.deepEqual((await as('alice', 'select security_status() s'))[0].s, { has_factor: false, required: true, aal2: false, need_code: false, need_enroll: true });
-    assert.equal((await as('alice', 'select count(*)::int n from establishments'))[0].n, 0);
+    assert.deepEqual((await as('alice', 'select security_status() s'))[0].s, { has_factor: false, required: false, aal2: false, need_code: false, need_enroll: false });
+    assert.equal((await as('alice', 'select count(*)::int n from establishments where id=$1', [A]))[0].n, 1);
+    assert.equal((await as('admin', 'select security_status() s'))[0].s.need_enroll, true);
     assert.equal((await as('admin', 'select am_i_admin() ok'))[0].ok, false);
     await denied(as('admin', `select admin_update_plan('pro','Pro',75000,10,true)`));
     // manadjè a pa oblije genyen l

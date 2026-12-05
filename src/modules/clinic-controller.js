@@ -174,6 +174,8 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       if (kind === 'p' || kind === 'edit') return openFile(id);
       if (kind === 'new') { c().op = null; c().dupes = null; return render(); }
       if (!c().results) search('');
+      // Akèy: endikatè jounen an (fil datant + randevou jodi a)
+      if (clinicHome() && state.account) { loadQueue(); loadAppts(haitiDay()); }
     },
     click: (name, value) => actions[name]?.(value),
     async submit(kind, data) {

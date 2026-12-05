@@ -48,3 +48,22 @@ export function flyToCart(from) {
       target.animate?.([{ scale: 1 }, { scale: 1.14 }, { scale: 1 }], { duration: 260, easing: 'ease-out' });
     });
 }
+
+// Chif yo monte dousman lè yo parèt oswa lè yo chanje (pa chak fwa paj la re-desine).
+const shownCounts = new Map();
+export function animateCounts(root) {
+  for (const el of root.querySelectorAll('[data-count]')) {
+    const [key, raw] = el.dataset.count.split(':');
+    const to = Number(raw);
+    const from = shownCounts.get(key);
+    shownCounts.set(key, to);
+    if (!Number.isFinite(to) || from === to || reducedMotion() || to === 0) continue;
+    const start = Number.isFinite(from) ? from : 0, t0 = performance.now(), dur = 700;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3;
+      if (el.isConnected) el.textContent = String(Math.round(start + (to - start) * e));
+      if (k < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+}

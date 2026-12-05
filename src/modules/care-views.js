@@ -8,7 +8,7 @@ import { canClinic } from './clinic-views.js';
 
 const COLORS = ['red', 'orange', 'yellow', 'green'];
 const OPEN = ['waiting', 'triaged', 'in_consult'];
-const VITALS = [['bp', 'mmHg'], ['temp_c', '°C'], ['pulse', '/min'], ['resp_rate', '/min'], ['spo2', '%'], ['weight_kg', 'kg'], ['height_cm', 'cm'], ['pain', '/10']];
+const VITALS = [['bp', 'mmHg'], ['temp_c', '°C'], ['pulse', 'bpm'], ['resp_rate', '/min'], ['spo2', '%'], ['weight_kg', 'kg'], ['height_cm', 'cm'], ['pain', '/10']];
 const err = (c) => (c.error ? html`<p class="notice danger" role="alert">${t(c.error)}</p>` : '');
 const name = (p) => html`<b>${p.last_name.toUpperCase()} ${p.first_name}</b>`;
 const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('fr-HT', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Port-au-Prince' }) : '');
@@ -23,16 +23,14 @@ export const vitalsTable = (list) => (list.length ? html`<div class="vitals">${l
   <dl>${VITALS.filter(([k]) => vitalText(x, k) !== '').map(([k, u]) => html`<div><dt>${t(`care.v.${k}`)}</dt><dd>${vitalText(x, k)} <small>${u}</small></dd></div>`)}</dl></div>`)}</div>`
   : html`<p class="meta">${t('care.noVitals')}</p>`);
 
+// Chak siy vital ak inite li (pou pa gen erè: mmHg, °C...)
+const vf = (n, attrs, unit) => html`<label class="field">${t(`care.v.${n}`)}<span class="unit-in"><input name="${n}" type="number" ${raw(attrs)}><small aria-hidden="true">${unit}</small></span></label>`;
 const vitalsFields = () => html`<fieldset class="radios"><legend>${t('care.vitals')}</legend><div class="vgrid">
-  <label class="field">${t('care.v.bp_sys')}<input name="bp_sys" type="number" inputmode="numeric" min="40" max="300"></label>
-  <label class="field">${t('care.v.bp_dia')}<input name="bp_dia" type="number" inputmode="numeric" min="20" max="200"></label>
-  <label class="field">${t('care.v.temp_c')}<input name="temp_c" type="number" inputmode="decimal" step="0.1" min="25" max="45"></label>
-  <label class="field">${t('care.v.pulse')}<input name="pulse" type="number" inputmode="numeric" min="20" max="250"></label>
-  <label class="field">${t('care.v.resp_rate')}<input name="resp_rate" type="number" inputmode="numeric" min="4" max="80"></label>
-  <label class="field">${t('care.v.spo2')}<input name="spo2" type="number" inputmode="numeric" min="40" max="100"></label>
-  <label class="field">${t('care.v.weight_kg')}<input name="weight_kg" type="number" inputmode="decimal" step="0.1" min="0.3" max="400"></label>
-  <label class="field">${t('care.v.height_cm')}<input name="height_cm" type="number" inputmode="decimal" step="0.5" min="20" max="250"></label>
-  <label class="field">${t('care.v.pain')}<input name="pain" type="number" inputmode="numeric" min="0" max="10"></label></div></fieldset>`;
+  ${vf('bp_sys', 'inputmode="numeric" min="40" max="300"', 'mmHg')}${vf('bp_dia', 'inputmode="numeric" min="20" max="200"', 'mmHg')}
+  ${vf('temp_c', 'inputmode="decimal" step="0.1" min="25" max="45"', '°C')}${vf('pulse', 'inputmode="numeric" min="20" max="250"', 'bpm')}
+  ${vf('resp_rate', 'inputmode="numeric" min="4" max="80"', '/min')}${vf('spo2', 'inputmode="numeric" min="40" max="100"', '%')}
+  ${vf('weight_kg', 'inputmode="decimal" step="0.1" min="0.3" max="400"', 'kg')}${vf('height_cm', 'inputmode="decimal" step="0.5" min="20" max="250"', 'cm')}
+  ${vf('pain', 'inputmode="numeric" min="0" max="10"', '/10')}</div></fieldset>`;
 
 const ticket = (v) => html`<li><a class="card row qrow ${v.is_emergency ? 'is-emergency' : ''} ${v.priority ? `p-${v.priority}` : ''}" href="#/queue/v/${v.id}">
   <span class="ticket">${v.ticket_no}</span><span class="grow block">${name(v.patient)}

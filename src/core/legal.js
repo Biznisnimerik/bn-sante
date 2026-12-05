@@ -25,7 +25,7 @@ const ht = {
         'Chak wòl (doktè, enfimyè, resepsyonis, kesye, laboratwa) wè sèlman sa travay li mande.',
         'Chak fwa yon moun louvri yon dosye pasyan, sa ekri nan jounal aksè a. Etablisman an ka verifye kiyès ki gade ki dosye.',
         'Dosye pasyan yo pa kenbe sou telefòn nan pou mòd san entènèt: yo rete sou sèvè a sèlman.',
-        'Verifikasyon an 2 etap obligatwa pou pwopriyetè etablisman yo ak pou administratè Biznis Nimerik.'] },
+        'Verifikasyon an 2 etap disponib pou tout kont nan Paramèt yo (nou rekòmande l fòtman pou pwopriyetè yo); li obligatwa pou administratè Biznis Nimerik.'] },
       { h: '4. Sa nou PA fè', li: [
         'Nou pa vann, nou pa lwe, nou pa pataje done pasyan oswa done etablisman an ak pèsonn pou piblisite.',
         'Nou pa bay done sante a asirans, patwon, bank oswa okenn lòt konpayi.',
@@ -73,7 +73,7 @@ const ht = {
         'BN Santé pa yon sèvis ijans. Yon pasyan ki nan ijans dwe resevwa swen san tann app la, ni yon peman. Si app la pa disponib, kontinye swen yo epi antre enfòmasyon yo apre.'] },
       { h: '4. Kont ou', li: [
         'Ou dwe gen omwen 18 an epi bay enfòmasyon ki vre.',
-        'Pwopriyetè yo dwe aktive verifikasyon an 2 etap. Chak moun gen pwòp kont li: pa pataje modpas.',
+        'Nou rekòmande fòtman pou pwopriyetè yo ak moun ki wè dosye pasyan aktive verifikasyon an 2 etap nan Paramèt yo. Chak moun gen pwòp kont li: pa pataje modpas.',
         'Ou responsab sekirite kont ou ak aparèy ou yo. Avèti nou touswit si w kwè yon moun antre nan kont ou.',
         'Chak aksyon ki fèt nan yon kont konsidere kòm fèt pa moun ki gen kont lan, nan non etablisman an.'] },
       { h: '5. Responsablite etablisman an', li: [
@@ -127,7 +127,7 @@ const fr = {
         'Chaque rôle (médecin, infirmier, réceptionniste, caissier, laboratoire) voit seulement ce que son travail exige.',
         'Chaque ouverture d’un dossier patient est inscrite au journal d’accès. L’établissement peut vérifier qui a consulté quel dossier.',
         'Les dossiers patients ne sont pas conservés sur le téléphone pour le mode hors ligne : ils restent uniquement sur le serveur.',
-        'La vérification en 2 étapes est obligatoire pour les propriétaires d’établissement et pour les administrateurs de Biznis Nimerik.'] },
+        'La vérification en 2 étapes est disponible pour tous les comptes dans les Paramètres (fortement recommandée pour les propriétaires) ; elle est obligatoire pour les administrateurs de Biznis Nimerik.'] },
       { h: '4. Ce que nous ne faisons PAS', li: [
         'Nous ne vendons, ne louons et ne partageons pas les données des patients ou de l’établissement à des fins publicitaires.',
         'Nous ne transmettons pas les données de santé aux assureurs, employeurs, banques ou autres entreprises.',
@@ -175,7 +175,7 @@ const fr = {
         'BN Santé n’est pas un service d’urgence. Un patient en urgence doit être soigné sans attendre l’application ni un paiement. Si l’application est indisponible, poursuivez les soins et saisissez les informations ensuite.'] },
       { h: '4. Votre compte', li: [
         'Vous devez avoir au moins 18 ans et fournir des informations exactes.',
-        'Les propriétaires doivent activer la vérification en 2 étapes. Chaque personne a son propre compte : ne partagez pas les mots de passe.',
+        'Nous recommandons fortement aux propriétaires et aux personnes qui consultent des dossiers patients d’activer la vérification en 2 étapes dans les Paramètres. Chaque personne a son propre compte : ne partagez pas les mots de passe.',
         'Vous êtes responsable de la sécurité de votre compte et de vos appareils. Prévenez-nous immédiatement si vous pensez qu’un tiers a accédé à votre compte.',
         'Toute action effectuée depuis un compte est réputée faite par son titulaire, au nom de l’établissement.'] },
       { h: '5. Responsabilités de l’établissement', li: [
@@ -229,7 +229,7 @@ const en = {
         'Each role (doctor, nurse, receptionist, cashier, lab) sees only what its work requires.',
         'Every time someone opens a patient record, it is written to the access log. The facility can check who viewed which record.',
         'Patient records are not kept on the phone for offline mode: they stay on the server only.',
-        'Two-step verification is mandatory for facility owners and for Biznis Nimerik administrators.'] },
+        'Two-step verification is available to every account in Settings (strongly recommended for owners); it is mandatory for Biznis Nimerik administrators.'] },
       { h: '4. What we do NOT do', li: [
         'We do not sell, rent or share patient or facility data for advertising.',
         'We do not give health data to insurers, employers, banks or any other company.',
@@ -277,7 +277,7 @@ const en = {
         'BN Santé is not an emergency service. A patient in an emergency must receive care without waiting for the app or for payment. If the app is unavailable, continue care and enter the information afterwards.'] },
       { h: '4. Your account', li: [
         'You must be at least 18 years old and provide accurate information.',
-        'Owners must turn on two-step verification. Each person has their own account: do not share passwords.',
+        'We strongly recommend that owners and anyone who opens patient files turn on two-step verification in Settings. Each person has their own account: do not share passwords.',
         'You are responsible for the security of your account and devices. Tell us immediately if you think someone has accessed your account.',
         'Every action taken from an account is deemed done by its holder, on behalf of the facility.'] },
       { h: '5. The facility’s responsibilities', li: [
