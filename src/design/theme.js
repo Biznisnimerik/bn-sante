@@ -1,6 +1,6 @@
 // Mòd klè / nwa. Chwa a rete sou aparèy la (localStorage). Pa defo: klè.
 const KEY = 'bn-theme';
-export const theme = () => document.documentElement.dataset.theme || 'light';
+export const theme = () => (typeof document === 'undefined' ? 'light' : document.documentElement.dataset.theme || 'light');
 export function applyTheme(value) {
   const v = value === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = v;
