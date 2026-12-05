@@ -66,10 +66,12 @@ function toast(message, action, kind) {
   if (!action) toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 function renderNav() {
-  const current = route();
+  const items = state.account?.establishment.kind === 'clinic' ? NAV_CLINIC : NAV_PHARMACY;
+  // Paj ki pa nan ba a (Fakti, Sèvis, Ekip, Plan, Mesaj...) soti nan "Plis": se li ki rete aktif
+  const current = items.some(([r]) => r === route()) ? route() : 'more';
   $('#nav').setAttribute('aria-label', t('nav.main'));
   $('#nav').innerHTML = String(html`<span class="brand"><img src="public/icons/icon-64.png" alt="">BN Santé</span>
-    ${(state.account?.establishment.kind === 'clinic' ? NAV_CLINIC : NAV_PHARMACY).map(([r, i]) => html`<a href="#/${r}" class="${r === 'sell' ? 'sell' : ''}" ${r === current ? html`aria-current="page"` : ''}>
+    ${items.map(([r, i]) => html`<a href="#/${r}" class="${r === 'sell' ? 'sell' : ''}" ${r === current ? html`aria-current="page"` : ''}>
       ${r === current && r !== 'sell' ? html`<i class="navpill" aria-hidden="true"></i>` : ''}${r === 'sell' ? html`<span class="orb">${icon(i)}</span>` : icon(i)}<span>${t(`nav.${r}`)}</span></a>`)}`);
 }
 // Re-desine paj la san pèdi kote itilizatè a te ye ak klavye a
