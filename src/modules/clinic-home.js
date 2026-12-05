@@ -91,6 +91,7 @@ export function clinicHome(s) {
     ${statusline(s)}
     <section><div class="section-head"><h2>${t('home.quick')}</h2></div><div class="qgrid">
       ${canClinic(s, 'queue.manage') ? tile('#/patients', 'clock', t('home.qCheckin'), t('home.qCheckinHelp')) : ''}
+      ${canClinic(s, 'invoice.collect') ? tile('#/billing', 'wallet', t('bill.title'), t('bill.tileHelp')) : ''}
       ${canClinic(s, 'patient.edit') ? tile('#/patients/new', 'plus', t('clinic.new'), t('home.qNew')) : ''}
       ${canSee ? tile('#/appointments', 'calendar', t('nav.appointments'), t('home.qAppts')) : ''}
       ${can(s.account?.role || 'owner', 'stock.view') ? tile('#/stock', 'stock', t('nav.stock'), t('home.qStock')) : ''}

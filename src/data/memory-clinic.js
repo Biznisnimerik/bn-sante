@@ -1,3 +1,5 @@
+import { createMemoryBilling } from './memory-billing.js';
+
 // Klinik an memwa pou vèsyon demonstrasyon an (menm repons ak RPC 0015_clinic_foundation.sql ak 0017_clinic_visits.sql yo).
 export function createMemoryClinic({ clinical = false } = {}) {
   const patients = [], departments = [], services = [], ops = new Map();
@@ -21,7 +23,10 @@ export function createMemoryClinic({ clinical = false } = {}) {
   const low = (x) => String(x || '').toLowerCase();
   const digits = (x) => String(x || '').replace(/\D/g, '');
   const copy = (x) => JSON.parse(JSON.stringify(x));
+  // Fakti otomatik nan check-in (0019_clinic_billing.sql)
+  const billing = createMemoryBilling({ visit, patient: pat, service: (id) => services.find((x) => x.id === id) });
   return {
+    billing,
     async search(_id, q) {
       const s = low(q).trim(), d = digits(q);
       return copy(patients.filter((p) => !s || p.record_no === q.trim() || low(`${p.last_name} ${p.first_name}`).includes(s)
@@ -69,6 +74,7 @@ export function createMemoryClinic({ clinical = false } = {}) {
           reason: null, service_id: x.service || null, clinician_id: a?.clinician_id || null, arrived_at: now(), triaged_at: null, started_at: null, ended_at: null,
           vitals: [], notes: [], events: x.emergency ? [{ action: 'flag', at: now(), by: me }] : [] };
         visits.push(v);
+        billing.ensure(v.id);
         return { status: 'saved', visit: vjson(v) };
       });
     },

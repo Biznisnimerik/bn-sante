@@ -37,6 +37,7 @@ export function createPreviewBackend() {
     finance,
     intelligence,
     clinic,
+    billing: clinic.billing,
     currentUser: async () => user,
     onAuth: () => {},
     signUp: login, signIn: login, signInGoogle: () => login('google@egzanp.ht'),

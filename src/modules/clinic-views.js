@@ -70,6 +70,9 @@ function file(s, c) {
   return html`<section class="card panel"><h2 class="h2">${who(p)}</h2><p class="meta">${t(`clinic.sex.${p.sex}`)}</p>
       <dl class="facts">${info.map(([k, x]) => html`<div><dt>${k}</dt><dd class="wrapword">${x}</dd></div>`)}</dl>
       ${canClinic(s, 'patient.edit') ? html`<a class="btn ghost" href="#/patients/edit/${p.id}">${t('clinic.edit')}</a>` : ''}</section>
+    ${canClinic(s, 'invoice.view') ? html`<a class="card row bill-strip ${c.balance > 0 ? 'owes' : ''}" href="#/billing/p/${p.id}">${icon(c.balance > 0 ? 'alert' : 'wallet')}
+      <span class="grow block"><b>${c.balance > 0 ? t('bill.balanceWarn', { a: formatMoney(c.balance, 'HTG') }) : t('bill.patientAccount')}</b>
+      <span class="meta block">${t('bill.stripHelp')}</span></span>${icon('chevron')}</a>` : ''}
     ${patientCareActions(s, c, p)}
     <section class="card panel"><h2 class="h2">${t('clinic.medical')}</h2>
       ${c.file.clinical_access ? patientHistory(c) : html`<p class="meta">${t('clinic.medicalHidden')}</p>`}</section>`;

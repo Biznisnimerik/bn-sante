@@ -50,6 +50,7 @@ export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, Biznis 
   <section class="card panel"><h2 class="h2">${t('more.account')}</h2>${s.account ? html`<p><b>${s.account.establishment.name}</b></p><p class="meta wrapword">${s.user.email}, ${t(`role.${s.account.role}`)}</p>${planBadge(s)}` : ''}
     <a class="btn" href="#/team">${t('more.team')}</a><a class="btn ghost" href="#/plans">${t('more.plans')}</a>
     <button class="btn ghost" data-auth="${s.account ? 'logout' : 'login'}">${t(s.account ? 'auth.logout' : 'auth.login')}</button></section>
+  ${s.account?.establishment.kind === 'clinic' && canClinic(s, 'invoice.view') ? html`<section class="card panel"><h2 class="h2">${t('bill.title')}</h2><p class="meta">${t('bill.moreHelp')}</p><a class="btn ghost" href="#/billing">${t('bill.open')}</a></section>` : ''}
   ${s.account ? html`<section class="card panel"><h2 class="h2">${t('sec.title')}</h2><p class="meta">${t('sec.moreHelp')}</p><a class="btn ghost" href="#/security">${t('sec.manage')}</a></section>` : ''}
   <section class="card panel"><h2 class="h2">${t('more.language')}</h2><div class="segment">${LANGS.map(([c, n]) => html`<button data-lang="${c}" lang="${c}" aria-pressed="${String(getLang() === c)}">${n}</button>`)}</div>
     <h2 class="h2">${t('more.currency')}</h2><div class="segment">${CURRENCY_ORDER.map((c) => html`<button data-currency="${c}" aria-pressed="${String(s.currency === c)}">${curName(c)}</button>`)}</div></section>

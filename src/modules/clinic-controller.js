@@ -16,7 +16,7 @@ export function haitiToIso(date, time) {
 }
 const VITAL_KEYS = ['bp_sys', 'bp_dia', 'temp_c', 'pulse', 'resp_rate', 'spo2', 'weight_kg', 'height_cm', 'pain'];
 const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft: null, op: null, setup: null, error: '', loading: false,
-  queue: null, visit: null, history: null, historyFor: null, clinicians: null, amend: null, appts: null });
+  queue: null, visit: null, balance: 0, history: null, historyFor: null, clinicians: null, amend: null, appts: null });
 
 export function createClinicController({ state, getBackend, render, toast, t }) {
   state.clinic = fresh();
@@ -30,6 +30,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   const sub = () => location.hash.replace('#/', '').split('/');
   const fail = (err) => { c().error = err.key || 'error.generic'; c().loading = false; if (onClinic()) render(); };
   const redraw = () => { if (onClinic()) render(); };
+  const canInvoice = () => !state.account || ['owner', 'manager', 'receptionist', 'cashier', 'doctor', 'nurse'].includes(state.account.role);
   const clinicalOk = () => ['doctor', 'nurse'].includes(state.account?.role) || Boolean(state.account?.clinician);
 
   async function search(q = c().query) {
@@ -52,9 +53,10 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   }
   async function openFile(id) {
     if (c().file?.patient.id !== id) {
-      c().file = null; c().loading = true;
+      c().file = null; c().balance = 0; c().loading = true;
       try { c().file = await api().file(pid(), id); c().loading = false; redraw(); } catch (err) { return fail(err); }
     }
+    loadBalance(id);
     if (!c().setup) loadSetup();
     if (c().file?.clinical_access) loadHistory(id, true);
   }
@@ -78,6 +80,14 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       if (!/^#\/queue/.test(location.hash) || state.auth) { clearInterval(timer); timer = null; return; }
       if (document.visibilityState === 'visible' && !document.activeElement?.closest?.('form')) loadQueue();
     }, 20000);
+  }
+  // Balans pasyan an (avètisman resepsyon, 0019). Yon erè isit la pa janm bloke dosye a.
+  async function loadBalance(id) {
+    if (!canInvoice()) return;
+    try {
+      const x = await (state.account ? getBackend().billing : api().billing).patient(pid(), id);
+      if (c().file?.patient.id === id) { c().balance = x.balance; redraw(); }
+    } catch (err) { console.warn(err); }
   }
   async function openVisit(id) {
     if (!c().queue?.visits.some((x) => x.id === id)) await loadQueue();
@@ -156,6 +166,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     apptCancel: async (id) => { try { await api().setAppointment(pid(), id, 'cancelled'); loadAppts(); } catch (err) { fail(err); } },
   };
   return {
+    api,
     reset() { request++; clearInterval(timer); timer = null; state.clinic = fresh(); },
     entered() {
       const [route, kind, id] = sub();

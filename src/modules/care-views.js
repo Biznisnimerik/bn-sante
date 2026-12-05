@@ -86,6 +86,7 @@ function visitScreen(s, c, id) {
         ${canClinic(s, 'clinical.write') ? act('done', t('care.finish')) : ''}
         ${['waiting', 'triaged'].includes(v.status) && canClinic(s, 'queue.manage') && (!v.is_emergency || canClinic(s, 'emergency.downgrade')) ? html`${act('left', t('care.left'))}${act('cancel', t('care.cancelVisit'))}` : ''}
         <a class="btn ghost" href="#/patients/p/${v.patient.id}">${t('clinic.file')}</a></div>` : ''}
+      ${canClinic(s, 'invoice.view') ? html`<a class="btn ghost block bill-link" href="#/billing/v/${v.id}">${icon('receipt')} ${t('bill.visitInvoice')}</a>` : ''}
       ${open && canClinic(s, 'queue.manage') && c.clinicians?.length ? html`<form class="withbtn" data-form="cl:assign"><input type="hidden" name="visit" value="${v.id}">
         <label class="field grow">${t('care.assign')}<select name="user"><option value="">${t('care.nobody')}</option>${c.clinicians.map((u) => html`<option value="${u.user_id}" ${raw(u.user_id === v.clinician_id ? 'selected' : '')}>${u.email}</option>`)}</select></label>
         <button class="btn">${t('care.save')}</button></form>` : ''}
