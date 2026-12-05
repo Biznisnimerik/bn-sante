@@ -18,6 +18,8 @@ export function errorKey(error) {
   if (has('invalid login', 'invalid_credentials')) return 'error.credentials';
   if (has('email not confirmed', 'email_not_confirmed')) return 'error.unconfirmed';
   if (has('rate limit', 'rate_limit', 'too many')) return 'error.rate';
+  if (has('mfa_verification_failed', 'invalid totp', 'mfa_challenge_expired')) return 'error.mfaCode';
+  if (has('pa gen kont ak imèl')) return 'error.noAccount';
   if (has('weak_password', 'password should')) return 'error.weak';
   if (has('23505') && has('subscription_payments')) return 'error.duplicateReference';
   if (has('limit itilizatè')) return 'error.memberLimit';
@@ -60,6 +62,22 @@ export function createBackend(client) {
     resetPassword: (email) => auth(client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })),
     updatePassword: (password) => auth(client.auth.updateUser({ password })),
     signOut: () => auth(client.auth.signOut({ scope: 'local' })),
+    // 2 etap (TOTP). Sèvè a refize done yo si sesyon an pa fini 2 etap (0013_mfa.sql).
+    securityStatus: () => rpc('security_status'),
+    async mfaEnroll() {
+      // yon tantativ ki pa t fini bloke yon lòt: nou efase l anvan
+      const { data: list } = await client.auth.mfa.listFactors();
+      for (const f of list?.all ?? []) if (f.status !== 'verified') await client.auth.mfa.unenroll({ factorId: f.id });
+      const data = await auth(client.auth.mfa.enroll({ factorType: 'totp', friendlyName: `BN Santé ${new Date().toISOString().slice(0, 10)}` }));
+      return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+    },
+    async mfaVerify(factorId, code) {
+      if (!factorId) {
+        const { data } = await client.auth.mfa.listFactors();
+        factorId = (data?.totp ?? []).find((f) => f.status === 'verified')?.id;
+      }
+      await auth(client.auth.mfa.challengeAndVerify({ factorId, code: String(code).replace(/D/g, '').slice(0, 6) }));
+    },
     async memberships(userId) {
       return check(await client.from('memberships').select('role, establishment:establishments(id,name,kind,verification)')
         .eq('user_id', userId).eq('is_active', true));
@@ -121,6 +139,7 @@ export function createBackend(client) {
       history: (id, days) => rpc('demand_history', { p_establishment: id, p_days: days }),
     },
     isAdmin: () => rpc('am_i_admin'),
+    adminResetMfa: (email) => rpc('admin_reset_mfa', { p_email: email }),
     adminList: (filter, search, offset) => rpc('admin_list_establishments', { p_filter: filter, p_search: search, p_offset: offset }),
     adminPayments: (id) => rpc('admin_payments', { p_establishment: id }),
     adminSetVerification: (id, value) => rpc('admin_set_verification', { p_establishment: id, p_state: value }),

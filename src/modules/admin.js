@@ -37,8 +37,11 @@ const header = (a) => html`<header class="admin-head"><img src="public/icons/ico
 
 function list(a) {
   const total = a.rows[0] ? Number(a.rows[0].total) : 0;
-  const tabs = html`<div class="segment" role="group">${['all', 'pending', 'expiring', 'plans'].map((f) => html`<button data-admin="filter" data-value="${f}" aria-pressed="${String(a.filter === f)}">${t(`admin.filter.${f}`)}</button>`)}</div>`;
+  const tabs = html`<div class="segment" role="group">${['all', 'pending', 'expiring', 'plans', 'security'].map((f) => html`<button data-admin="filter" data-value="${f}" aria-pressed="${String(a.filter === f)}">${t(`admin.filter.${f}`)}</button>`)}</div>`;
   if (a.filter === 'plans') return html`${tabs}${planEditor(a)}`;
+  if (a.filter === 'security') return html`${tabs}<form class="card panel stack" data-form="adminMfaReset"><h2 class="h2">${t('admin.mfaReset')}</h2>
+    <p class="meta">${t('admin.mfaResetHelp')}</p><label class="field">${t('auth.email')}<input name="email" type="email" required maxlength="254" autocomplete="off"></label>
+    <button class="btn" ${raw(a.busy ? 'disabled' : '')}>${t('admin.mfaResetGo')}</button></form>`;
   return html`${tabs}
     <form class="card search" data-form="adminSearch"><span class="sr-only">${t('admin.search')}</span><input name="q" type="search" maxlength="120" placeholder="${t('admin.search')}" aria-label="${t('admin.search')}" value="${a.search}"><button class="btn">${t('admin.find')}</button></form>
     ${a.loading ? html`<p class="card empty">${t('auth.wait')}</p>` : a.rows.length ? html`<p class="meta">${t('admin.total', { n: total })}</p>

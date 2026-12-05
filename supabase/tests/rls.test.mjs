@@ -11,12 +11,15 @@ await db.exec(`
   create role anon nologin; create role authenticated nologin;
   create schema auth; create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
-  grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
+  -- 2 etap: sesyon an aal2 pa defo; tès MFA yo chanje test.aal
+  create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal', coalesce(nullif(current_setting('test.aal', true), ''), 'aal2')) $$;
+  create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null, status text not null);
+  grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
   -- imite dwa laj Supabase bay pa defo
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -392,4 +395,34 @@ test('editè plan: admin sèlman, pri ak limit chanje, jounal kenbe', async () =
   assert.equal((await db.query(`select count(*)::int n from plan_changes where plan_code='pro'`)).rows[0].n, 1);
   await denied(db.query('delete from plan_changes'));
   await as('admin', `select admin_update_plan('pro','Pro',75000,10,true)`);
+});
+// ---------- 2 etap (0013) ----------
+const aal = (level) => db.query(`select set_config('test.aal', $1, false)`, [level]);
+test('2 etap: pwopriyetè ak admin bloke san li, lòt manm pa bloke', async () => {
+  try {
+    await aal('aal1');
+    assert.deepEqual((await as('alice', 'select security_status() s'))[0].s, { has_factor: false, required: true, aal2: false, need_code: false, need_enroll: true });
+    assert.equal((await as('alice', 'select count(*)::int n from establishments'))[0].n, 0);
+    assert.equal((await as('admin', 'select am_i_admin() ok'))[0].ok, false);
+    await denied(as('admin', `select admin_update_plan('pro','Pro',75000,10,true)`));
+    // manadjè a pa oblije genyen l
+    assert.equal((await as('mgr', 'select count(*)::int n from establishments where id=$1', [A]))[0].n, 1);
+    // men si l aktive l, li dwe tape kòd la
+    await db.query(`insert into auth.mfa_factors (user_id, status) values ($1, 'verified')`, [U.mgr]);
+    assert.equal((await as('mgr', 'select security_status() s'))[0].s.need_code, true);
+    assert.equal((await as('mgr', 'select count(*)::int n from establishments'))[0].n, 0);
+    await aal('aal2');
+    assert.equal((await as('mgr', 'select count(*)::int n from establishments where id=$1', [A]))[0].n, 1);
+    assert.equal((await as('admin', 'select am_i_admin() ok'))[0].ok, true);
+  } finally { await aal(''); }
+});
+test('2 etap: admin efase l pou yon moun ki pèdi telefòn, jounal kenbe', async () => {
+  await db.query(`insert into auth.mfa_factors (user_id, status) values ($1, 'verified')`, [U.cash]);
+  await denied(as('alice', `select admin_reset_mfa('cash@test.ht')`));
+  assert.equal((await as('admin', `select admin_reset_mfa('CASH@test.ht') n`))[0].n, 1);
+  await assert.rejects(as('admin', `select admin_reset_mfa('admin@test.ht')`), /pwòp/);
+  await assert.rejects(as('admin', `select admin_reset_mfa('pa-gen@test.ht')`), /Pa gen kont/);
+  assert.equal((await db.query(`select count(*)::int n from admin_security_log where action='mfa.reset' and target_user=$1`, [U.cash])).rows[0].n, 1);
+  await denied(db.query('delete from admin_security_log'));
+  await denied(as('admin', 'select * from admin_security_log'));
 });

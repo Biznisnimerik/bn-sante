@@ -30,6 +30,13 @@ export function authScreen(a, preview) {
   if (a.view === 'forgot') return shell(t('auth.forgotTitle'), t('auth.forgotLead'), html`<form data-form="forgot" class="stack">${note}${messages(a)}${emailField(a)}${submit(a, t('auth.sendLink'))}</form>${link('login', t('auth.back'))}`);
   if (a.view === 'password') return shell(t('auth.newPasswordTitle'), '', html`<form data-form="password" class="stack">${messages(a)}
     ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${submit(a, t('auth.savePassword'))}</form>`);
+  const codeField = field('code', t('mfa.code'), 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required');
+  if (a.view === 'mfaCode') return shell(t('mfa.codeTitle'), a.user?.email, html`<form data-form="mfaCode" class="stack">${messages(a)}<p class="meta">${t('mfa.codeLead')}</p>${codeField}${submit(a, t('mfa.verify'))}</form>
+    <p class="meta">${t('mfa.lost')}</p>${link('logout', t('auth.logout'))}`);
+  if (a.view === 'mfaEnroll') return shell(t('mfa.enrollTitle'), a.user?.email, html`${messages(a)}<p class="meta">${t('mfa.enrollLead')}</p>
+    ${a.qr ? html`<img class="mfa-qr" src="${a.qr}" alt="${t('mfa.qrAlt')}" width="200" height="200"><p class="meta">${t('mfa.secret')}</p><code class="mfa-secret wrapword">${a.secret}</code>
+    <form data-form="mfaEnroll" class="stack">${codeField}${submit(a, t('mfa.enable'))}</form>` : html`<button class="btn block" data-auth="retry">${t('auth.retry')}</button>`}
+    ${link('logout', t('auth.logout'))}`);
   if (a.view === 'onboarding') {
     const departments = [...new Set(a.cities.map((c) => c.department))];
     return shell(t('onboard.title'), a.user?.email, html`${messages(a)}

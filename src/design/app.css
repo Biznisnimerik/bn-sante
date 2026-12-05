@@ -505,3 +505,7 @@ textarea[data-scantext] { width: 100%; min-height: 160px; font: inherit; font-si
 .plan-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .plan-grid .plan-edit{border:1px solid var(--line);border-radius:14px;padding:14px;align-content:start}
 .plan-grid .plan-edit:first-of-type{border-top:1px solid var(--line);padding-top:14px}
+
+/* 2 etap */
+.mfa-qr { display: block; margin: 8px auto; background: #fff; border-radius: 12px; padding: 8px; }
+.mfa-secret { display: block; font-family: ui-monospace, monospace; letter-spacing: .08em; padding: 8px 10px; border-radius: 8px; background: var(--surface-2, rgba(0,0,0,.05)); }

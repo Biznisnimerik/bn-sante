@@ -72,6 +72,9 @@ export function createAdminController({ getBackend, state, render }) {
     open(email) { state.admin = fresh(email); load(); },
     click: (name, value) => actions[name]?.(value),
     submit(kind, data) {
+      if (kind === 'adminMfaReset') {
+        return run(async (a) => { await getBackend().adminResetMfa(data.email.trim()); a.info = 'admin.mfaResetDone'; });
+      }
       if (kind === 'adminSearch') { Object.assign(state.admin, { search: data.q.trim(), offset: 0, error: '' }); return load(); }
       if (kind.startsWith('adminPlan:')) {
         const code = kind.slice('adminPlan:'.length);

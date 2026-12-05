@@ -40,6 +40,10 @@ export function createPreviewBackend() {
     resetPassword: async () => ({}), updatePassword: async () => ({}),
     signOut: async () => { user = null; },
     isAdmin: async () => Boolean(user?.email.startsWith('admin@')),
+    securityStatus: async () => ({ has_factor: false, required: false, aal2: false, need_code: false, need_enroll: false }),
+    mfaEnroll: async () => ({ factorId: 'demo', qr: '', secret: 'DEMO' }),
+    mfaVerify: async () => {},
+    adminResetMfa: async () => 0,
     adminList: async (filter, search) => {
       const q = search.toLowerCase();
       const found = shops.filter((s) => (filter !== 'pending' || s.verification === 'pending')

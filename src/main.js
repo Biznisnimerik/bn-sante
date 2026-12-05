@@ -123,6 +123,14 @@ async function showAuth(view, extra) {
 async function enter() {
   state.user = await backend.currentUser();
   if (!state.user) { state.account = null; return showAuth('login'); }
+  // 2 etap: san entènèt nou pa ka verifye; done lokal yo rete sou aparèy la, sèvè a ap refize sync la.
+  const sec = navigator.onLine ? await backend.securityStatus().catch(() => null) : null;
+  if (sec?.need_code) { state.account = null; return showAuth('mfaCode', { user: state.user }); }
+  if (sec?.need_enroll) {
+    state.account = null;
+    try { return showAuth('mfaEnroll', { user: state.user, ...(await backend.mfaEnroll()) }); }
+    catch (err) { return showAuth('mfaEnroll', { user: state.user, error: err.key || 'error.generic' }); }
+  }
   // Panèl admin lan mache ak entènèt sèlman. Si apèl la echwe, nou kontinye kòm itilizatè òdinè.
   if (await backend.isAdmin().catch(() => false)) {
     state.account = null; state.auth = null; admin.open(state.user.email);
@@ -187,6 +195,8 @@ const FORMS = {
   },
   forgot: async (d) => { await backend.resetPassword(d.email.trim()); await showAuth('login', { info: 'auth.resetSent', email: d.email }); },
   password: async (d) => { await backend.updatePassword(d.password); await enter(); toast(t('auth.passwordSaved')); },
+  mfaCode: async (d) => { await backend.mfaVerify(null, d.code); await enter(); },
+  mfaEnroll: async (d) => { await backend.mfaVerify(state.auth.factorId, d.code); await enter(); toast(t('mfa.enabled'), null, 'ok'); },
   establishment: async (d) => { await backend.createEstablishment(d.name.trim(), Number(d.city), d.locality?.trim(), d.kind || 'pharmacy'); await enter(); },
 };
 

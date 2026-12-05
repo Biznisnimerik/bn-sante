@@ -3,3 +3,6 @@ dist/
 .env*
 preview/out/
 supabase/.temp/
+
+.vercel
+.env*
