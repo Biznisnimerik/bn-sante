@@ -29,7 +29,7 @@ export function createPreviewBackend() {
   const purchasing = createMemoryPurchasing(inventory);
   const finance = createMemoryFinance(sales, inventory);
   const intelligence = createMemoryIntelligence(sales, inventory);
-  const clinic = createMemoryClinic();
+  const clinic = createMemoryClinic({ clinical: true }); // apèsi: pwopriyetè klinik la se doktè tou
   return {
     inventory,
     sales,
@@ -63,7 +63,7 @@ export function createPreviewBackend() {
       (history[x.id] ||= []).unshift({ ...q, plan_code: x.plan, cycle: x.cycle, method: x.method, reference: x.reference.toUpperCase(), converted: false });
       Object.assign(shops.find((s) => s.id === x.id), { plan_code: x.plan, status: 'active', valid_until: q.period_end });
     },
-    memberships: async () => (establishment ? [{ role: 'owner', establishment }] : []),
+    memberships: async () => (establishment ? [{ role: 'owner', is_clinician: establishment.kind === 'clinic', establishment }] : []),
     cities: async () => CITIES,
     plans: async () => plans.map((p) => ({ ...p })),
     adminUpdatePlan: async (x) => {

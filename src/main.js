@@ -25,17 +25,18 @@ import { adminScreen } from './modules/admin.js';
 import { createAdminController } from './modules/admin-controller.js';
 import { loadContext, clearContext } from './data/session.js';
 import { patientsScreen, servicesScreen } from './modules/clinic-views.js';
+import { queueScreen, appointmentsScreen } from './modules/care-views.js';
 import { createClinicController } from './modules/clinic-controller.js';
 import { mountCaptcha, captchaToken, resetCaptcha } from './modules/captcha.js';
 import { legalScreen } from './modules/legal-views.js';
 import { LEGAL_VERSION } from './core/legal.js';
 
-const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans', patients: 'patients', services: 'services' };
-const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans, patients: patientsScreen, services: servicesScreen };
+const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans', patients: 'patients', services: 'services', queue: 'queue', appointments: 'appointments' };
+const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans, patients: patientsScreen, services: servicesScreen, queue: queueScreen, appointments: appointmentsScreen };
 const freshAuth = (view, extra = {}) => ({ view, error: '', info: '', busy: false, email: '', cities: [], invitations: [], establishmentName: '', user: null, ...extra });
 const NAV_PHARMACY = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['buy', 'receipt'], ['more', 'more']];
 // Klinik: pasyan an premye. Kès la vini nan S6.
-const NAV_CLINIC = [['home', 'home'], ['patients', 'users'], ['stock', 'stock'], ['more', 'more']];
+const NAV_CLINIC = [['home', 'home'], ['queue', 'clock'], ['patients', 'users'], ['appointments', 'calendar'], ['more', 'more']];
 const $ = (sel) => document.querySelector(sel);
 const state = {
   products: [], sub: [], cart: new Map(), currency: 'HTG', rates: {}, query: '', category: 'all', onlyLow: false,
@@ -120,7 +121,7 @@ const scan = createScanController({ state, buy, stock, render });
 const fin = createFinController({ state, getBackend: () => backend, stock, sales, render, toast });
 const intel = createIntelController({ state, getBackend: () => backend, stock, sales, render });
 const clinic = createClinicController({ state, getBackend: () => backend, render, toast, t });
-const entered = () => { if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); if (route() === 'patients' || route() === 'services' || (route() === 'home' && state.account?.establishment.kind === 'clinic')) clinic.entered(); };
+const entered = () => { if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); if (['patients', 'services', 'queue', 'appointments'].includes(route()) || (route() === 'home' && state.account?.establishment.kind === 'clinic')) clinic.entered(); };
 // Chaje stock la ak vant yo (famasi ki konekte a, oswa done demonstrasyon yo)
 function openStock() {
   stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset(); clinic.reset();

@@ -29,6 +29,10 @@ const PATHS = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>',
   users:'<circle cx="9" cy="8" r="3.500"/><path d="M3 20a6 6 0 0 1 12 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500a6 6 0 0 1 3 5.500"/>',
   check:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  clock:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
+  calendar:'<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',
+  pulse:'<path d="M3 12h4l2.500-5 4 10 2.500-5H21"/>',
+  siren:'<path d="M7 18v-6a5 5 0 0 1 10 0v6M5 18h14v2.500H5ZM12 3V1.500M4.500 6 3.400 4.900M19.500 6l1.100-1.100"/>',
   lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
 export const icon = (name) => html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${raw(PATHS[name] || PATHS.all)}</svg>`;

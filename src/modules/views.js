@@ -65,6 +65,7 @@ export function home(s) {
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
 export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, Biznis Nimerik')}<div class="content">
   ${statusline(s)}<div class="two">
+  ${s.account?.establishment.kind === 'clinic' && can(s.account.role, 'stock.view') ? html`<section class="card panel"><h2 class="h2">${t('nav.stock')}</h2><p class="meta">${t('home.qStock')}</p><a class="btn" href="#/stock">${t('nav.stock')}</a></section>` : ''}
   ${s.account?.establishment.kind === 'clinic' && canClinic(s, 'services.manage') ? html`<section class="card panel"><h2 class="h2">${t('clinic.services')}</h2><p class="meta">${t('more.servicesHelp')}</p><a class="btn" href="#/services">${t('clinic.services')}</a></section>` : ''}
   ${can(s.account?.role || 'owner', 'stock.view') ? html`<section class="card panel"><h2 class="h2">${t('mod.intel')}</h2><p class="meta">${t('more.intelHelp')}</p><a class="btn" href="#/intel">${t('intel.title')}</a></section>` : ''}
   ${can(s.account?.role || 'owner', 'reports.finance') && can(s.account?.role || 'owner', 'costs.view') ? html`<section class="card panel"><h2 class="h2">${t('mod.fin')}</h2><p class="meta">${t('more.finHelp')}</p><a class="btn" href="#/fin">${t('fin.title')}</a></section>` : ''}

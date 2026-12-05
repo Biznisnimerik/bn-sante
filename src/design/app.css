@@ -642,3 +642,52 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 }
 .content > form.card.panel,.content > section.card.panel:only-child{width:100%;max-width:760px;margin-inline:auto}
 .radios{border:0;margin:0;padding:0;min-width:0}.radios legend{padding:0;margin:0 0 5px;font-size:13px;font-weight:500}
+
+/* ---------- Klinik S4: fil datant, triyaj, vizit, randevou ---------- */
+.content.narrow{max-width:900px;margin-inline:auto;width:100%}
+.list.one{grid-template-columns:minmax(0,1fr)!important}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.vchips .tag{display:inline-flex;align-items:center;gap:4px}
+.vchips .icon{width:13px;height:13px}
+.btn.danger{background:var(--danger);color:#fff}
+.btn.danger:hover{filter:brightness(1.07)}
+.btn .icon{width:18px;height:18px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions .btn{flex:1 1 160px}
+.row-top{display:flex;align-items:flex-start;gap:12px}
+.ticket{flex:none;display:grid;place-items:center;min-width:42px;height:42px;padding:0 8px;border-radius:12px;background:var(--mist-100);color:var(--navy-900);font-weight:700;font-size:17px}
+.ticket.big{min-width:56px;height:56px;font-size:22px;border-radius:16px}
+.qrow{border-left:5px solid transparent}
+.qrow.p-red{border-left-color:#c62828}.qrow.p-orange{border-left-color:#ef6c00}.qrow.p-yellow{border-left-color:#f2b705}.qrow.p-green{border-left-color:#2e7d32}
+.is-emergency{box-shadow:0 0 0 2px var(--danger),var(--shadow-card)}
+.is-emergency .ticket{background:var(--danger);color:#fff;animation:beat 1.6s ease-in-out infinite}
+.visit-head.is-emergency{background:linear-gradient(0deg,var(--danger-bg),var(--danger-bg)),var(--surface)}
+.tri{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;border-radius:var(--r-pill);padding:2px 10px;color:#fff}
+.tri.red{background:#c62828}.tri.orange{background:#ef6c00}.tri.yellow{background:#f2b705;color:#3b2f00}.tri.green{background:#2e7d32}
+.tri-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:640px){.tri-pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tri-pick label.tri{position:relative;display:flex;padding:10px 12px;border-radius:14px;font-size:14px;cursor:pointer;min-height:56px;border:3px solid transparent}
+.tri-pick input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.tri-pick span{display:grid;gap:2px}
+.tri-pick small{font-weight:500;font-size:12px;opacity:.92}
+.tri-pick label:has(input:checked){border-color:var(--navy-900);box-shadow:0 0 0 3px #fff inset}
+.tri-pick label:has(input:focus-visible){outline:3px solid var(--teal-400);outline-offset:2px}
+.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:640px){.vgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.vitals{display:grid;gap:10px}
+.vrow{border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
+.vrow dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:6px 0 0}
+.vrow dt{font-size:11.5px;color:var(--muted)}.vrow dd{margin:0;font-weight:700}.vrow small{font-weight:500;color:var(--muted)}
+.note{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}
+.note.amend{border-left:4px solid var(--warn);padding-left:10px;background:var(--warn-bg);border-radius:var(--r-sm)}
+.pre{white-space:pre-wrap}
+ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13.5px}
+.daynav{display:flex;align-items:center;gap:10px;padding:8px 10px;text-transform:capitalize}
+.daynav .iconbtn,.content .iconbtn{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--mist-100);color:var(--navy-900);border:0;cursor:pointer}
+.iconbtn.flip .icon{transform:scaleX(-1)}
+.appt{gap:10px}.appt.cancelled,.appt.no_show{opacity:.6}
+.appt .time{flex:none;font-weight:700;font-size:18px;min-width:56px;color:var(--primary)}
+details>summary{cursor:pointer;min-height:40px;display:flex;align-items:center}
+[data-theme=dark] .ticket{background:#1c2d3f;color:var(--text)}
+[data-theme=dark] .visit-head.is-emergency{background:#3a1d22}
+[data-theme=dark] .note.amend{background:#3a2f17}

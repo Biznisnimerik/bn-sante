@@ -1,19 +1,36 @@
-// BN Klinik (S3): dosye pasyan (idantite), sèvis ak depatman. Sèvè a (0015_clinic_foundation.sql) verifye tout dwa yo.
+// BN Klinik: dosye pasyan (S3), fil datant, triyaj, ijans, konsiltasyon ak randevou (S4).
+// Sèvè a (0015_clinic_foundation.sql, 0017_clinic_visits.sql) verifye tout dwa yo.
 import { createMemoryClinic } from '../data/memory-clinic.js';
 
-const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft: null, op: null, setup: null, error: '', loading: false });
+const TZ = 'America/Port-au-Prince';
+const haitiDay = (d = new Date()) => d.toLocaleString('en-CA', { timeZone: TZ }).slice(0, 10);
+// Dat + lè Ayiti → ISO (Ayiti chanje lè an ete: nou kalkile dekalaj la pou dat sa a)
+export function haitiToIso(date, time) {
+  const guess = Date.parse(`${date}T${time}:00Z`);
+  const wall = (tz) => {
+    const x = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(guess).map((q) => [q.type, q.value]));
+    return Date.UTC(x.year, x.month - 1, x.day, x.hour, x.minute, x.second);
+  };
+  return new Date(guess - (wall(TZ) - wall('UTC'))).toISOString();
+}
+const VITAL_KEYS = ['bp_sys', 'bp_dia', 'temp_c', 'pulse', 'resp_rate', 'spo2', 'weight_kg', 'height_cm', 'pain'];
+const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft: null, op: null, setup: null, error: '', loading: false,
+  queue: null, visit: null, history: null, historyFor: null, clinicians: null, amend: null, appts: null });
 
 export function createClinicController({ state, getBackend, render, toast, t }) {
   state.clinic = fresh();
-  let request = 0;
+  let request = 0, timer = null;
   const c = () => state.clinic;
   const pid = () => state.account?.establishment.id || 'demo';
   let demo = null;
   const api = () => (state.account ? getBackend().clinic : (demo ||= createMemoryClinic()));
   const clinicHome = () => state.account?.establishment.kind === 'clinic' && /^(#\/?(home)?)?$/.test(location.hash);
-  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services)/.test(location.hash) || clinicHome());
+  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments)/.test(location.hash) || clinicHome());
   const sub = () => location.hash.replace('#/', '').split('/');
   const fail = (err) => { c().error = err.key || 'error.generic'; c().loading = false; if (onClinic()) render(); };
+  const redraw = () => { if (onClinic()) render(); };
+  const clinicalOk = () => ['doctor', 'nurse'].includes(state.account?.role) || Boolean(state.account?.clinician);
 
   async function search(q = c().query) {
     const mine = ++request;
@@ -22,17 +39,52 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       const rows = await api().search(pid(), q);
       if (mine !== request) return;
       c().results = rows; c().loading = false;
-      if (onClinic()) render();
+      redraw();
     } catch (err) { fail(err); }
   }
-  async function openFile(id) {
-    if (c().file?.patient.id === id) return;
-    c().file = null; c().loading = true; c().error = '';
-    try { c().file = await api().file(pid(), id); c().loading = false; if (onClinic()) render(); }
-    catch (err) { fail(err); }
+  async function loadHistory(patientId, force = false) {
+    if (!force && c().historyFor === patientId && c().history) return;
+    c().historyFor = patientId; c().history = null;
+    try { c().history = await api().clinical(pid(), patientId); redraw(); } catch (err) { fail(err); }
   }
   async function loadSetup() {
-    try { c().setup = await api().setup(pid()); if (onClinic()) render(); } catch (err) { fail(err); }
+    try { c().setup = await api().setup(pid()); redraw(); } catch (err) { fail(err); }
+  }
+  async function openFile(id) {
+    if (c().file?.patient.id !== id) {
+      c().file = null; c().loading = true;
+      try { c().file = await api().file(pid(), id); c().loading = false; redraw(); } catch (err) { return fail(err); }
+    }
+    if (!c().setup) loadSetup();
+    if (c().file?.clinical_access) loadHistory(id, true);
+  }
+  async function loadClinicians() {
+    if (c().clinicians) return;
+    try { c().clinicians = await api().clinicians(pid()); redraw(); } catch { c().clinicians = []; }
+  }
+  async function loadQueue() {
+    try { c().queue = await api().queue(pid()); redraw(); } catch (err) { fail(err); }
+  }
+  async function loadAppts(day) {
+    const today = haitiDay();
+    c().appts = { today, day: day || c().appts?.day || today, list: null };
+    redraw();
+    try { c().appts.list = await api().appointments(pid(), c().appts.day); redraw(); } catch (err) { fail(err); }
+  }
+  // Fil la rafrechi chak 20 segonn pandan ekran an louvri (pa gen Realtime: mwens done, mache sou rezo fèb)
+  function poll() {
+    clearInterval(timer);
+    timer = setInterval(() => {
+      if (!/^#\/queue/.test(location.hash) || state.auth) { clearInterval(timer); timer = null; return; }
+      if (document.visibilityState === 'visible' && !document.activeElement?.closest?.('form')) loadQueue();
+    }, 20000);
+  }
+  async function openVisit(id) {
+    if (!c().queue?.visits.some((x) => x.id === id)) await loadQueue();
+    const v = c().queue?.visits.find((x) => x.id === id);
+    if (!v) return;
+    c().visit = v;
+    if (clinicalOk()) loadHistory(v.patient.id, true);
   }
 
   // Fòm pasyan → objè sèvè a. Si moun nan bay yon laj olye dat, nou estime 1e janvye ane a.
@@ -46,6 +98,8 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     const p = Object.fromEntries(keep.map((k) => [k, (d[k] || '').trim()]));
     return { ...p, id: d.id || null, birth_date: birth, birth_year_estimated: estimated };
   }
+  const vitalsFrom = (d) => Object.fromEntries(VITAL_KEYS.filter((k) => String(d[k] ?? '').trim() !== '').map((k) => [k, Number(d[k])]));
+  const bad = (key) => Object.assign(new Error(key), { key });
   async function save(patient, force) {
     const x = c();
     x.op ||= crypto.randomUUID();
@@ -55,6 +109,23 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     toast(t(patient.id ? 'clinic.updated' : 'clinic.created', { no: r.patient.record_no }), null, 'ok');
     location.hash = `#/patients/p/${r.patient.id}`;
   }
+  // Apre yon chanjman sou yon vizit: mete fil la ak istwa a ajou
+  async function afterVisit(message) {
+    if (message) toast(t(message), null, 'ok');
+    await loadQueue();
+    const v = c().visit && c().queue?.visits.find((x) => x.id === c().visit.id);
+    if (v) { c().visit = v; if (clinicalOk()) await loadHistory(v.patient.id, true); }
+    redraw();
+  }
+  async function checkIn(patient, extra, message) {
+    const r = await api().checkIn(pid(), crypto.randomUUID(), patient, extra);
+    toast(t(r.status === 'already_open' ? 'care.alreadyOpen' : message, { n: r.visit.ticket_no }), null, 'ok');
+    c().queue = null;
+    location.hash = `#/queue/v/${r.visit.id}`;
+  }
+  const visitAction = (run, message) => async (id) => {
+    try { await run(id); await afterVisit(message); } catch (err) { fail(err); }
+  };
 
   const actions = {
     retry: () => { c().error = ''; search(); },
@@ -66,24 +137,77 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       try { await api().setClinician(pid(), userId, !m.is_clinician); m.is_clinician = !m.is_clinician; render(); }
       catch (err) { state.teamError = err.key || 'error.generic'; render(); }
     },
+    flag: visitAction((id) => api().flag(pid(), id), 'care.flagged'),
+    start: visitAction((id) => api().setStatus(pid(), id, 'in_consult'), 'care.started'),
+    done: visitAction((id) => api().setStatus(pid(), id, 'done'), 'care.finished'),
+    left: visitAction((id) => api().setStatus(pid(), id, 'left'), 'care.saved'),
+    cancel: visitAction((id) => api().setStatus(pid(), id, 'cancelled'), 'care.saved'),
+    amend: (noteId) => { c().amend = noteId || null; render(); },
+    emergencyIn: async (patient) => { try { await checkIn(patient, { emergency: true }, 'care.emergencyCreated'); } catch (err) { fail(err); } },
+    day: (delta) => {
+      const a = c().appts; if (!a) return;
+      loadAppts(Number(delta) === 0 ? a.today : haitiDay(new Date(Date.parse(`${a.day}T15:00:00Z`) + Number(delta) * 864e5)));
+    },
+    arrive: async (id) => {
+      const x = c().appts?.list?.find((y) => y.id === id); if (!x) return;
+      try { await checkIn(x.patient.id, { appointment: id, service: x.service_id }, 'care.checkedIn'); } catch (err) { fail(err); }
+    },
+    noShow: async (id) => { try { await api().setAppointment(pid(), id, 'no_show'); loadAppts(); } catch (err) { fail(err); } },
+    apptCancel: async (id) => { try { await api().setAppointment(pid(), id, 'cancelled'); loadAppts(); } catch (err) { fail(err); } },
   };
   return {
-    reset() { request++; state.clinic = fresh(); },
+    reset() { request++; clearInterval(timer); timer = null; state.clinic = fresh(); },
     entered() {
       const [route, kind, id] = sub();
+      c().error = '';
       if (route === 'services') return loadSetup();
+      if (route === 'queue') {
+        poll(); loadClinicians();
+        if (kind === 'v') { c().amend = null; return openVisit(id); }
+        return loadQueue();
+      }
+      if (route === 'appointments') {
+        loadClinicians(); if (!c().setup) loadSetup();
+        if (kind === 'new') { c().appts ||= { today: haitiDay(), day: haitiDay(), list: null }; return openFile(id); }
+        return loadAppts();
+      }
       if (kind === 'p' || kind === 'edit') return openFile(id);
       if (kind === 'new') { c().op = null; c().dupes = null; return render(); }
       if (!c().results) search('');
     },
     click: (name, value) => actions[name]?.(value),
     async submit(kind, data) {
+      const x = c();
       if (kind === 'search') return search(data.q.trim());
       if (kind === 'patient') return save(patientFrom(data), false);
       if (kind === 'department') { await api().saveDepartment(pid(), { name: data.name.trim(), active: true }); toast(t('clinic.saved'), null, 'ok'); return loadSetup(); }
       if (kind === 'service') {
         await api().saveService(pid(), { name: data.name.trim(), department: data.department || null, price: Math.round(Number(data.price || 0) * 100), currency: data.currency || 'HTG', active: true });
         toast(t('clinic.saved'), null, 'ok'); return loadSetup();
+      }
+      if (kind === 'checkin') return checkIn(data.patient, { service: data.service || null }, 'care.checkedIn');
+      if (kind === 'triage' || kind === 'vitals') {
+        const v = vitalsFrom(data);
+        if (('bp_sys' in v) !== ('bp_dia' in v)) throw bad('care.bpBoth');
+        if (kind === 'vitals' && !Object.keys(v).length) throw bad('inv.err.vitals_empty');
+        if (kind === 'triage') await api().triage(pid(), crypto.randomUUID(), data.visit, data.priority, (data.reason || '').trim(), v);
+        else await api().vitals(pid(), crypto.randomUUID(), data.visit, v);
+        return afterVisit(kind === 'triage' ? 'care.triaged' : 'care.saved');
+      }
+      if (kind === 'note') {
+        const note = Object.fromEntries(['subjective', 'objective', 'assessment', 'plan', 'diagnosis', 'icd10', 'amends', 'amend_reason'].map((k) => [k, (data[k] || '').trim()]));
+        await api().saveNote(pid(), crypto.randomUUID(), x.visit.id, note);
+        x.amend = null;
+        return afterVisit('care.noteSaved');
+      }
+      if (kind === 'assign') { await api().assign(pid(), data.visit, data.user || null); return afterVisit('care.saved'); }
+      if (kind === 'downgrade') { await api().downgrade(pid(), data.visit, data.reason.trim()); return afterVisit('care.downgraded'); }
+      if (kind === 'appt') {
+        await api().saveAppointment(pid(), crypto.randomUUID(), { patient_id: data.patient_id, starts_at: haitiToIso(data.date, data.time),
+          service_id: data.service_id || null, clinician_id: data.clinician_id || null, note: (data.note || '').trim() });
+        toast(t('care.booked'), null, 'ok');
+        c().appts = { today: haitiDay(), day: data.date, list: null };
+        location.hash = '#/appointments';
       }
       return undefined;
     },
