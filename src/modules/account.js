@@ -26,15 +26,14 @@ const shell = (title, lead, body, view = '') => html`<div class="auth">
     <div class="hero-deco" aria-hidden="true"><i class="d-cross"></i><i class="d-cross s"></i><i class="d-capsule"></i><i class="d-heart"></i><i class="d-ring"></i></div>
     <svg class="hero-ecg" viewBox="0 0 230 50" aria-hidden="true"><path d="${raw(ecgPath)}"/></svg></section>
   <main class="auth-panel"><div class="card auth-card">${tabs(view)}<h1 tabindex="-1">${title}</h1>${lead ? html`<p class="meta">${lead}</p>` : ''}${body}
-    <p class="meta auth-legal">${t('hero.legal')}</p></div></main></div>`;
+    <p class="meta auth-legal">${t('hero.legal')} <a href="#/legal/terms">${t('legal.terms')}</a> · <a href="#/legal/privacy">${t('legal.privacy')}</a></p></div></main></div>`;
 
 export function authScreen(a, preview) {
   const note = preview ? html`<p class="notice">${t('preview.auth')}</p>` : '';
-  const demo = html`<button type="button" class="btn ghost block" data-auth="demo">${t('auth.demo')}</button>`;
   if (a.view === 'loading') return shell('BN Santé', t('auth.wait'), '');
   if (a.view === 'blocked') return shell(t('blocked.title'), t(`blocked.${a.reason}`), html`${messages(a)}<button class="btn block" data-auth="retry">${t('auth.retry')}</button>${link('logout', t('auth.logout'))}`);
   if (a.view === 'signup') return shell(t('auth.signupTitle'), t('auth.signupLead'), html`<form data-form="signup" class="stack">${note}${messages(a)}${emailField(a)}
-    ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${captcha()}${submit(a, t('auth.signup'))}</form><div class="divider">${t('hero.or')}</div>${google(a)}`, 'signup');
+    ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p><label class="check"><input type="checkbox" name="accept" required><span>${t('legal.accept')} <a href="#/legal/terms">${t('legal.terms')}</a> · <a href="#/legal/privacy">${t('legal.privacy')}</a></span></label>${captcha()}${submit(a, t('auth.signup'))}</form><div class="divider">${t('hero.or')}</div>${google(a)}`, 'signup');
   if (a.view === 'forgot') return shell(t('auth.forgotTitle'), t('auth.forgotLead'), html`<form data-form="forgot" class="stack">${note}${messages(a)}${emailField(a)}${captcha()}${submit(a, t('auth.sendLink'))}</form>${link('login', t('auth.back'))}`);
   if (a.view === 'password') return shell(t('auth.newPasswordTitle'), '', html`<form data-form="password" class="stack">${messages(a)}
     ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${submit(a, t('auth.savePassword'))}</form>`);
@@ -51,8 +50,8 @@ export function authScreen(a, preview) {
       ${a.invitations.length ? html`<section class="stack"><h2 class="h2">${t('onboard.invited')}</h2>${a.invitations.map((i) => html`<div class="invite"><div class="grow"><b>${i.establishment_name}</b><p class="meta">${t(`role.${i.role}`)}</p></div><button class="btn" data-accept="${i.id}">${t('onboard.accept')}</button></div>`)}</section>` : ''}
       <form data-form="establishment" class="stack"><h2 class="h2">${t('onboard.create')}</h2>
         <fieldset class="kinds"><legend>${t('onboard.kind')}</legend>${KINDS.map((k, i) => html`<label class="kind ${k.ready ? '' : 'soon'}">
-          <input type="radio" name="kind" value="${k.code}" ${raw(k.ready || (preview && k.code === 'clinic') ? (i === 0 ? 'checked' : '') : 'disabled')}><span class="grow">${t(`kind.${k.code}`)}</span>
-          ${k.ready || (preview && k.code === 'clinic') ? '' : html`<span class="tag low">${t('kind.soon')}</span>`}</label>`)}</fieldset>
+          <input type="radio" name="kind" value="${k.code}" ${raw(k.ready ? (i === 0 ? 'checked' : '') : 'disabled')}><span class="grow">${t(`kind.${k.code}`)}</span>
+          ${k.ready ? '' : html`<span class="tag low">${t('kind.soon')}</span>`}</label>`)}</fieldset>
         ${field('name', t('onboard.name'), 'required minlength="2" maxlength="120" autocomplete="organization"', a.establishmentName)}
         <label class="field">${t('onboard.department')}<select name="department" required><option value="">${t('onboard.chooseDepartment')}</option>${departments.map((d) => html`<option value="${d}">${d}</option>`)}</select></label>
         <label class="field">${t('onboard.city')}<select name="city" required disabled><option value="">${t('onboard.chooseCity')}</option></select></label>
@@ -63,7 +62,7 @@ export function authScreen(a, preview) {
   }
   return shell(t('auth.loginTitle'), t('app.tagline'), html`<form data-form="login" class="stack">${note}${messages(a)}${emailField(a)}
     ${field('password', t('auth.password'), 'type="password" autocomplete="current-password" required')}${captcha()}${submit(a, t('auth.login'))}</form>
-    <div class="auth-links">${link('forgot', t('auth.forgot'))}</div><div class="divider">${t('hero.or')}</div>${google(a)}${demo}`, 'login');
+    <div class="auth-links">${link('forgot', t('auth.forgot'))}</div><div class="divider">${t('hero.or')}</div>${google(a)}${preview ? html`<button type="button" class="btn ghost block" data-auth="demo">${t('auth.demo')}</button>` : ''}`, 'login');
 }
 
 // "Lòt zòn" toujou parèt an dènye

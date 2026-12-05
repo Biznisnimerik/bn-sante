@@ -59,7 +59,7 @@ export function createBackend(client) {
         if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_OUT') setTimeout(() => callback(event), 0);
       });
     },
-    signUp: (email, password, captchaToken) => auth(client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, captchaToken } })),
+    signUp: (email, password, captchaToken, data) => auth(client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, captchaToken, data } })),
     // Google: Supabase voye moun nan sou Google epi l retounen isit (detectSessionInUrl)
     signInGoogle: () => auth(client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } })),
     signIn: (email, password, captchaToken) => auth(client.auth.signInWithPassword({ email, password, options: { captchaToken } })),

@@ -6,7 +6,7 @@ export const TIERS = Object.freeze(['free', 'basic', 'pro', 'plus', 'custom']);
 
 // Kalite etablisman. "ready" = gen modil ki fini pou li; lòt yo parèt "Byento".
 export const KINDS = Object.freeze([
-  { code: 'pharmacy', ready: true }, { code: 'clinic', ready: false }, { code: 'health_center', ready: false },
+  { code: 'pharmacy', ready: true }, { code: 'clinic', ready: true }, { code: 'health_center', ready: false },
   { code: 'hospital', ready: false }, { code: 'dispensary', ready: false }, { code: 'laboratory', ready: false },
 ]);
 

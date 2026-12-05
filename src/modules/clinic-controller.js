@@ -10,7 +10,8 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   const pid = () => state.account?.establishment.id || 'demo';
   let demo = null;
   const api = () => (state.account ? getBackend().clinic : (demo ||= createMemoryClinic()));
-  const onClinic = () => !state.auth && !state.admin && /^#\/(patients|services)/.test(location.hash);
+  const clinicHome = () => state.account?.establishment.kind === 'clinic' && /^(#\/?(home)?)?$/.test(location.hash);
+  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services)/.test(location.hash) || clinicHome());
   const sub = () => location.hash.replace('#/', '').split('/');
   const fail = (err) => { c().error = err.key || 'error.generic'; c().loading = false; if (onClinic()) render(); };
 

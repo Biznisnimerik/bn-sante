@@ -27,6 +27,8 @@ import { loadContext, clearContext } from './data/session.js';
 import { patientsScreen, servicesScreen } from './modules/clinic-views.js';
 import { createClinicController } from './modules/clinic-controller.js';
 import { mountCaptcha, captchaToken, resetCaptcha } from './modules/captcha.js';
+import { legalScreen } from './modules/legal-views.js';
+import { LEGAL_VERSION } from './core/legal.js';
 
 const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans', patients: 'patients', services: 'services' };
 const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans, patients: patientsScreen, services: servicesScreen };
@@ -73,6 +75,14 @@ function render() {
   const key = el && ['add', 'dec', 'cat', 'lang', 'currency', 'stk', 'sale', 'qty', 'unit', 'requote', 'draft', 'exempt', 'buy', 'scan', 'fin', 'intel', 'cl'].find((k) => el.dataset?.[k]);
   const selector = key ? `#main [data-${key}="${el.dataset[key]}"]` : null;
   const x = $('.rail-scroll')?.scrollLeft;
+  // Paj legal yo piblik: yo parèt menm si moun nan poko konekte
+  if (segments()[0] === 'legal') {
+    document.body.classList.add('auth-mode');
+    $('#main').innerHTML = String(legalScreen(state.sub[0]));
+    $('#nav').innerHTML = '';
+    document.title = `BN Santé: ${t('legal.title')}`;
+    return;
+  }
   document.body.classList.toggle('auth-mode', Boolean(state.auth || state.admin));
   if (state.admin && !state.auth) {
     $('#main').innerHTML = String(adminScreen(state.admin, backend.preview));
@@ -101,6 +111,7 @@ function render() {
 }
 let backend = null;
 let shownHash = location.hash;
+let legalFrom = false;
 
 const stock = createStockController({ state, getBackend: () => backend, render, toast });
 const sales = createSalesController({ state, getBackend: () => backend, stock, render, toast });
@@ -109,7 +120,7 @@ const scan = createScanController({ state, buy, stock, render });
 const fin = createFinController({ state, getBackend: () => backend, stock, sales, render, toast });
 const intel = createIntelController({ state, getBackend: () => backend, stock, sales, render });
 const clinic = createClinicController({ state, getBackend: () => backend, render, toast, t });
-const entered = () => { if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); if (route() === 'patients' || route() === 'services') clinic.entered(); };
+const entered = () => { if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); if (route() === 'patients' || route() === 'services' || (route() === 'home' && state.account?.establishment.kind === 'clinic')) clinic.entered(); };
 // Chaje stock la ak vant yo (famasi ki konekte a, oswa done demonstrasyon yo)
 function openStock() {
   stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset(); clinic.reset();
@@ -199,7 +210,7 @@ const FORMS = {
   google: async () => { await backend.signInGoogle(); },
   login: async (d, f) => { await backend.signIn(d.email.trim(), d.password, captchaToken(f)); await enter(); },
   signup: async (d, f) => {
-    const result = await backend.signUp(d.email.trim(), d.password, captchaToken(f));
+    const result = await backend.signUp(d.email.trim(), d.password, captchaToken(f), { terms_version: LEGAL_VERSION });
     if (result?.session) await enter(); else await showAuth('login', { info: 'auth.checkEmail', email: d.email });
   },
   forgot: async (d, f) => { await backend.resetPassword(d.email.trim(), captchaToken(f)); await showAuth('login', { info: 'auth.resetSent', email: d.email }); },
@@ -267,10 +278,11 @@ async function persist(key, value) {
 }
 
 document.addEventListener('click', (event) => {
-  const el = event.target.closest('[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-cl],[data-darkmode],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],.skip');
+  const el = event.target.closest('[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-cl],[data-darkmode],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],[data-legal-back],.skip');
   if (!el) return;
   const d = el.dataset;
   if (el.classList.contains('skip')) { event.preventDefault(); $('#main').focus(); return; }
+  if ('legalBack' in d) { if (legalFrom) history.back(); else location.hash = '#/'; return; }
   if (d.stk) { stock.click(d.stk, d.value); return; }
   if (d.sale) { sales.click(d.sale, d.value); return; }
   if (d.buy) { buy.click(d.buy, d.value); return; }
@@ -344,6 +356,9 @@ window.addEventListener('hashchange', () => {
   // Lyen konfimasyon Supabase yo itilize # tou; nou pa melanje yo ak wout app la
   if (location.hash && !location.hash.startsWith('#/')) return;
   closeScanner();
+  // Bouton "Retounen" paj legal yo: istorik la sèlman si moun nan te deja nan app la
+  if (location.hash.startsWith('#/legal') && !shownHash.startsWith('#/legal')) legalFrom = Boolean(shownHash) || legalFrom;
+  if (!location.hash.startsWith('#/legal')) legalFrom = false;
   const kind = direction(shownHash, location.hash);
   shownHash = location.hash;
   transition(() => {

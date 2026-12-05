@@ -45,7 +45,7 @@ export const appbar = (s, title, sub, back) => html`<header class="appbar">
     <div class="grow"><h1 tabindex="-1">${title}</h1><p class="sub">${sub}</p></div>
     ${themeButton()}
     ${s.account ? html`<button type="button" class="iconbtn logout" data-auth="logout" aria-label="${t('auth.logout')}" title="${t('auth.logout')}">${icon('logout')}</button>` : ''}
-    <a class="cartlink" href="#/sell" aria-label="${t('sell.cart')} (${cartCount(s)})">${icon('cart')}${cartCount(s) ? html`<span class="badge">${cartCount(s)}</span>` : ''}</a></div></header>`;
+    ${s.account?.establishment.kind === 'clinic' ? '' : html`<a class="cartlink" href="#/sell" aria-label="${t('sell.cart')} (${cartCount(s)})">${icon('cart')}${cartCount(s) ? html`<span class="badge">${cartCount(s)}</span>` : ''}</a>`}</div></header>`;
 /** Plas rezève pandan done yo ap chaje, pou paj la pa sote. */
 export const skeleton = (rows = 3) => html`<div class="skeleton" aria-busy="true" role="status"><span class="sr-only">${t('auth.wait')}</span>
   ${Array.from({ length: rows }, () => html`<div class="card row" aria-hidden="true"><span class="bone thumb"></span><span class="grow"><span class="bone line"></span><span class="bone line short"></span></span></div>`)}</div>`;

@@ -46,8 +46,8 @@ function form(s, c, p = {}) {
     ${v.id ? html`<input type="hidden" name="id" value="${v.id}">` : ''}
     ${field('last_name', t('clinic.lastName'), 'required maxlength="80" autocomplete="off"', v.last_name)}
     ${field('first_name', t('clinic.firstName'), 'required maxlength="80" autocomplete="off"', v.first_name)}
-    <fieldset class="segment" role="radiogroup"><legend class="label">${t('clinic.sexLabel')}</legend>
-      ${['F', 'M'].map((x) => html`<label class="radio"><input type="radio" name="sex" value="${x}" required ${raw(v.sex === x ? 'checked' : '')}> ${t(`clinic.sex.${x}`)}</label>`)}</fieldset>
+    <fieldset class="radios"><legend>${t('clinic.sexLabel')}</legend><div class="segment" role="radiogroup">
+      ${['F', 'M'].map((x) => html`<label class="radio"><input type="radio" name="sex" value="${x}" required ${raw(v.sex === x ? 'checked' : '')}> ${t(`clinic.sex.${x}`)}</label>`)}</div></fieldset>
     <div class="two">${field('birth_date', t('clinic.birth'), `type="date" max="${new Date().toISOString().slice(0, 10)}"`, v.birth_year_estimated ? '' : v.birth_date)}
       ${field('age', t('clinic.orAge'), 'type="number" inputmode="numeric" min="0" max="120"')}</div>
     ${field('phone', t('clinic.phone'), 'type="tel" inputmode="tel" maxlength="20"', v.phone)}

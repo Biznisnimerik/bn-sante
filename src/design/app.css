@@ -120,7 +120,7 @@ a{color:inherit;text-decoration:none}
 .about img{border-radius:12px}
 
 /* ---- Navigasyon: anba sou telefòn, sou kote sou òdinatè ---- */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:end;
   background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px -18px rgba(18,44,74,.45);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .nav a{position:relative;display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted);padding:6px 0;min-height:52px}
 .nav a[aria-current=page]{color:var(--navy-900);font-weight:600}
@@ -602,3 +602,43 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 .card{transition:transform var(--dur-ui) var(--ease),box-shadow var(--dur-ui) var(--ease)}
 @media (hover:hover){a.card:hover,.card.product:hover{transform:translateY(-2px);box-shadow:var(--shadow-raised)}}
 @media (prefers-reduced-motion:reduce){.hero-deco i,.appbar .ecg path{animation:none}}
+
+/* Paj legal (piblik) */
+.legal{max-width:780px;margin:0 auto;padding:18px 16px 48px;display:grid;gap:12px}
+.legal-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.legal-top .auth-brand{color:inherit;text-decoration:none}
+.legal > .link{justify-self:start}
+.legal-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.legal-tabs a{padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);color:inherit;text-decoration:none;font-weight:600;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+.legal-tabs a[aria-current=page]{background:var(--primary);border-color:var(--primary);color:#fff}
+.legal-doc{padding:22px clamp(16px,4vw,34px) 26px}
+.legal-doc h1{margin:0 0 4px;font-size:clamp(24px,5vw,30px);letter-spacing:-.01em}
+.legal-upd{margin:0 0 16px;color:var(--muted);font-size:13.5px;font-weight:600}
+.legal-lead{font-size:16px;line-height:1.65;margin:0 0 8px}
+.legal-doc section{margin-top:20px}
+.legal-doc h2{font-size:17px;margin:0 0 6px}
+.legal-doc p,.legal-doc li{font-size:15px;line-height:1.7;max-width:72ch;overflow-wrap:anywhere}
+.legal-doc p{margin:0 0 8px}
+.legal-doc ul{margin:0;padding-left:20px}
+.legal-doc li{margin:4px 0}
+.legal-contact{border-top:1px solid var(--line);padding-top:16px}
+.legal-doc a,.auth-legal a,.check a{color:var(--primary);font-weight:600;text-underline-offset:3px}
+.auth-mode .legal{max-width:780px}
+.check span{line-height:1.45}
+@media (max-width:560px){.legal-top{flex-direction:column;align-items:center}}
+
+/* Akèy klinik: aksyon rapid */
+.qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:760px){.qgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.qtile{display:grid;gap:6px;padding:16px;text-decoration:none;color:inherit;align-content:start;min-height:120px}
+.qtile b{font-size:15px}
+.qtile .meta{font-size:12.5px;line-height:1.4}
+.qicon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--primary)}
+.content > .statusline + section,.content > .statusline + form{margin-top:14px}
+@media (min-width:700px) and (max-width:959px){.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
+/* Tablèt: meni anba a flote nan mitan, fòm yo pa depase yon lajè ki fasil pou li */
+@media (min-width:640px) and (max-width:959px){
+  .nav{left:50%;right:auto;width:min(560px,calc(100% - 32px));transform:translateX(-50%);bottom:12px;border-radius:24px}
+}
+.content > form.card.panel,.content > section.card.panel:only-child{width:100%;max-width:760px;margin-inline:auto}
+.radios{border:0;margin:0;padding:0;min-width:0}.radios legend{padding:0;margin:0 0 5px;font-size:13px;font-weight:500}

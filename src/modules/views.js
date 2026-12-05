@@ -14,7 +14,32 @@ const CATS = ['all', 'pain', 'antibiotic', 'vitamin', 'digestive', 'care'];
 const cats = (active) => html`<div class="cats">${CATS.map((c) => html`<button class="cat" data-cat="${c}" aria-pressed="${String(active === c)}"><span>${icon(c)}</span>${t(`cat.${c}`)}</button>`)}</div>`;
 const isLow = (p) => stockState(p) !== 'ok';
 
+// Akèy klinik: pasyan an premye, stock la an rezime.
+function clinicHome(s) {
+  const c = s.clinic, low = s.products.filter(isLow);
+  const alerts = s.inv.data ? expiryAlerts(s.inv.data.products, s.inv.data.today) : [];
+  const tile = (href, ic, label, help) => html`<a class="card qtile" href="${href}"><span class="qicon">${icon(ic)}</span><b>${label}</b><span class="meta">${help}</span></a>`;
+  const recent = (c.results || []).slice(0, 5);
+  return html`${appbar(s, s.account?.establishment.name || t('home.establishment'), t('home.greeting'))}<div class="content">
+    ${statusline(s)}
+    <section><div class="section-head"><h2>${t('home.quick')}</h2></div><div class="qgrid">
+      ${canClinic(s, 'patient.edit') ? tile('#/patients/new', 'plus', t('clinic.new'), t('home.qNew')) : ''}
+      ${canClinic(s, 'patient.view') ? tile('#/patients', 'search', t('home.qSearch'), t('home.qSearchHelp')) : ''}
+      ${can(s.account?.role || 'owner', 'stock.view') ? tile('#/stock', 'stock', t('nav.stock'), t('home.qStock')) : ''}
+      ${canClinic(s, 'services.manage') ? tile('#/services', 'receipt', t('clinic.services'), t('home.qServices')) : ''}</div></section>
+    <div class="two">
+      ${canClinic(s, 'patient.view') ? html`<section><div class="section-head"><h2>${t('home.recent')}</h2><a class="link" href="#/patients">${t('home.viewAll')}</a></div>
+        ${c.results === null ? skeleton(2) : recent.length ? html`<ul class="list">${recent.map((p) => html`<li><a class="card row" href="#/patients/p/${p.id}"><span class="grow block"><b>${p.last_name.toUpperCase()} ${p.first_name}</b><span class="meta block">${p.record_no}</span></span>${icon('chevron')}</a></li>`)}</ul>`
+          : html`<p class="card empty">${t('clinic.empty')}</p>`}</section>` : ''}
+      ${can(s.account?.role || 'owner', 'stock.view') ? html`<section><div class="section-head"><h2>${t('home.stockSummary')}</h2><a class="link" href="#/stock">${t('home.viewAll')}</a></div>
+        <div class="card stats"><div class="stat"><b>${s.products.length}</b><span>${t('home.prodCount')}</span></div>
+        <a class="stat" href="#/stock" data-low><b>${low.length}</b><span>${t('home.lowCount')}</span></a>
+        <a class="stat" href="#/stock/expiry"><b>${alerts.length}</b><span>${t('inv.alertCard')}</span></a></div></section>` : ''}
+    </div></div>`;
+}
+
 export function home(s) {
+  if (s.account?.establishment.kind === 'clinic') return clinicHome(s);
   const low = s.products.filter(isLow);
   const alerts = s.inv.data ? expiryAlerts(s.inv.data.products, s.inv.data.today) : [];
   const expiring = new Set(alerts.map((a) => a.product.id));
@@ -54,6 +79,8 @@ export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, Biznis 
     ${can(s.account?.role || 'owner', 'sales.approve') ? html`<a class="btn" href="#/sell/settings">${t('sale.settings')}</a>` : ''}</section>
   <section class="card panel"><h2 class="h2">${t('more.device')}</h2><p class="meta">${t('more.installHelp')}</p>
     ${s.canInstall ? html`<button class="btn" data-install>${t('more.install')}</button>` : ''}<p class="meta">${t('sync.local')}</p></section>
+  <section class="card panel"><h2 class="h2">${t('legal.title')}</h2><p class="meta">${t('legal.help')}</p>
+    <a class="btn ghost" href="#/legal/privacy">${t('legal.privacy')}</a><a class="btn ghost" href="#/legal/terms">${t('legal.terms')}</a></section>
   <section class="card panel about"><img src="public/icons/icon-64.png" alt="" width="48" height="48"><h2 class="h2">BN Santé</h2>
     <p>${t('more.developedBy')}</p><a class="btn ghost" href="https://biznimerik.com" target="_blank" rel="noopener noreferrer">biznimerik.com</a></section>
   </div></div>`;
