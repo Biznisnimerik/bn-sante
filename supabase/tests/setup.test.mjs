@@ -39,7 +39,7 @@ const kept = async (db) => (await db.query(`select ph.id, ph.name, ph.city_id, p
 
 test('setup.sql ajou ak preflight la ak migrasyon yo', async () => {
   const setup = await read('setup.sql');
-  for (const f of ['preflight.sql', 'migrations/0001_foundation.sql', 'migrations/0002_plans.sql', 'migrations/0003_team_and_credit.sql', 'migrations/0004_locations.sql', 'migrations/0005_admin.sql', 'migrations/0006_inventory.sql', 'migrations/0007_sales.sql', 'migrations/0008_purchasing.sql', 'migrations/0009_finance.sql', 'migrations/0010_intelligence.sql', 'migrations/0011_offline.sql'])
+  for (const f of ['preflight.sql', 'migrations/0001_foundation.sql', 'migrations/0002_plans.sql', 'migrations/0003_team_and_credit.sql', 'migrations/0004_locations.sql', 'migrations/0005_admin.sql', 'migrations/0006_inventory.sql', 'migrations/0007_sales.sql', 'migrations/0008_purchasing.sql', 'migrations/0009_finance.sql', 'migrations/0010_intelligence.sql', 'migrations/0011_offline.sql', 'migrations/0012_sante_foundation.sql'])
     assert.ok(setup.includes(await read(f)), f);
 });
 test('setup.sql kouri 3 fwa: menm sekirite, menm done', async () => {
@@ -50,7 +50,7 @@ test('setup.sql kouri 3 fwa: menm sekirite, menm done', async () => {
   await db.exec(setup); await db.exec(setup);
   assert.equal(await snapshot(db), state);
   assert.deepEqual(await kept(db), data);
-  assert.equal((await db.query('select count(*)::int n from public.plans')).rows[0].n, 4);
+  assert.equal((await db.query('select count(*)::int n from public.plans')).rows[0].n, 10);
 });
 test('tablo yon lòt app: script la kanpe san chanje anyen', async () => {
   for (const sql of ['create table public.plans (id int, title text)', 'create table public.cities (id int, department text, name text)',

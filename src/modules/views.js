@@ -35,9 +35,6 @@ export function home(s) {
     ${s.account ? '' : html`<p class="meta">${t('demo.note')}</p>`}</div>`;
 }
 
-export const network = (s) => html`${appbar(s, t('network.title'), t('network.lead'))}<div class="content">
-  <section class="card panel"><ul class="rules">${[['shield', 'r1'], ['pin', 'r2'], ['share', 'r3'], ['lock', 'r4']].map(([i, k]) => html`<li>${icon(i)}<span>${t(`network.${k}`)}</span></li>`)}</ul>
-  <p class="notice">${t('network.soon')}</p></section></div>`;
 
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
 export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, Biznis Nimerik')}<div class="content">

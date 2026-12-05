@@ -39,7 +39,7 @@ with sync_playwright() as p:
     assert pg.inner_text('#total').replace('\xa0', ' ') == '20.00 G', pg.inner_text('#total')
     go('stock'); pg.fill('#q', 'amox'); assert pg.locator('#results li').count() == 1
     pg.fill('#q', '<img src=x>'); assert pg.locator('#results img').count() == 0
-    for r in ('home', 'stock', 'sell', 'network', 'more', 'team', 'plans'):
+    for r in ('home', 'stock', 'sell', 'buy', 'more', 'team', 'plans'):
         go(r); overflow(r)
     # ---- Faz 4: katalòg ak stock (mòd demonstrasyon, san entènèt) ----
     pg.click('[data-lang=ht]') if False else None

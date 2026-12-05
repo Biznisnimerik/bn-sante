@@ -11,7 +11,7 @@ export function createPreviewBackend() {
   let user = null, establishment = null, seq = 0;
   let team = [], invites = [];
   // ?offline dans l'URL: apèsi a montre vant san entènèt (sèlman pou tès yo)
-  const FEATURES = { offline: typeof location !== 'undefined' && /[?&]offline/.test(location.search), network: false, patients: 'none', multi_branch: false };
+  const FEATURES = { offline: typeof location !== 'undefined' && /[?&]offline/.test(location.search), patients: 'none', multi_branch: false };
   // Egzanp envante pou montre panèl admin lan
   const later = (days) => new Date(Date.now() + days * 864e5).toISOString();
   const sample = (id, name, city, verification, plan_code, status, days) => ({ id, name, department: 'Nord', city, locality: city ? null : 'Zòn egzanp',

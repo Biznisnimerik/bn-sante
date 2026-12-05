@@ -10,11 +10,11 @@ alter table public.subscription_payments add column if not exists cycle text not
 -- scan: kantite eskanè pa mwa poko fikse (depann de pri sèvis la, Faz 7).
 insert into public.plans (code, name, prices, max_members, features, is_active) values
  ('free','Free','{}',2,
-  '{"offline":false,"network":false,"patients":"none","forecast":false,"scan":"none","multi_branch":false}',true),
+  '{"offline":false,"patients":"none","forecast":false,"scan":"none","multi_branch":false}',true),
  ('basic','Basic','{"HTG":{"month":50000,"year":500000}}',5,
-  '{"offline":true,"network":true,"patients":"basic","forecast":false,"scan":"limited","multi_branch":false}',true),
+  '{"offline":true,"patients":"basic","forecast":false,"scan":"limited","multi_branch":false}',true),
  ('plus','Plus','{"HTG":{"month":100000,"year":1000000}}',20,
-  '{"offline":true,"network":true,"patients":"advanced","forecast":true,"scan":"extended","multi_branch":true}',true),
+  '{"offline":true,"patients":"advanced","forecast":true,"scan":"extended","multi_branch":true}',true),
  ('custom','Custom','{}',null,'{}',true)
 on conflict (code) do nothing;
 
@@ -222,8 +222,7 @@ grant execute on function public.my_entitlement(uuid), public.admin_set_custom_c
 drop policy if exists establishments_update on public.establishments;
 create policy establishments_update on public.establishments for update to authenticated
   using (id = any ((select private.my_establishments('establishment.manage'))::uuid[]) and private.can_write(id))
-  with check (id = any ((select private.my_establishments('establishment.manage'))::uuid[]) and private.can_write(id)
-    and (not network_opt_in or (verification = 'verified' and private.has_feature(id, 'network'))));
+  with check (id = any ((select private.my_establishments('establishment.manage'))::uuid[]) and private.can_write(id));
 drop policy if exists branches_insert on public.branches;
 create policy branches_insert on public.branches for insert to authenticated
   with check (establishment_id = any ((select private.my_establishments('establishment.manage'))::uuid[])

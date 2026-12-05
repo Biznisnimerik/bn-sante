@@ -3,7 +3,6 @@ const PATHS = {
   home:'<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/>',
   stock:'<path d="m12 3 8 4.2v9.6L12 21l-8-4.2V7.2ZM4.3 7.4 12 11.5l7.7-4.1M12 11.5V21"/>',
   cart:'<path d="M3 4h2.2l2.1 11h10.5l2-8H6.2"/><circle cx="9" cy="19.500" r="1.2"/><circle cx="17" cy="19.500" r="1.2"/>',
-  network:'<circle cx="12" cy="5.500" r="2.500"/><circle cx="5.500" cy="18" r="2.500"/><circle cx="18.500" cy="18" r="2.500"/><path d="M10.8 7.7 6.7 15.8M13.2 7.7l4.1 8.1M8 18h8"/>',
   more:'<path d="M4 7h16M4 12h16M4 17h10"/>',
   search:'<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
   all:'<rect x="4" y="4" width="6" height="6" rx="1.500"/><rect x="14" y="4" width="6" height="6" rx="1.500"/><rect x="4" y="14" width="6" height="6" rx="1.500"/><rect x="14" y="14" width="6" height="6" rx="1.500"/>',

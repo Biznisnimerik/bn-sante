@@ -25,7 +25,7 @@ export function errorKey(error) {
   if (has('deja nan ekip')) return 'error.alreadyMember';
   if (has('pa valab ankò')) return 'error.invitation';
   if (has('yon pwopriyetè')) return 'error.lastOwner';
-  if (has('limit kantite famasi')) return 'error.establishmentLimit';
+  if (has('limit kantite etablisman')) return 'error.establishmentLimit';
   if (has('pgrst202', 'pgrst205', '42p01', 'could not find the')) return 'error.notInstalled';
   if (has('42501')) return 'error.denied';
   return 'error.generic';

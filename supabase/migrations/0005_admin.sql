@@ -10,6 +10,7 @@ begin
 end $$;
 revoke all on function private.require_admin() from public;
 
+drop function if exists public.admin_list_establishments(text, text, int);   -- 0012 ajoute kolòn "kind"
 -- p_filter: all | pending (tann verifikasyon) | expiring (peman fini nan 7 jou, oswa nan peryòd gras)
 create or replace function public.admin_list_establishments(p_filter text default 'all', p_search text default '', p_offset int default 0)
 returns table (id uuid, name text, department text, city text, locality text, verification public.verification_state,

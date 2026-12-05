@@ -29,12 +29,10 @@ create table if not exists public.establishments (
   phone text check (length(phone) <= 40),
   base_currency public.currency_code not null default 'HTG',
   verification public.verification_state not null default 'pending',
-  network_opt_in boolean not null default false,
   created_by uuid not null references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create index if not exists establishments_city_idx on public.establishments (city_id) where verification = 'verified' and network_opt_in;
 create index if not exists establishments_creator_idx on public.establishments (created_by);
 
 create table if not exists public.branches (
@@ -64,9 +62,9 @@ create table if not exists public.role_permissions (
 );
 insert into public.role_permissions (role, permission)
 select r.role::public.member_role, p from (values
- ('owner','establishment.manage,members.manage,billing.view,audit.view,catalog.view,catalog.edit,stock.view,stock.move,stock.adjust.approve,sales.create,sales.approve,cash.own,reports.finance,purchasing.manage,network.request,network.manage,scan.draft'),
- ('manager','audit.view,catalog.view,catalog.edit,stock.view,stock.move,stock.adjust.approve,sales.create,sales.approve,cash.own,reports.finance,purchasing.manage,network.request,network.manage,scan.draft'),
- ('pharmacist','catalog.view,catalog.edit,stock.view,stock.move,sales.create,network.request,scan.draft'),
+ ('owner','establishment.manage,members.manage,billing.view,audit.view,catalog.view,catalog.edit,stock.view,stock.move,stock.adjust.approve,sales.create,sales.approve,cash.own,reports.finance,purchasing.manage,scan.draft'),
+ ('manager','audit.view,catalog.view,catalog.edit,stock.view,stock.move,stock.adjust.approve,sales.create,sales.approve,cash.own,reports.finance,purchasing.manage,scan.draft'),
+ ('pharmacist','catalog.view,catalog.edit,stock.view,stock.move,sales.create,scan.draft'),
  ('cashier','catalog.view,stock.view,sales.create,cash.own'),
  ('stock','catalog.view,stock.view,stock.move,scan.draft'),
  ('purchaser','catalog.view,stock.view,purchasing.manage,scan.draft')
@@ -183,7 +181,7 @@ create or replace trigger establishments_audit before update on public.establish
 create or replace function private.reverify_on_city_change() returns trigger language plpgsql set search_path = '' as $$
 begin
   if new.city_id is distinct from old.city_id then
-    new.verification := 'pending'; new.network_opt_in := false;
+    new.verification := 'pending';
   end if;
   return new;
 end $$;
@@ -252,8 +250,7 @@ create or replace function public.admin_set_verification(p_establishment uuid, p
 language plpgsql security definer set search_path = '' as $$
 begin
   if not private.is_platform_admin() then raise exception 'Sèlman admin BN' using errcode = '42501'; end if;
-  update public.establishments set verification = p_state,
-    network_opt_in = case when p_state = 'verified' then network_opt_in else false end where id = p_establishment;
+  update public.establishments set verification = p_state where id = p_establishment;
   if not found then raise exception 'Famasi a pa egziste' using errcode = 'P0002'; end if;
 end $$;
 
@@ -279,7 +276,7 @@ grant execute on function public.create_establishment(text,bigint), public.set_m
 grant select on public.cities, public.establishments, public.branches, public.memberships, public.role_permissions,
   public.devices, public.plans, public.subscription_payments, public.audit_log to authenticated;
 -- Pwopriyetè a ka chanje sèlman kolòn sa yo; "verification" pa ladan.
-grant update (name, city_id, address, phone, network_opt_in) on public.establishments to authenticated;
+grant update (name, city_id, address, phone) on public.establishments to authenticated;
 grant insert (establishment_id, name) on public.branches to authenticated;
 grant update (name, is_active) on public.branches to authenticated;
 
@@ -307,8 +304,7 @@ create policy establishments_read on public.establishments for select to authent
 drop policy if exists establishments_update on public.establishments;
 create policy establishments_update on public.establishments for update to authenticated
   using (id = any ((select private.my_establishments('establishment.manage'))::uuid[]))
-  with check (id = any ((select private.my_establishments('establishment.manage'))::uuid[])
-    and (not network_opt_in or verification = 'verified'));
+  with check (id = any ((select private.my_establishments('establishment.manage'))::uuid[]));
 
 drop policy if exists branches_read on public.branches;
 create policy branches_read on public.branches for select to authenticated

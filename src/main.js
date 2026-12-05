@@ -24,10 +24,10 @@ import { adminScreen } from './modules/admin.js';
 import { createAdminController } from './modules/admin-controller.js';
 import { loadContext, clearContext } from './data/session.js';
 
-const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', network: 'network', more: 'more', team: 'team', plans: 'plans' };
+const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans' };
 const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans };
 const freshAuth = (view, extra = {}) => ({ view, error: '', info: '', busy: false, email: '', cities: [], invitations: [], establishmentName: '', user: null, ...extra });
-const NAV = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['network', 'network'], ['more', 'more']];
+const NAV = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['buy', 'receipt'], ['more', 'more']];
 const $ = (sel) => document.querySelector(sel);
 const state = {
   products: [], sub: [], cart: new Map(), currency: 'HTG', rates: {}, query: '', category: 'all', onlyLow: false,

@@ -4,7 +4,7 @@ do $preflight$
 declare spec record; found_any boolean := false; bad text[] := '{}';
 begin
   for spec in select * from (values
-    ('public','establishments','id,city_id,base_currency,verification,network_opt_in,created_by'),
+    ('public','establishments','id,city_id,base_currency,verification,created_by'),
     ('public','cities','id,department,name'),
     ('public','branches','id,establishment_id,is_active'),
     ('public','memberships','establishment_id,user_id,role,is_active'),

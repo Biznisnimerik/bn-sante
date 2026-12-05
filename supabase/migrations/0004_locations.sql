@@ -108,7 +108,7 @@ create or replace trigger establishments_b_locality before insert or update of c
 create or replace function private.reverify_on_city_change() returns trigger language plpgsql set search_path = '' as $$
 begin
   if new.city_id is distinct from old.city_id or btrim(new.locality) is distinct from old.locality then
-    new.verification := 'pending'; new.network_opt_in := false;
+    new.verification := 'pending';
   end if;
   return new;
 end $$;
