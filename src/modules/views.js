@@ -7,6 +7,7 @@ import { expiryAlerts } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
 import { bannerArt, productArt } from '../design/art.js';
 import { planBadge } from './account.js';
+import { canClinic } from './clinic-views.js';
 import { appbar, statusline, productCard, stockRow, skeleton } from './ui.js';
 
 const CATS = ['all', 'pain', 'antibiotic', 'vitamin', 'digestive', 'care'];
@@ -39,6 +40,7 @@ export function home(s) {
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
 export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, Biznis Nimerik')}<div class="content">
   ${statusline(s)}<div class="two">
+  ${s.account?.establishment.kind === 'clinic' && canClinic(s, 'services.manage') ? html`<section class="card panel"><h2 class="h2">${t('clinic.services')}</h2><p class="meta">${t('more.servicesHelp')}</p><a class="btn" href="#/services">${t('clinic.services')}</a></section>` : ''}
   ${can(s.account?.role || 'owner', 'stock.view') ? html`<section class="card panel"><h2 class="h2">${t('mod.intel')}</h2><p class="meta">${t('more.intelHelp')}</p><a class="btn" href="#/intel">${t('intel.title')}</a></section>` : ''}
   ${can(s.account?.role || 'owner', 'reports.finance') && can(s.account?.role || 'owner', 'costs.view') ? html`<section class="card panel"><h2 class="h2">${t('mod.fin')}</h2><p class="meta">${t('more.finHelp')}</p><a class="btn" href="#/fin">${t('fin.title')}</a></section>` : ''}
   ${can(s.account?.role || 'owner', 'purchasing.manage') && can(s.account?.role || 'owner', 'costs.view') ? html`<section class="card panel"><h2 class="h2">${t('mod.buy')}</h2><p class="meta">${t('more.buyHelp')}</p><a class="btn" href="#/buy">${t('buy.title')}</a></section>` : ''}

@@ -1,6 +1,6 @@
 import { html, raw } from '../core/html.js';
 import { t, getLang } from '../core/i18n.js';
-import { ROLES } from '../core/permissions.js';
+import { ROLES_FOR } from '../core/permissions.js';
 import { formatMoney } from '../core/money.js';
 import { ecgPath } from '../design/art.js';
 import { icon } from '../design/icons.js';
@@ -45,8 +45,8 @@ export function authScreen(a, preview) {
       ${a.invitations.length ? html`<section class="stack"><h2 class="h2">${t('onboard.invited')}</h2>${a.invitations.map((i) => html`<div class="invite"><div class="grow"><b>${i.establishment_name}</b><p class="meta">${t(`role.${i.role}`)}</p></div><button class="btn" data-accept="${i.id}">${t('onboard.accept')}</button></div>`)}</section>` : ''}
       <form data-form="establishment" class="stack"><h2 class="h2">${t('onboard.create')}</h2>
         <fieldset class="kinds"><legend>${t('onboard.kind')}</legend>${KINDS.map((k, i) => html`<label class="kind ${k.ready ? '' : 'soon'}">
-          <input type="radio" name="kind" value="${k.code}" ${raw(k.ready ? (i === 0 ? 'checked' : '') : 'disabled')}><span class="grow">${t(`kind.${k.code}`)}</span>
-          ${k.ready ? '' : html`<span class="tag low">${t('kind.soon')}</span>`}</label>`)}</fieldset>
+          <input type="radio" name="kind" value="${k.code}" ${raw(k.ready || (preview && k.code === 'clinic') ? (i === 0 ? 'checked' : '') : 'disabled')}><span class="grow">${t(`kind.${k.code}`)}</span>
+          ${k.ready || (preview && k.code === 'clinic') ? '' : html`<span class="tag low">${t('kind.soon')}</span>`}</label>`)}</fieldset>
         ${field('name', t('onboard.name'), 'required minlength="2" maxlength="120" autocomplete="organization"', a.establishmentName)}
         <label class="field">${t('onboard.department')}<select name="department" required><option value="">${t('onboard.chooseDepartment')}</option>${departments.map((d) => html`<option value="${d}">${d}</option>`)}</select></label>
         <label class="field">${t('onboard.city')}<select name="city" required disabled><option value="">${t('onboard.chooseCity')}</option></select></label>
@@ -78,10 +78,11 @@ export function team(s) {
     : a.offline ? html`<section class="card panel"><p>${t('error.network')}</p></section>` : html`
     ${s.teamError ? html`<p class="notice danger" role="alert">${t(s.teamError)}</p>` : ''}
     <section class="card panel"><h2 class="h2">${t('team.count', { n: s.team.filter((m) => m.is_active).length, max: a.entitlement.max_members })}</h2>
-      <ul class="modules">${s.team.map((m) => html`<li><div class="grow"><b class="wrapword">${m.email}</b><p class="meta">${t(`role.${m.role}`)}${m.is_active ? '' : `, ${t('team.inactive')}`}</p></div>
+      <ul class="modules">${s.team.map((m) => html`<li><div class="grow"><b class="wrapword">${m.email}</b><p class="meta">${t(`role.${m.role}`)}${m.is_clinician ? `, ${t('team.clinician')}` : ''}${m.is_active ? '' : `, ${t('team.inactive')}`}</p></div>
+        ${a.establishment.kind === 'clinic' && m.is_active && ['owner', 'manager'].includes(m.role) ? html`<button class="btn ghost" data-cl="clinician" data-value="${m.user_id}">${t(m.is_clinician ? 'team.clinicianOff' : 'team.clinicianOn')}</button>` : ''}
         ${m.role === 'owner' ? '' : html`<button class="btn ghost" data-member="${m.user_id}">${t(m.is_active ? 'team.disable' : 'team.enable')}</button>`}</li>`)}</ul></section>
     <form class="card panel" data-form="invite"><h2 class="h2">${t('team.invite')}</h2>${field('email', t('auth.email'), 'type="email" required maxlength="254" autocomplete="off"')}
-      <label class="field">${t('team.role')}<select name="role">${ROLES.filter((r) => r !== 'owner').map((r) => html`<option value="${r}" ${raw(r === 'cashier' ? 'selected' : '')}>${t(`role.${r}`)}</option>`)}</select></label>
+      <label class="field">${t('team.role')}<select name="role">${ROLES_FOR[a.establishment.kind || 'pharmacy'].filter((r) => r !== 'owner').map((r) => html`<option value="${r}" ${raw(r === (a.establishment.kind === 'clinic' ? 'receptionist' : 'cashier') ? 'selected' : '')}>${t(`role.${r}`)}</option>`)}</select></label>
       <button class="btn">${t('team.send')}</button><p class="meta">${t('team.noEmail')}</p></form>
     ${s.pending.length ? html`<section class="card panel"><h2 class="h2">${t('team.pending')}</h2><ul class="modules">${s.pending.map((i) => html`<li><div class="grow"><b class="wrapword">${i.email}</b><p class="meta">${t(`role.${i.role}`)}</p></div><button class="btn ghost" data-revoke="${i.id}">${t('team.cancel')}</button></li>`)}</ul></section>` : ''}`;
   return html`${appbar(s, t('team.title'), a?.establishment.name || t('home.establishment'))}<div class="content">${body}</div>`;

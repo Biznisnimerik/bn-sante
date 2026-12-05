@@ -23,12 +23,16 @@ import { authScreen, cityOptions, team, plans } from './modules/account.js';
 import { adminScreen } from './modules/admin.js';
 import { createAdminController } from './modules/admin-controller.js';
 import { loadContext, clearContext } from './data/session.js';
+import { patientsScreen, servicesScreen } from './modules/clinic-views.js';
+import { createClinicController } from './modules/clinic-controller.js';
 import { mountCaptcha, captchaToken, resetCaptcha } from './modules/captcha.js';
 
-const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans' };
-const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans };
+const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans', patients: 'patients', services: 'services' };
+const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans, patients: patientsScreen, services: servicesScreen };
 const freshAuth = (view, extra = {}) => ({ view, error: '', info: '', busy: false, email: '', cities: [], invitations: [], establishmentName: '', user: null, ...extra });
-const NAV = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['buy', 'receipt'], ['more', 'more']];
+const NAV_PHARMACY = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['buy', 'receipt'], ['more', 'more']];
+// Klinik: pasyan an premye. Kès la vini nan S6.
+const NAV_CLINIC = [['home', 'home'], ['patients', 'users'], ['stock', 'stock'], ['more', 'more']];
 const $ = (sel) => document.querySelector(sel);
 const state = {
   products: [], sub: [], cart: new Map(), currency: 'HTG', rates: {}, query: '', category: 'all', onlyLow: false,
@@ -58,14 +62,14 @@ function renderNav() {
   const current = route();
   $('#nav').setAttribute('aria-label', t('nav.main'));
   $('#nav').innerHTML = String(html`<span class="brand"><img src="public/icons/icon-64.png" alt="">BN Santé</span>
-    ${NAV.map(([r, i]) => html`<a href="#/${r}" class="${r === 'sell' ? 'sell' : ''}" ${r === current ? html`aria-current="page"` : ''}>
+    ${(state.account?.establishment.kind === 'clinic' ? NAV_CLINIC : NAV_PHARMACY).map(([r, i]) => html`<a href="#/${r}" class="${r === 'sell' ? 'sell' : ''}" ${r === current ? html`aria-current="page"` : ''}>
       ${r === current && r !== 'sell' ? html`<i class="navpill" aria-hidden="true"></i>` : ''}${r === 'sell' ? html`<span class="orb">${icon(i)}</span>` : icon(i)}<span>${t(`nav.${r}`)}</span></a>`)}`);
 }
 // Re-desine paj la san pèdi kote itilizatè a te ye ak klavye a
 function render() {
   state.sub = segments().slice(1);
   const el = document.activeElement;
-  const key = el && ['add', 'dec', 'cat', 'lang', 'currency', 'stk', 'sale', 'qty', 'unit', 'requote', 'draft', 'exempt', 'buy', 'scan', 'fin', 'intel'].find((k) => el.dataset?.[k]);
+  const key = el && ['add', 'dec', 'cat', 'lang', 'currency', 'stk', 'sale', 'qty', 'unit', 'requote', 'draft', 'exempt', 'buy', 'scan', 'fin', 'intel', 'cl'].find((k) => el.dataset?.[k]);
   const selector = key ? `#main [data-${key}="${el.dataset[key]}"]` : null;
   const x = $('.rail-scroll')?.scrollLeft;
   document.body.classList.toggle('auth-mode', Boolean(state.auth || state.admin));
@@ -102,10 +106,11 @@ const buy = createBuyController({ state, getBackend: () => backend, stock, rende
 const scan = createScanController({ state, buy, stock, render });
 const fin = createFinController({ state, getBackend: () => backend, stock, sales, render, toast });
 const intel = createIntelController({ state, getBackend: () => backend, stock, sales, render });
-const entered = () => { if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); };
+const clinic = createClinicController({ state, getBackend: () => backend, render, toast, t });
+const entered = () => { if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); if (route() === 'patients' || route() === 'services') clinic.entered(); };
 // Chaje stock la ak vant yo (famasi ki konekte a, oswa done demonstrasyon yo)
 function openStock() {
-  stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset();
+  stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset(); clinic.reset();
   state.sub = segments().slice(1);
   Promise.all([stock.load(), sales.load()]).then(entered);
 }
@@ -209,6 +214,7 @@ async function submitForm(form, submitter) {
   if (form.dataset.form.startsWith('sale:')) return submitModule(sales, form, data);
   if (form.dataset.form.startsWith('buy:')) return submitModule(buy, form, data);
   if (form.dataset.form.startsWith('fin:')) return submitModule(fin, form, data);
+  if (form.dataset.form.startsWith('cl:')) return submitModule(clinic, form, data);
   if (form.dataset.form.startsWith('admin')) return admin.submit(form.dataset.form, data);
   if (form.dataset.form === 'invite') {
     return teamAction((id) => backend.invite(id, data.email.trim(), data.role), 'team.invited');
@@ -258,7 +264,7 @@ async function persist(key, value) {
 }
 
 document.addEventListener('click', (event) => {
-  const el = event.target.closest('[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],.skip');
+  const el = event.target.closest('[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-cl],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],.skip');
   if (!el) return;
   const d = el.dataset;
   if (el.classList.contains('skip')) { event.preventDefault(); $('#main').focus(); return; }
@@ -268,6 +274,7 @@ document.addEventListener('click', (event) => {
   if (d.scan) { scan.click(d.scan); return; }
   if (d.fin) { fin.click(d.fin, d.value); return; }
   if (d.intel) { intel.click(d.intel, d.value); return; }
+  if (d.cl) { clinic.click(d.cl, d.value); return; }
   if (d.admin) { admin.click(d.admin, d.value); return; }
   if (d.auth) { authAction(d.auth); return; }
   if (d.accept) {

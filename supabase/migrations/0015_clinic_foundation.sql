@@ -327,3 +327,16 @@ revoke all on function public.set_clinician(uuid, uuid, boolean), public.clinic_
 grant execute on function public.set_clinician(uuid, uuid, boolean), public.clinic_setup(uuid), public.save_department(uuid, uuid, text, boolean),
   public.save_service(uuid, uuid, text, uuid, bigint, public.currency_code, boolean), public.search_patients(uuid, text, int),
   public.patient_file(uuid, uuid), public.save_patient(uuid, uuid, jsonb, boolean), public.patient_access(uuid, uuid) to authenticated;
+
+-- Lis ekip la montre tou si yon pwopriyetè/manadjè make klinisyen.
+drop function if exists public.list_team(uuid);
+create function public.list_team(p_establishment uuid) returns table (user_id uuid, email text, role public.member_role, is_active boolean, is_clinician boolean)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  if not private.has_permission(p_establishment, 'members.manage') then raise exception 'Ou pa gen dwa wè ekip la' using errcode = '42501'; end if;
+  return query select m.user_id, u.email::text, m.role, m.is_active, m.is_clinician from public.memberships m join auth.users u on u.id = m.user_id
+    where m.establishment_id = p_establishment order by m.is_active desc, m.created_at;
+end $$;
+revoke all on function public.list_team(uuid) from public, anon;
+grant execute on function public.list_team(uuid) to authenticated;

@@ -225,6 +225,7 @@ begin
   return pid;
 end $$;
 
+drop function if exists public.list_team(uuid);   -- 0015 ajoute kolòn "is_clinician"
 create or replace function public.list_team(p_establishment uuid) returns table (user_id uuid, email text, role public.member_role, is_active boolean)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column

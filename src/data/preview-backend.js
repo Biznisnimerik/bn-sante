@@ -8,6 +8,7 @@ import { createMemorySales } from './memory-sales.js';
 import { createMemoryPurchasing } from './memory-purchasing.js';
 import { createMemoryFinance } from './memory-finance.js';
 import { createMemoryIntelligence } from './memory-intelligence.js';
+import { createMemoryClinic } from './memory-clinic.js';
 export function createPreviewBackend() {
   let user = null, establishment = null, seq = 0;
   let team = [], invites = [];
@@ -28,12 +29,14 @@ export function createPreviewBackend() {
   const purchasing = createMemoryPurchasing(inventory);
   const finance = createMemoryFinance(sales, inventory);
   const intelligence = createMemoryIntelligence(sales, inventory);
+  const clinic = createMemoryClinic();
   return {
     inventory,
     sales,
     purchasing,
     finance,
     intelligence,
+    clinic,
     currentUser: async () => user,
     onAuth: () => {},
     signUp: login, signIn: login,

@@ -511,3 +511,10 @@ textarea[data-scantext] { width: 100%; min-height: 160px; font: inherit; font-si
 .mfa-secret { display: block; font-family: ui-monospace, monospace; letter-spacing: .08em; padding: 8px 10px; border-radius: 8px; background: var(--surface-2, rgba(0,0,0,.05)); }
 
 .captcha { min-height: 65px; }
+
+/* Klinik */
+.facts { display: grid; gap: 8px; margin: 12px 0; }
+.facts div { display: grid; grid-template-columns: minmax(110px, 35%) 1fr; gap: 8px; }
+.facts dt { color: var(--muted, #667085); }
+.facts dd { margin: 0; font-weight: 600; }
+label.radio { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; }

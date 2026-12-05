@@ -25,7 +25,7 @@ export async function loadContext(backend, user, now = Date.now()) {
     }
     const chosen = memberships.find((m) => m.establishment.id === mine?.establishment.id) || memberships[0];
     const entitlement = await backend.entitlement(chosen.establishment.id);
-    const context = { establishment: chosen.establishment, role: chosen.role, entitlement, syncedAt: now, lastSeenAt: now };
+    const context = { establishment: chosen.establishment, role: chosen.role, clinician: Boolean(chosen.is_clinician), entitlement, syncedAt: now, lastSeenAt: now };
     await saveContext(user.id, context).catch(() => {});
     return { screen: 'app', ...context, memberships, offline: false };
   } catch (err) {

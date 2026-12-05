@@ -29,6 +29,7 @@ export function errorKey(error) {
   if (has('pa valab ankò')) return 'error.invitation';
   if (has('yon pwopriyetè')) return 'error.lastOwner';
   if (has('limit kantite etablisman')) return 'error.establishmentLimit';
+  if (has('pa mache pou kalite')) return 'error.roleKind';
   if (has('pgrst202', 'pgrst205', '42p01', 'could not find the')) return 'error.notInstalled';
   if (has('42501')) return 'error.denied';
   return 'error.generic';
@@ -80,7 +81,7 @@ export function createBackend(client) {
       await auth(client.auth.mfa.challengeAndVerify({ factorId, code: String(code).replace(/D/g, '').slice(0, 6) }));
     },
     async memberships(userId) {
-      return check(await client.from('memberships').select('role, establishment:establishments(id,name,kind,verification)')
+      return check(await client.from('memberships').select('role, is_clinician, establishment:establishments(id,name,kind,verification)')
         .eq('user_id', userId).eq('is_active', true));
     },
     inventory: {
@@ -138,6 +139,15 @@ export function createBackend(client) {
     },
     intelligence: {
       history: (id, days) => rpc('demand_history', { p_establishment: id, p_days: days }),
+    },
+    clinic: {
+      search: (id, q) => rpc('search_patients', { p_establishment: id, p_query: q, p_limit: 30 }),
+      file: (id, patient) => rpc('patient_file', { p_establishment: id, p_patient: patient }),
+      save: (id, op, patient, force) => rpc('save_patient', { p_establishment: id, p_op: op, p_patient: patient, p_force: force }),
+      setup: (id) => rpc('clinic_setup', { p_establishment: id }),
+      saveDepartment: (id, x) => rpc('save_department', { p_establishment: id, p_id: x.id || null, p_name: x.name, p_active: x.active }),
+      saveService: (id, x) => rpc('save_service', { p_establishment: id, p_id: x.id || null, p_name: x.name, p_department: x.department, p_price_minor: x.price, p_currency: x.currency, p_active: x.active }),
+      setClinician: (id, user, on) => rpc('set_clinician', { p_establishment: id, p_user: user, p_on: on }),
     },
     isAdmin: () => rpc('am_i_admin'),
     adminResetMfa: (email) => rpc('admin_reset_mfa', { p_email: email }),
