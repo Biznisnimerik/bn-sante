@@ -27,3 +27,14 @@
 @font-face{font-family:Poppins;font-weight:500;font-display:swap;src:url(../../public/fonts/poppins-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:Poppins;font-weight:600;font-display:swap;src:url(../../public/fonts/poppins-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:Poppins;font-weight:700;font-display:swap;src:url(../../public/fonts/poppins-latin-700-normal.woff2) format("woff2")}
+/* Mòd nwa: menm wòl yo, lòt valè */
+[data-theme=dark]{color-scheme:dark;
+  --mist-100:#132131; --mist-50:#0f1b28; --teal-100:#16303a;
+  --text:#e4edf4; --muted:#9db0c2; --line:#24374a;
+  --primary:#4f86ad; --primary-strong:#6aa0c6; --accent:#6aa6b3;
+  --surface:#15212f; --surface-soft:#1a2939; --surface-input:#101b27;
+  --ok:#7fd3a8; --ok-bg:#15372a; --warn:#f2c26b; --warn-bg:#3a2c12; --danger:#f29a9e; --danger-bg:#3d1b1e;
+  --shadow-card:0 1px 2px rgba(0,0,0,.3),0 10px 24px -16px rgba(0,0,0,.7);
+  --shadow-raised:0 2px 4px rgba(0,0,0,.3),0 18px 32px -18px rgba(0,0,0,.75);
+  --shadow-float:0 22px 44px -22px rgba(0,0,0,.8);
+}

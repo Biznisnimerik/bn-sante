@@ -350,3 +350,16 @@ test('plan ki fini: lekti rete, vant bloke', async () => {
   assert.ok(await snap('bob', B));
   await fails(rpc('bob', 'open_cash', B, randomUUID(), { HTG: 0 }), /BN:read_only/);
 });
+
+test('mòd vann dirèk: san kès ouvè, sèvè a ouvri yon kès dirèk; mòd kès la toujou mande kès', async () => {
+  const u = 'cash2';
+  await db.query(`update public.cash_sessions set closed_at = now(), closed_by = opened_by where establishment_id = $1 and opened_by = $2 and closed_at is null`, [A, U[u]]);
+  await fails(sell(u, cart([[P, 1]])), /BN:cash_closed/);
+  await fails(rpc('cash', 'set_cash_mode', A, 'direct'), /42501|forbidden/);
+  await rpc('alice', 'set_cash_mode', A, 'direct');
+  await sell(u, cart([[P, 1]]));
+  await sell(u, cart([[P, 1]]));
+  const s = await one(`select count(*)::int n, bool_and(is_direct) d from public.cash_sessions where establishment_id = $1 and opened_by = $2 and closed_at is null`, [A, U[u]]);
+  assert.deepEqual(s, { n: 1, d: true });
+  await rpc('alice', 'set_cash_mode', A, 'register');
+});

@@ -4,7 +4,7 @@ import { ROLES_FOR } from '../core/permissions.js';
 import { formatMoney } from '../core/money.js';
 import { ecgPath } from '../design/art.js';
 import { icon } from '../design/icons.js';
-import { appbar, formatDate } from './ui.js';
+import { appbar, formatDate, themeButton } from './ui.js';
 import { captchaOn } from './captcha.js';
 import { KINDS, CYCLES, planAmount, monthPrice, tierOf, plansFor, DEFAULT_PLANS } from '../core/plans.js';
 
@@ -17,10 +17,14 @@ const submit = (a, label) => html`<button class="btn block" ${raw(a.busy ? 'disa
 const captcha = () => (captchaOn() ? html`<div class="captcha" data-captcha></div>` : '');
 const link = (view, label) => html`<button type="button" class="link" data-auth="${view}">${label}</button>`;
 
-const shell = (title, lead, body) => html`<div class="auth">
-  <header class="auth-hero"><img src="public/icons/icon-192.png" alt="" width="76" height="76"><p class="auth-brand">BN Santé</p>
-    <svg viewBox="0 0 230 50" aria-hidden="true"><path d="${raw(ecgPath)}"/></svg></header>
-  <div class="card auth-card"><h1 tabindex="-1">${title}</h1>${lead ? html`<p class="meta">${lead}</p>` : ''}${body}</div>${langBar()}</div>`;
+const tabs = (view) => (['login', 'signup'].includes(view) ? html`<div class="segment auth-tabs" role="tablist">${['login', 'signup'].map((v) => html`<button type="button" role="tab" data-auth="${v}" aria-selected="${String(view === v)}" aria-pressed="${String(view === v)}">${t(v === 'login' ? 'auth.login' : 'auth.signup')}</button>`)}</div>` : '');
+const shell = (title, lead, body, view = '') => html`<div class="auth">
+  <section class="auth-hero"><div class="auth-top"><span class="auth-brand"><img src="public/icons/icon-64.png" alt="" width="34" height="34">BN Santé</span><span class="auth-tools">${themeButton()}${langBar()}</span></div>
+    <p class="hero-title">${t('hero.title')}</p><p class="hero-lead">${t('hero.lead')}</p>
+    <ul class="hero-points">${['p1', 'p2', 'p3'].map((k) => html`<li>${icon('check')}<span>${t(`hero.${k}`)}</span></li>`)}</ul>
+    <svg class="hero-ecg" viewBox="0 0 230 50" aria-hidden="true"><path d="${raw(ecgPath)}"/></svg></section>
+  <main class="auth-panel"><div class="card auth-card">${tabs(view)}<h1 tabindex="-1">${title}</h1>${lead ? html`<p class="meta">${lead}</p>` : ''}${body}
+    <p class="meta auth-legal">${t('hero.legal')}</p></div></main></div>`;
 
 export function authScreen(a, preview) {
   const note = preview ? html`<p class="notice">${t('preview.auth')}</p>` : '';
@@ -28,7 +32,7 @@ export function authScreen(a, preview) {
   if (a.view === 'loading') return shell('BN Santé', t('auth.wait'), '');
   if (a.view === 'blocked') return shell(t('blocked.title'), t(`blocked.${a.reason}`), html`${messages(a)}<button class="btn block" data-auth="retry">${t('auth.retry')}</button>${link('logout', t('auth.logout'))}`);
   if (a.view === 'signup') return shell(t('auth.signupTitle'), t('auth.signupLead'), html`<form data-form="signup" class="stack">${note}${messages(a)}${emailField(a)}
-    ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${captcha()}${submit(a, t('auth.signup'))}</form>${link('login', t('auth.haveAccount'))}`);
+    ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${captcha()}${submit(a, t('auth.signup'))}</form>`, 'signup');
   if (a.view === 'forgot') return shell(t('auth.forgotTitle'), t('auth.forgotLead'), html`<form data-form="forgot" class="stack">${note}${messages(a)}${emailField(a)}${captcha()}${submit(a, t('auth.sendLink'))}</form>${link('login', t('auth.back'))}`);
   if (a.view === 'password') return shell(t('auth.newPasswordTitle'), '', html`<form data-form="password" class="stack">${messages(a)}
     ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${submit(a, t('auth.savePassword'))}</form>`);
@@ -57,7 +61,7 @@ export function authScreen(a, preview) {
   }
   return shell(t('auth.loginTitle'), t('app.tagline'), html`<form data-form="login" class="stack">${note}${messages(a)}${emailField(a)}
     ${field('password', t('auth.password'), 'type="password" autocomplete="current-password" required')}${captcha()}${submit(a, t('auth.login'))}</form>
-    <div class="auth-links">${link('forgot', t('auth.forgot'))}${link('signup', t('auth.noAccount'))}</div>${demo}`);
+    <div class="auth-links">${link('forgot', t('auth.forgot'))}</div><div class="divider">${t('hero.or')}</div>${demo}`, 'login');
 }
 
 // "Lòt zòn" toujou parèt an dènye

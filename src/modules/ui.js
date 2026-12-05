@@ -5,6 +5,7 @@ import { stockState } from '../core/stock-status.js';
 import { bucket } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
 import { productArt, ecgPath } from '../design/art.js';
+import { theme } from '../design/theme.js';
 
 export const cartCount = (s) => [...s.cart.values()].reduce((a, b) => a + b, 0);
 // Panye a: kle "pwodwi|inite" -> kantite
@@ -37,10 +38,13 @@ export const syncPill = (s) => {
     ${s.queue.pending ? html`<a class="pill" href="#/sell/sync">${t('sync.pending', { n: s.queue.pending })}</a>` : ''}
     ${s.queue.review ? html`<a class="pill demo" href="#/sell/sync">${t('sync.conflict', { n: s.queue.review })}</a>` : ''}`;
 };
+export const themeButton = () => html`<button type="button" class="iconbtn themebtn" data-darkmode aria-pressed="${String(theme() === 'dark')}" aria-label="${t('theme.toggle')}" title="${t('theme.toggle')}">${icon(theme() === 'dark' ? 'sun' : 'moon')}</button>`;
 export const appbar = (s, title, sub, back) => html`<header class="appbar">
   <svg class="ecg" viewBox="0 0 230 50" preserveAspectRatio="none" aria-hidden="true"><path d="${raw(ecgPath)}" vector-effect="non-scaling-stroke"/></svg>
   <div class="appbar-row">${back ? html`<a class="iconbtn" href="${back}" aria-label="${t('inv.back')}">${icon('back')}</a>` : html`<img src="public/icons/icon-64.png" alt="BN Santé" width="42" height="42">`}
     <div class="grow"><h1 tabindex="-1">${title}</h1><p class="sub">${sub}</p></div>
+    ${themeButton()}
+    ${s.account ? html`<button type="button" class="iconbtn logout" data-auth="logout" aria-label="${t('auth.logout')}" title="${t('auth.logout')}">${icon('logout')}</button>` : ''}
     <a class="cartlink" href="#/sell" aria-label="${t('sell.cart')} (${cartCount(s)})">${icon('cart')}${cartCount(s) ? html`<span class="badge">${cartCount(s)}</span>` : ''}</a></div></header>`;
 /** Plas rezève pandan done yo ap chaje, pou paj la pa sote. */
 export const skeleton = (rows = 3) => html`<div class="skeleton" aria-busy="true" role="status"><span class="sr-only">${t('auth.wait')}</span>

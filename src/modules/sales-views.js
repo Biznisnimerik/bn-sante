@@ -71,7 +71,7 @@ function cartBox(s) {
           <input class="qtyinput" data-qty="${l.key}" inputmode="numeric" value="${l.qty}" aria-label="${t('inv.f.quantity')}: ${l.p.name}">
           <button data-add="${l.key}" ${dis(cartBase(s, l.p.id) + l.unit.factor > usableQty(l.p, s.inv.data.today))} aria-label="${t('sell.more')}: ${l.p.name}">+</button></div></li>`)}</ul>
       <p class="total"><span>${t('receipt.subtotal')}</span><span id="total">${subtotal === null ? t('sale.rateMissing') : htg(subtotal)}</span></p>
-      ${session ? html`<a class="btn block pay" href="#/sell/pay">${t('sale.checkout')}</a>`
+      ${session || (s.sales.data.settings.cash_mode === 'direct' && perms.cash) ? html`<a class="btn block pay" href="#/sell/pay">${t('sale.checkout')}</a>`
         : perms.cash ? html`<a class="btn block pay" href="#/sell/cash">${t('cash.openFirst')}</a>` : html`<p class="notice">${t(perms.write ? 'cash.noRight' : 'inv.readOnly')}</p>`}
       <div class="btnrow"><button class="btn ghost" data-sale="hold">${t('sale.hold')}</button><button class="btn ghost" data-clear>${t('sell.clear')}</button></div>`
       : html`<p class="meta">${t('sell.cartEmpty')}</p>`}
@@ -299,7 +299,11 @@ function settings(s) {
   if (!perms.approve) return page(s, t('sale.settings'), html`<p class="notice">${t('error.denied')}</p>`);
   const products = s.inv.data.products.filter((p) => p.status === 'active');
   const exempt = new Set(s.sales.data.exempt);
-  return page(s, t('sale.settings'), html`<form class="formgrid" data-form="sale:settings" novalidate>
+  const mode = c.cash_mode || 'register';
+  const modeForm = can(s.account?.role || 'owner', 'establishment.manage') ? html`<form class="card panel stack" data-form="sale:cashMode"><h2 class="h2">${t('mode.title')}</h2>
+    ${['direct', 'register'].map((m) => html`<label class="kind"><input type="radio" name="mode" value="${m}" ${raw(mode === m ? 'checked' : '')}><span class="grow"><b>${t(`mode.${m}`)}</b><span class="meta block">${t(`mode.${m}Help`)}</span></span></label>`)}
+    <button class="btn">${t('mode.save')}</button></form>` : '';
+  return page(s, t('sale.settings'), html`${modeForm}<form class="formgrid" data-form="sale:settings" novalidate>
     <section class="card panel"><h2 class="h2">${t('more.rates')}</h2><p class="meta">${t('more.rateHelp')}</p>
       ${['usd', 'dop'].map((k) => field(`${k}_rate`, t('more.rateLabel', { c: curName(k.toUpperCase()) }), `${money} ${perms.rates ? '' : 'disabled'}`, c[`${k}_rate`] ? rateToString(c[`${k}_rate`]) : ''))}</section>
     ${perms.settings ? html`<section class="card panel"><h2 class="h2">${t('settings.discount')}</h2>${field('max_discount', t('settings.maxDiscount'), money, c.max_discount_bp / 100)}</section>

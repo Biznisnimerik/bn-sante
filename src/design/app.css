@@ -518,3 +518,47 @@ textarea[data-scantext] { width: 100%; min-height: 160px; font: inherit; font-si
 .facts dt { color: var(--muted, #667085); }
 .facts dd { margin: 0; font-weight: 600; }
 label.radio { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; }
+
+/* Paj koneksyon pwofesyonèl (menm estrikti ak BN Kapital): panèl mak + fòm */
+.auth{max-width:none;margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.auth-hero{display:flex;flex-direction:column;justify-items:normal;gap:0;text-align:left;color:#fff;overflow:hidden;position:relative;
+  padding:calc(20px + env(safe-area-inset-top)) 22px 84px;border-radius:0;
+  background:radial-gradient(120% 80% at 85% 0%,var(--teal-600) 0%,var(--navy-700) 55%,#071a2b 100%)}
+.auth-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.auth-brand{display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+.auth-brand img{border-radius:10px;box-shadow:none}
+.auth-hero .auth-lang{margin:0;background:rgba(255,255,255,.12)}
+.auth-hero .auth-lang button{color:#fff}
+.auth-hero .auth-lang button[aria-pressed=true]{background:#fff;color:var(--navy-700)}
+.hero-title{font-size:clamp(28px,7.5vw,48px);line-height:1.06;font-weight:800;letter-spacing:-.02em;margin:26px 0 10px;max-width:13ch}
+.hero-lead{margin:0;color:rgba(255,255,255,.78);max-width:38ch;line-height:1.5;font-size:15px}
+.hero-points{list-style:none;padding:0;margin:18px 0 0;display:none;gap:10px}
+.hero-points li{display:flex;gap:10px;align-items:center;color:rgba(255,255,255,.9);font-size:14.5px}
+.hero-points svg{width:20px;height:20px;flex:none;stroke:var(--teal-200)}
+.hero-ecg{position:absolute;right:-20px;bottom:18px;width:min(520px,110%);height:90px;fill:none;stroke:var(--teal-200);stroke-width:1.6;opacity:.55;stroke-dasharray:420;animation:draw 1.4s ease-in-out both}
+.auth-panel{display:flex;justify-content:center;padding:0 16px 32px}
+.auth-panel .auth-card{width:100%;max-width:440px;margin:-62px 0 0}
+.auth-tabs{width:100%}
+.auth-tabs button{flex:1}
+.auth-legal{text-align:center;font-size:12.5px;line-height:1.5}
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted,#667085);font-size:13px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:currentColor;opacity:.25}
+.appbar .logout{margin-left:auto}
+.appbar .logout + .cartlink{margin-left:8px}
+@media (min-width:880px){
+  .auth{grid-template-columns:1.1fr 1fr}
+  .auth-hero{padding:44px 56px;min-height:100vh;justify-content:center}
+  .hero-points{display:grid}
+  .auth-panel{align-items:center;padding:40px}
+  .auth-panel .auth-card{margin:0}
+}
+.auth-mode .main{max-width:none;width:100%;margin:0;padding:0}
+.auth-brand{white-space:nowrap}
+@media (max-width:420px){.auth-hero .auth-lang button{padding:6px 8px;font-size:12.5px}}
+.auth-tools{display:flex;align-items:center;gap:8px}
+.auth-hero .themebtn{background:rgba(255,255,255,.12);color:#fff}
+.admin-head .themebtn{margin-right:8px}
+[data-theme=dark] body{background:linear-gradient(180deg,#0b1622,#0e1a27 45%,#0c1d24) fixed}
+[data-theme=dark] .appbar{background:linear-gradient(150deg,#16324d,#1d4f5a)}
+[data-theme=dark] .nav{background:#111d2a;border-color:var(--line)}
+[data-theme=dark] input,[data-theme=dark] select,[data-theme=dark] textarea{color:var(--text)}

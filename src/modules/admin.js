@@ -1,7 +1,7 @@
 import { html, raw } from '../core/html.js';
 import { t, getLang } from '../core/i18n.js';
 import { formatMoney } from '../core/money.js';
-import { formatDate } from './ui.js';
+import { formatDate, themeButton } from './ui.js';
 import { CYCLES, planAmount, monthPrice, tierOf, plansFor, KINDS } from '../core/plans.js';
 
 export const PAGE = 20;
@@ -33,7 +33,7 @@ function planEditor(a) {
 
 const header = (a) => html`<header class="admin-head"><img src="public/icons/icon-64.png" alt="" width="42" height="42">
   <div class="grow"><h1 tabindex="-1">${t('admin.title')}</h1><p class="wrapword">${a.email}</p></div>
-  <button class="btn light" data-auth="logout">${t('auth.logout')}</button></header>`;
+  ${themeButton()}<button class="btn light" data-auth="logout">${t('auth.logout')}</button></header>`;
 
 function list(a) {
   const total = a.rows[0] ? Number(a.rows[0].total) : 0;

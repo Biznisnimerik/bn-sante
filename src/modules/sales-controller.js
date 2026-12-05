@@ -267,6 +267,11 @@ export function createSalesController({ state, getBackend, stock, render, toast 
       ops.delete(key);
       await load();
     },
+    async cashMode(d) {
+      await repo().setCashMode(pid(), d.mode === 'direct' ? 'direct' : 'register');
+      await load();
+      toast(t(d.mode === 'direct' ? 'mode.directOn' : 'mode.registerOn'), null, 'ok');
+    },
     async settings(d) {
       const rate = (v) => {
         if (!String(v ?? '').trim()) return null;

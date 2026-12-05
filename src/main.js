@@ -19,6 +19,7 @@ import { intelScreen } from './modules/intel-views.js';
 import { createIntelController } from './modules/intel-controller.js';
 import { direction, transition, playEnter, flyToCart } from './design/motion.js';
 import { syncPill } from './modules/ui.js';
+import { initTheme, toggleTheme } from './design/theme.js';
 import { authScreen, cityOptions, team, plans } from './modules/account.js';
 import { adminScreen } from './modules/admin.js';
 import { createAdminController } from './modules/admin-controller.js';
@@ -264,7 +265,7 @@ async function persist(key, value) {
 }
 
 document.addEventListener('click', (event) => {
-  const el = event.target.closest('[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-cl],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],.skip');
+  const el = event.target.closest('[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-cl],[data-darkmode],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],.skip');
   if (!el) return;
   const d = el.dataset;
   if (el.classList.contains('skip')) { event.preventDefault(); $('#main').focus(); return; }
@@ -275,6 +276,7 @@ document.addEventListener('click', (event) => {
   if (d.fin) { fin.click(d.fin, d.value); return; }
   if (d.intel) { intel.click(d.intel, d.value); return; }
   if (d.cl) { clinic.click(d.cl, d.value); return; }
+  if ('darkmode' in d) { toggleTheme(); render(); $('[data-darkmode]')?.focus({ preventScroll: true }); return; }
   if (d.admin) { admin.click(d.admin, d.value); return; }
   if (d.auth) { authAction(d.auth); return; }
   if (d.accept) {
@@ -359,6 +361,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 
 export async function start(makeBackend, { preview = false } = {}) {
+  initTheme();
   const started = performance.now();
   let storageFailed = false;
   try { await loadLocalData(); }

@@ -10,7 +10,7 @@ const CURS = ['HTG', 'USD', 'DOP'];
 
 export function createMemorySales(inventory, { establishment = () => ({ name: 'Famasi Demo', city: 'Cap-Haïtien' }) } = {}) {
   const { items, move, today, once } = inventory.internal;
-  const settings = { max_discount_bp: 0, tax_enabled: false, tax_rate_bp: 1000, tax_included: true, tax_number: null, usd_rate: null, dop_rate: null, receipt_footer: null };
+  const settings = { max_discount_bp: 0, tax_enabled: false, tax_rate_bp: 1000, tax_included: true, tax_number: null, usd_rate: null, dop_rate: null, receipt_footer: null, cash_mode: 'register' };
   const exempt = new Set(), customers = [], sessions = [], sales = [], money = [], entries = [], quarantine = [];
   let serial = 0;
   const id = (p) => `${p}-${++serial}`;
@@ -18,7 +18,9 @@ export function createMemorySales(inventory, { establishment = () => ({ name: 'F
   const rates = () => ratesOf(settings);
   const balance = (c) => entries.filter((e) => e.customer === c).reduce((n, e) => n + e.amount, 0);
   const open = () => sessions.find((s) => !s.closed_at);
-  const mustOpen = () => open() || fail('cash_closed');
+  // Mòd dirèk: menm jan ak private.my_open_cash, nou ouvri yon kès dirèk otomatikman
+  const mustOpen = () => open() || (settings.cash_mode === 'direct'
+    ? (sessions.push({ id: id('cash'), opened_at: now(), opening: { HTG: 0, USD: 0, DOP: 0 }, is_direct: true }), open()) : fail('cash_closed'));
   const sale = (sid) => sales.find((s) => s.id === sid) || fail('not_found');
   const expected = (s) => Object.fromEntries(CURS.map((c) => [c, (s.opening[c] || 0)
     + money.filter((m) => m.session === s.id && m.method === 'cash' && m.currency === c).reduce((n, m) => n + m.amount, 0)]));
@@ -136,6 +138,7 @@ export function createMemorySales(inventory, { establishment = () => ({ name: 'F
       day: new Date(x.created_at).toLocaleDateString('en-CA', { timeZone: 'America/Port-au-Prince' }),
       lines: x.lines.map((l) => ({ product_id: l.product_id, base: l.quantity * l.factor })) })),
     saveSettings: async (_, next) => { Object.assign(settings, next); },
+    setCashMode: async (_, mode) => { settings.cash_mode = mode; },
     setProductTax: async (_, product, value) => { if (value) exempt.add(product); else exempt.delete(product); },
     saveCustomer: async (_, c) => {
       if (!c.name || c.name.trim().length < 2) fail('invalid');

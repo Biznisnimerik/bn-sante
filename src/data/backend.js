@@ -99,6 +99,7 @@ export function createBackend(client) {
     sales: {
       snapshot: (id) => rpc('sales_snapshot', { p_establishment: id }),
       saveSettings: (id, settings) => rpc('save_sales_settings', { p_establishment: id, p_settings: settings }),
+      setCashMode: (id, mode) => rpc('set_cash_mode', { p_establishment: id, p_mode: mode }),
       setProductTax: (id, product, exempt) => rpc('set_product_tax', { p_establishment: id, p_product: product, p_exempt: exempt }),
       saveCustomer: (id, customer) => rpc('save_customer', { p_establishment: id, p_customer: customer }),
       openCash: (id, op, opening) => rpc('open_cash', { p_establishment: id, p_op: op, p_opening: opening }),
