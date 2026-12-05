@@ -48,6 +48,9 @@ const check = ({ data, error }) => {
 export function createBackend(client) {
   const rpc = async (name, args) => check(await client.rpc(name, args));
   const auth = async (promise) => check(await promise);
+  const randomName = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
+  // Foto prèv yo prive: yon lyen ki dire 10 minit
+  const signed = async (path) => check(await client.storage.from('payment-proofs').createSignedUrl(path, 600)).signedUrl;
   return {
     async currentUser() {
       const { data } = await client.auth.getSession(); // li sesyon lokal la, menm san entènèt
@@ -188,6 +191,49 @@ export function createBackend(client) {
       setInsurer: (id, invoice, status, note) => rpc('set_insurer_status', { p_establishment: id, p_invoice: invoice, p_status: status, p_note: note || null }),
       voidInvoice: (id, invoice, reason) => rpc('void_invoice', { p_establishment: id, p_invoice: invoice, p_reason: reason }),
       board: (id, filter) => rpc('billing_board', { p_establishment: id, p_filter: filter || 'unpaid' }),
+    },
+    // Abònman BN ak mesaj sipò (0020_admin_console.sql). Foto yo ale nan Supabase Storage.
+    bn: {
+      options: (id) => rpc('subscription_options', { p_establishment: id }),
+      async submit(id, x, file) {
+        const path = `${id}/${Date.now().toString(36)}-${randomName()}.jpg`;
+        check(await client.storage.from('payment-proofs').upload(path, file, { contentType: 'image/jpeg', upsert: false }));
+        return rpc('submit_payment', { p_establishment: id, p_plan_code: x.plan, p_cycle: x.cycle, p_method: x.method, p_sender: x.sender, p_reference: x.reference || '', p_proof: path });
+      },
+      proofUrl: (path) => signed(path),
+      qrUrl: (path) => (path ? client.storage.from('pay-qr').getPublicUrl(path).data.publicUrl : ''),
+      status: (id) => rpc('support_status', { p_establishment: id }),
+      thread: (id) => rpc('support_thread', { p_establishment: id }),
+      send: (id, body) => rpc('support_send', { p_establishment: id, p_body: body }),
+    },
+    admin: {
+      stats: () => rpc('admin_stats'),
+      requests: (status) => rpc('admin_payment_requests', { p_status: status }),
+      review: (id, approve, note) => rpc('admin_review_payment', { p_id: id, p_approve: approve, p_note: note || null }),
+      proofUrl: (path) => signed(path),
+      settings: () => rpc('admin_payment_settings'),
+      setMethod: (x) => rpc('admin_set_payment_method', { p_code: x.code, p_kind: x.kind, p_number: x.number, p_name: x.name, p_instructions: x.instructions, p_link: x.link, p_active: x.active }),
+      async setQr(code, file) {
+        let path = '';
+        if (file) {
+          path = `${code}/qr-${Date.now().toString(36)}-${randomName()}.${file.type === 'image/png' ? 'png' : 'jpg'}`;
+          check(await client.storage.from('pay-qr').upload(path, file, { contentType: file.type, upsert: false }));
+        }
+        return rpc('admin_set_payment_qr', { p_code: code, p_path: path });
+      },
+      qrUrl: (path) => (path ? client.storage.from('pay-qr').getPublicUrl(path).data.publicUrl : ''),
+      setRate: (rate, date) => rpc('admin_set_usd_rate', { p_rate: rate, p_date: date }),
+      detail: (id) => rpc('admin_establishment_detail', { p_establishment: id }),
+      grantDays: (id, days, reason) => rpc('admin_grant_days', { p_establishment: id, p_days: days, p_reason: reason }),
+      setBanner: (id, text) => rpc('admin_set_banner', { p_establishment: id, p_text: text }),
+      setNote: (id, text) => rpc('admin_set_note', { p_establishment: id, p_note: text }),
+      admins: () => rpc('admin_list_admins'),
+      addAdmin: (email) => rpc('admin_add_admin', { p_email: email }),
+      removeAdmin: (user) => rpc('admin_remove_admin', { p_user: user }),
+      journal: (before) => rpc('admin_journal', { p_before: before || null, p_limit: 100 }),
+      inbox: () => rpc('admin_inbox'),
+      thread: (id) => rpc('admin_thread', { p_establishment: id }),
+      send: (id, body) => rpc('admin_msg_send', { p_establishment: id, p_body: body }),
     },
     isAdmin: () => rpc('am_i_admin'),
     adminResetMfa: (email) => rpc('admin_reset_mfa', { p_email: email }),

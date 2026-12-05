@@ -9,6 +9,7 @@ import { createMemoryPurchasing } from './memory-purchasing.js';
 import { createMemoryFinance } from './memory-finance.js';
 import { createMemoryIntelligence } from './memory-intelligence.js';
 import { createMemoryClinic } from './memory-clinic.js';
+import { createMemoryAdmin } from './memory-admin.js';
 export function createPreviewBackend() {
   let user = null, establishment = null, seq = 0;
   let team = [], invites = [], mfaOn = false;
@@ -30,6 +31,7 @@ export function createPreviewBackend() {
   const finance = createMemoryFinance(sales, inventory);
   const intelligence = createMemoryIntelligence(sales, inventory);
   const clinic = createMemoryClinic({ clinical: true }); // apèsi: pwopriyetè klinik la se doktè tou
+  const bnAdmin = createMemoryAdmin({ shops, history, plans, me: () => user, establishment: () => establishment });
   return {
     inventory,
     sales,
@@ -38,6 +40,8 @@ export function createPreviewBackend() {
     intelligence,
     clinic,
     billing: clinic.billing,
+    bn: bnAdmin.bn,
+    admin: bnAdmin.admin,
     currentUser: async () => user,
     onAuth: () => {},
     signUp: login, signIn: login, signInGoogle: () => login('google@egzanp.ht'),

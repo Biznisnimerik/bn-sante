@@ -1,3 +1,4 @@
+import { payPanel } from './subscribe.js';
 import { html, raw } from '../core/html.js';
 import { t, getLang } from '../core/i18n.js';
 import { ROLES_FOR } from '../core/permissions.js';
@@ -118,5 +119,6 @@ export function plans(s) {
       ${m ? html`<ul class="plan-cycles">${CYCLES.slice(1).map((c) => html`<li><span>${t(CYCLE_LABEL[c])}</span><b>${formatMoney(planAmount(m, c), 'HTG')}</b></li>`)}</ul>` : ''}
       <ul class="rules">${p.max_members ? html`<li>${icon('users')}<span>${t('plan.users', { n: p.max_members })}</span></li>` : ''}${planFeatures(p).map((f) => html`<li>${icon('check')}<span>${t(`feature.${f}`)}</span></li>`)}</ul></section>`;
     })}</div>
+    ${payPanel(s)}
     <p class="meta">${t('plan.future')}</p></div>`;
 }
