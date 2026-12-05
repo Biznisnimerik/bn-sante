@@ -1,4 +1,15 @@
-# BN Santé v0.10.0: katalòg, stock, vant, kès ak acha (Faz 5A + 5B) (Biznis Nimerik)
+# BN Santé (Biznis Nimerik)
+
+Ansyen non: BN Pharma. Kalite etablisman: famasi (pare), klinik (ap konstwi), sant sante, lopital, dispansè, laboratwa (Byento).
+
+## v0.15.0 (S0 + S1: BN Santé)
+- Non entèn yo chanje: `pharmacies` → `establishments`, `pharmacy_id` → `establishment_id`, `p_pharmacy` → `p_establishment`.
+- `0012_sante_foundation.sql`: kalite etablisman (`kind`), plan pa kalite (Free, Basic, Pro, Plus, Antrepriz), 15 jou gratis,
+  peryòd 1/3/6/12 mwa (-5 %, -10 %, 12 = peye 10), `admin_update_plan` ak jounal `plan_changes`.
+- Pri pa defo (admin ka chanje yo nan Panèl > Plan yo): Famasi 500 / 750 / 1 000 HTG (3 / 5 / 10 / 20 itilizatè);
+  Klinik 1 000 / 2 000 / 3 500 HTG (5 / 10 / 25 / 50 itilizatè).
+- Rezo (Faz 9) retire. Baz Supabase la rekreye pwòp (li te vid).
+
 
 ## Lanse l (Node 20 oswa plis)
     npm run build      # kreye dist/
