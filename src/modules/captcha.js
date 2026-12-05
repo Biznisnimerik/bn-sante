@@ -19,7 +19,8 @@ export async function mountCaptcha(root = document) {
   if (!slots.length) return;
   try {
     const ts = await load();
-    for (const el of slots) { el.dataset.mounted = '1'; el.dataset.widget = ts.render(el, { sitekey: TURNSTILE_SITE_KEY, size: 'flexible' }); }
+    for (const el of slots) { el.dataset.mounted = '1'; const action = (el.closest('form')?.dataset.form || 'auth').replace(/[^\w-]/g, '').slice(0, 32) || 'auth';
+      el.dataset.widget = ts.render(el, { sitekey: TURNSTILE_SITE_KEY, size: 'flexible', action }); }
   } catch (err) { console.warn(err); }
 }
 
