@@ -15,14 +15,14 @@ const submit = (a, label) => html`<button class="btn block" ${raw(a.busy ? 'disa
 const link = (view, label) => html`<button type="button" class="link" data-auth="${view}">${label}</button>`;
 
 const shell = (title, lead, body) => html`<div class="auth">
-  <header class="auth-hero"><img src="public/icons/icon-192.png" alt="" width="76" height="76"><p class="auth-brand">BN Pharma</p>
+  <header class="auth-hero"><img src="public/icons/icon-192.png" alt="" width="76" height="76"><p class="auth-brand">BN Santé</p>
     <svg viewBox="0 0 230 50" aria-hidden="true"><path d="${raw(ecgPath)}"/></svg></header>
   <div class="card auth-card"><h1 tabindex="-1">${title}</h1>${lead ? html`<p class="meta">${lead}</p>` : ''}${body}</div>${langBar()}</div>`;
 
 export function authScreen(a, preview) {
   const note = preview ? html`<p class="notice">${t('preview.auth')}</p>` : '';
   const demo = html`<button type="button" class="btn ghost block" data-auth="demo">${t('auth.demo')}</button>`;
-  if (a.view === 'loading') return shell('BN Pharma', t('auth.wait'), '');
+  if (a.view === 'loading') return shell('BN Santé', t('auth.wait'), '');
   if (a.view === 'blocked') return shell(t('blocked.title'), t(`blocked.${a.reason}`), html`${messages(a)}<button class="btn block" data-auth="retry">${t('auth.retry')}</button>${link('logout', t('auth.logout'))}`);
   if (a.view === 'signup') return shell(t('auth.signupTitle'), t('auth.signupLead'), html`<form data-form="signup" class="stack">${note}${messages(a)}${emailField(a)}
     ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${submit(a, t('auth.signup'))}</form>${link('login', t('auth.haveAccount'))}`);
@@ -32,9 +32,9 @@ export function authScreen(a, preview) {
   if (a.view === 'onboarding') {
     const departments = [...new Set(a.cities.map((c) => c.department))];
     return shell(t('onboard.title'), a.user?.email, html`${messages(a)}
-      ${a.invitations.length ? html`<section class="stack"><h2 class="h2">${t('onboard.invited')}</h2>${a.invitations.map((i) => html`<div class="invite"><div class="grow"><b>${i.pharmacy_name}</b><p class="meta">${t(`role.${i.role}`)}</p></div><button class="btn" data-accept="${i.id}">${t('onboard.accept')}</button></div>`)}</section>` : ''}
-      <form data-form="pharmacy" class="stack"><h2 class="h2">${t('onboard.create')}</h2>
-        ${field('name', t('onboard.name'), 'required minlength="2" maxlength="120" autocomplete="organization"', a.pharmacyName)}
+      ${a.invitations.length ? html`<section class="stack"><h2 class="h2">${t('onboard.invited')}</h2>${a.invitations.map((i) => html`<div class="invite"><div class="grow"><b>${i.establishment_name}</b><p class="meta">${t(`role.${i.role}`)}</p></div><button class="btn" data-accept="${i.id}">${t('onboard.accept')}</button></div>`)}</section>` : ''}
+      <form data-form="establishment" class="stack"><h2 class="h2">${t('onboard.create')}</h2>
+        ${field('name', t('onboard.name'), 'required minlength="2" maxlength="120" autocomplete="organization"', a.establishmentName)}
         <label class="field">${t('onboard.department')}<select name="department" required><option value="">${t('onboard.chooseDepartment')}</option>${departments.map((d) => html`<option value="${d}">${d}</option>`)}</select></label>
         <label class="field">${t('onboard.city')}<select name="city" required disabled><option value="">${t('onboard.chooseCity')}</option></select></label>
         <label class="field" data-locality hidden>${t('onboard.locality')}<input name="locality" minlength="2" maxlength="80" disabled autocomplete="address-level2"><span class="meta">${t('onboard.otherHelp')}</span></label>
@@ -71,7 +71,7 @@ export function team(s) {
       <label class="field">${t('team.role')}<select name="role">${ROLES.filter((r) => r !== 'owner').map((r) => html`<option value="${r}" ${raw(r === 'cashier' ? 'selected' : '')}>${t(`role.${r}`)}</option>`)}</select></label>
       <button class="btn">${t('team.send')}</button><p class="meta">${t('team.noEmail')}</p></form>
     ${s.pending.length ? html`<section class="card panel"><h2 class="h2">${t('team.pending')}</h2><ul class="modules">${s.pending.map((i) => html`<li><div class="grow"><b class="wrapword">${i.email}</b><p class="meta">${t(`role.${i.role}`)}</p></div><button class="btn ghost" data-revoke="${i.id}">${t('team.cancel')}</button></li>`)}</ul></section>` : ''}`;
-  return html`${appbar(s, t('team.title'), a?.pharmacy.name || t('home.pharmacy'))}<div class="content">${body}</div>`;
+  return html`${appbar(s, t('team.title'), a?.establishment.name || t('home.establishment'))}<div class="content">${body}</div>`;
 }
 
 const PLANS = [['free', 0, 2, ['online', 'readonlyAfter']], ['basic', 50000, 5, ['offline', 'network', 'patientsBasic']],

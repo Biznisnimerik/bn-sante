@@ -105,7 +105,7 @@ test('ekran: plan san forecast wè kat ki bloke a, pa gen rezilta', async () => 
   const { intelScreen } = await import('../src/modules/intel-views.js');
   const { setLang } = await import('../src/core/i18n.js');
   setLang('ht');
-  const state = { account: { role: 'owner', pharmacy: { name: 'Famasi' }, entitlement: { plan_code: 'basic', status: 'active' } }, online: true, sync: {}, queue: { pending: 0, review: 0 }, cart: new Map(),
+  const state = { account: { role: 'owner', establishment: { name: 'Famasi' }, entitlement: { plan_code: 'basic', status: 'active' } }, online: true, sync: {}, queue: { pending: 0, review: 0 }, cart: new Map(),
     intel: { lead: 7, cover: 30, tab: 'risk', history: null, loadError: '', blocked: 'plan' }, inv: { data: null } };
   const out = String(intelScreen(state));
   assert.match(out, /href="#\/plans"/); assert.doesNotMatch(out, /data-intel="tab"/);

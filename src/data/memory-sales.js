@@ -8,7 +8,7 @@ const fail = (code) => { throw new BackendError(`inv.err.${code}`); };
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const CURS = ['HTG', 'USD', 'DOP'];
 
-export function createMemorySales(inventory, { pharmacy = () => ({ name: 'Famasi Demo', city: 'Cap-Haïtien' }) } = {}) {
+export function createMemorySales(inventory, { establishment = () => ({ name: 'Famasi Demo', city: 'Cap-Haïtien' }) } = {}) {
   const { items, move, today, once } = inventory.internal;
   const settings = { max_discount_bp: 0, tax_enabled: false, tax_rate_bp: 1000, tax_included: true, tax_number: null, usd_rate: null, dop_rate: null, receipt_footer: null };
   const exempt = new Set(), customers = [], sessions = [], sales = [], money = [], entries = [], quarantine = [];
@@ -244,7 +244,7 @@ export function createMemorySales(inventory, { pharmacy = () => ({ name: 'Famasi
         customer_name: customers.find((c) => c.id === s.customer_id)?.name || null, voided: Boolean(s.void), returned_minor: s.returns.reduce((n, r) => n + r.refund_minor, 0) }))),
     detail: async (_, sid) => {
       const s = sale(sid);
-      return copy({ ...s, pharmacy: pharmacy(), cashier: 'demo', approved: false, tax_number: settings.tax_number, footer: settings.receipt_footer,
+      return copy({ ...s, establishment: establishment(), cashier: 'demo', approved: false, tax_number: settings.tax_number, footer: settings.receipt_footer,
         customer_name: customers.find((c) => c.id === s.customer_id)?.name || null, session_open: !sessions.find((x) => x.id === s.session).closed_at,
         payments: s.payments.map(({ method, currency, amount_minor, reference }) => ({ method, currency, amount_minor, reference })) });
     },

@@ -13,7 +13,7 @@ const qtyText = (p, n) => `${num(n, 0)} ${p.base_unit}`;
 const unitsText = (p, parts) => parts.map((x) => `${x.n} ${unitName(p, x.level)}`).join(' + ');
 const TONE = { out: 'out', risk: 'low', watch: 'reg', slow: 'reg', ok: 'ok' };
 
-const page = (s, body) => html`${appbar(s, t('intel.title'), s.account?.pharmacy.name || t('demo.badge'), '#/more')}<div class="content">
+const page = (s, body) => html`${appbar(s, t('intel.title'), s.account?.establishment.name || t('demo.badge'), '#/more')}<div class="content">
   ${statusline(s)}${body}</div>`;
 
 const segment = (name, label, options, current, unit) => html`<div class="field"><span class="label">${label}</span>

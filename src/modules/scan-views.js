@@ -20,7 +20,7 @@ export function scanPage(s) {
     : sc.phase === 'done' ? resultCard(s) : html`<section class="card panel"><h2 class="h2">${t('scan.title')}</h2><p class="meta">${t('scan.intro')}</p>
         ${sc.error ? html`<p class="notice danger" role="alert">${t(sc.error)}</p>` : ''}${upload}
         <ul class="meta scantips"><li>${t('scan.tip1')}</li><li>${t('scan.tip2')}</li><li>${t('scan.tip3')}</li></ul></section>`;
-  return html`${appbar(s, t('scan.title'), s.account?.pharmacy.name || t('demo.badge'), '#/buy')}<div class="content">
+  return html`${appbar(s, t('scan.title'), s.account?.establishment.name || t('demo.badge'), '#/buy')}<div class="content">
     ${statusline(s)}
     ${s.buy.readOnly ? html`<p class="notice">${t(s.online ? 'inv.readOnly' : 'sale.needOnline')}</p>` : ''}
     ${body}

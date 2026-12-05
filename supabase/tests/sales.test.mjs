@@ -29,8 +29,8 @@ const rpc = async (who, fn, ...args) =>
 const fails = (promise, pattern) => assert.rejects(promise, pattern);
 const one = async (sql, p = []) => (await db.query(sql, p)).rows[0];
 const city = (await one('select id from public.cities where not is_other limit 1')).id;
-const A = await rpc('alice', 'create_pharmacy', 'Famasi A', city);
-const B = await rpc('bob', 'create_pharmacy', 'Famasi B', city);
+const A = await rpc('alice', 'create_establishment', 'Famasi A', city);
+const B = await rpc('bob', 'create_establishment', 'Famasi B', city);
 await as('admin', `select admin_record_payment($1,'plus','month',100000,'cash','INV-A')`, [A]);
 await as('admin', `select admin_record_payment($1,'basic','month',50000,'cash','INV-B')`, [B]);
 for (const [n, role] of [['cash', 'cashier'], ['cash2', 'cashier'], ['mgr', 'manager'], ['phar', 'pharmacist'], ['stk', 'stock']]) {
@@ -82,7 +82,7 @@ test('FEFO: sa ki pral ekspire a soti anvan; monnen, resi ak pri acha anrejistre
   const d = await detail('cash', first.sale_id);
   assert.equal(d.total_minor, 9000);
   assert.equal(d.lines[0].unit_price_minor, 4500);
-  assert.equal(d.pharmacy.name, 'Famasi A');
+  assert.equal(d.establishment.name, 'Famasi A');
   const costs = (await db.query('select cost_minor::int c from sale_costs where sale_id=$1 order by 1', [first.sale_id])).rows;
   assert.deepEqual(costs.map((r) => r.c), [1000, 1500]);
 });
@@ -285,7 +285,7 @@ test('izolasyon: yon lòt famasi pa wè ni manyen anyen; pa gen aksè dirèk sou
 });
 test('nimero mouvman ak resi yo pa famasi: B pa ka devine aktivite A', async () => {
   const Q = await make('Pwodwi B', 100, [['B1', 5, 100]], {}, B, 'bob');
-  assert.equal((await one('select min(id)::int m from stock_movements where pharmacy_id=$1', [B])).m, 1);
+  assert.equal((await one('select min(id)::int m from stock_movements where establishment_id=$1', [B])).m, 1);
   const s = await sell('bob', cart([[Q, 1]]), { ph: B });
   assert.equal(s.receipt_no, 1);
 });
@@ -343,9 +343,9 @@ test('paritè: kalkil JavaScript la bay egzakteman menm santim ak sèvè a sou p
 });
 
 test('plan ki fini: lekti rete, vant bloke', async () => {
-  await db.query(`update pharmacies set trial_ends_at = now() - interval '1 day' where id=$1`, [B]);
+  await db.query(`update establishments set trial_ends_at = now() - interval '1 day' where id=$1`, [B]);
   await db.query(`alter table subscription_payments disable trigger payments_append_only`);
-  await db.query(`update subscription_payments set period_start = now() - interval '60 days', period_end = now() - interval '30 days' where pharmacy_id=$1`, [B]);
+  await db.query(`update subscription_payments set period_start = now() - interval '60 days', period_end = now() - interval '30 days' where establishment_id=$1`, [B]);
   await db.query(`alter table subscription_payments enable trigger payments_append_only`);
   assert.ok(await snap('bob', B));
   await fails(rpc('bob', 'open_cash', B, randomUUID(), { HTG: 0 }), /BN:read_only/);

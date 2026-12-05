@@ -263,7 +263,7 @@ with sync_playwright() as p:
     # Apèsi a, nan yon iframe izole tankou yon atefak
     errors.clear()
     from pathlib import Path
-    doc = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + Path('preview/out/bn-pharma-apercu.html').read_text()
+    doc = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + Path('preview/out/bn-sante-apercu.html').read_text()
     for name, vp in (('m', {'width': 390, 'height': 844}), ('d', {'width': 1280, 'height': 860})):
         c = b.new_context(viewport=vp); pg = c.new_page()
         pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -273,12 +273,12 @@ with sync_playwright() as p:
         shot = lambda n: (pg.wait_for_timeout(500), pg.screenshot(path=f'/tmp/w/{name}-{n}.png'))
         shot('login')
         pg.fill('[name=email]', 'pwopriyete@egzanp.ht'); pg.fill('[name=password]', 'egzanp-12345'); pg.click('[data-form=login] button')
-        pg.wait_for_selector('[data-form=pharmacy]'); pg.fill('[name=name]', 'Famasi Egzanp'); pg.select_option('[name=department]', 'Nord')
+        pg.wait_for_selector('[data-form=establishment]'); pg.fill('[name=name]', 'Famasi Egzanp'); pg.select_option('[name=department]', 'Nord')
         other = pg.locator('[name=city] option[data-other]').get_attribute('value')
         pg.select_option('[name=city]', other); assert pg.is_visible('[name=locality]'); pg.fill('[name=locality]', 'Milot'); shot('onboard-other')
         pg.select_option('[name=city]', label='Cap-Haïtien'); assert not pg.is_visible('[name=locality]')
         assert pg.input_value('[name=name]') == 'Famasi Egzanp'; shot('onboard')
-        pg.click('[data-form=pharmacy] button'); pg.wait_for_selector('.rail-scroll'); shot('home')
+        pg.click('[data-form=establishment] button'); pg.wait_for_selector('.rail-scroll'); shot('home')
         pg.evaluate("location.hash='#/stock'"); pg.wait_for_selector('.alertcard'); assert pg.locator('.pill.demo').count() == 0; shot('stock-empty')
         pg.evaluate("location.hash='#/stock/import'"); pg.wait_for_selector('#importFile'); pg.set_input_files('#importFile', 'tests/fixtures/import.xlsx')
         pg.wait_for_selector('[data-stk=importConfirm]'); shot('import-preview'); pg.click('[data-stk=importConfirm]'); pg.wait_for_selector('#results li'); assert pg.locator('#results li').count() == 2

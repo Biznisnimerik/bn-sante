@@ -1,4 +1,4 @@
-# BN Pharma v0.10.0: katalòg, stock, vant, kès ak acha (Faz 5A + 5B) (Biznis Nimerik)
+# BN Santé v0.10.0: katalòg, stock, vant, kès ak acha (Faz 5A + 5B) (Biznis Nimerik)
 
 ## Lanse l (Node 20 oswa plis)
     npm run build      # kreye dist/
@@ -108,7 +108,7 @@ TCA: règ taks la (to, ekzanpsyon medikaman) poko verifye ak yon kontab / DGI; l
 
 ## v0.11.1
 - DOP parèt "Pèso" (pa "RD$" ni "DOP") nan tout ekran, montan ak chwa deviz yo. Kòd entèn lan rete DOP.
-- Migrasyon 0009 aplike sou Supabase `bn-pharma` (umbjsbocwyvvsniterdg) epi verifye: RLS aktif, anon pa gen aksè, tablo ajoute-sèlman. Pa gen done reyèl ankò; yo poko teste ak yon pharmacy reyèl.
+- Migrasyon 0009 aplike sou Supabase `bn-sante` (umbjsbocwyvvsniterdg) epi verifye: RLS aktif, anon pa gen aksè, tablo ajoute-sèlman. Pa gen done reyèl ankò; yo poko teste ak yon pharmacy reyèl.
 
 ## v0.12.0 (Faz 6: BN Stock Intelligence)
 **Sa ki mache (enplemante epi teste):** ekran `#/intel` (Plis → BN Stock Intelligence) ak 4 onglè: *Pral fini*, *Pou kòmande*, *Vann dousman*, *Ekspirasyon*. Li baze sèlman sou istwa vant reyèl (vant ki pa anile, retou retire), an inite baz. Paramèt: delè livrezon (3/7/14/21 jou) ak jou stòk pou kenbe (15–60). Kantite k ap vini (bon lachat ki kòmande men poko resevwa) retire nan sa pou kòmande. Plan Plus sèlman (fonksyon `forecast`); lòt plan wè yon kat ki di sa.

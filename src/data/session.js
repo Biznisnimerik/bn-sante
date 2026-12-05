@@ -18,14 +18,14 @@ export async function loadContext(backend, user, now = Date.now()) {
   const cached = await readContext().catch(() => null);
   const mine = cached?.userId === user.id ? cached : null;
   try {
-    const memberships = (await backend.memberships(user.id)).filter((m) => m.pharmacy);
+    const memberships = (await backend.memberships(user.id)).filter((m) => m.establishment);
     if (!memberships.length) {
       await clearContext().catch(() => {});
       return { screen: 'onboarding' };
     }
-    const chosen = memberships.find((m) => m.pharmacy.id === mine?.pharmacy.id) || memberships[0];
-    const entitlement = await backend.entitlement(chosen.pharmacy.id);
-    const context = { pharmacy: chosen.pharmacy, role: chosen.role, entitlement, syncedAt: now, lastSeenAt: now };
+    const chosen = memberships.find((m) => m.establishment.id === mine?.establishment.id) || memberships[0];
+    const entitlement = await backend.entitlement(chosen.establishment.id);
+    const context = { establishment: chosen.establishment, role: chosen.role, entitlement, syncedAt: now, lastSeenAt: now };
     await saveContext(user.id, context).catch(() => {});
     return { screen: 'app', ...context, memberships, offline: false };
   } catch (err) {
@@ -34,6 +34,6 @@ export async function loadContext(backend, user, now = Date.now()) {
     const access = offlineAccess(mine.entitlement, { syncedAt: mine.syncedAt, lastSeenAt: mine.lastSeenAt, now });
     if (!access.allowed) return { screen: 'offline-blocked', reason: access.reason };
     await saveContext(user.id, { ...mine, lastSeenAt: Math.max(now, mine.lastSeenAt) }).catch(() => {});
-    return { screen: 'app', ...mine, memberships: [{ role: mine.role, pharmacy: mine.pharmacy }], offline: true };
+    return { screen: 'app', ...mine, memberships: [{ role: mine.role, establishment: mine.establishment }], offline: true };
   }
 }

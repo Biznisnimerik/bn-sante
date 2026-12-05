@@ -2,8 +2,8 @@
 // pou yon kesye pa janm li yon kopi ki gen pri acha yo.
 import { openDatabase, getSetting, setSetting } from './db.js';
 
-export async function saveSnapshot(pharmacyId, userId, data) {
-  await setSetting(await openDatabase(pharmacyId), `inventory:${userId}`, { data, savedAt: Date.now() });
+export async function saveSnapshot(establishmentId, userId, data) {
+  await setSetting(await openDatabase(establishmentId), `inventory:${userId}`, { data, savedAt: Date.now() });
 }
-export const readSnapshot = async (pharmacyId, userId) => getSetting(await openDatabase(pharmacyId), `inventory:${userId}`);
-export const clearSnapshot = async (pharmacyId, userId) => setSetting(await openDatabase(pharmacyId), `inventory:${userId}`, null);
+export const readSnapshot = async (establishmentId, userId) => getSetting(await openDatabase(establishmentId), `inventory:${userId}`);
+export const clearSnapshot = async (establishmentId, userId) => setSetting(await openDatabase(establishmentId), `inventory:${userId}`, null);

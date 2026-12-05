@@ -1,58 +1,58 @@
--- BN Pharma: enstalasyon AK mizajou. Ou ka kouri fichye sa a plizyè fwa.
+-- BN Santé: enstalasyon AK mizajou. Ou ka kouri fichye sa a plizyè fwa.
 -- Toujou kouri fichye sa a nèt (pa yon migrasyon pou kont li). Si gen yon erè, anyen pa anrejistre.
 begin;
 
 -- ===== preflight.sql =====
--- Gad sekirite: si pwojè a gen tablo ki pote menm non men ki PA pou BN Pharma,
+-- Gad sekirite: si pwojè a gen tablo ki pote menm non men ki PA pou BN Santé,
 -- nou kanpe anvan nou chanje anyen.
 do $preflight$
 declare spec record; found_any boolean := false; bad text[] := '{}';
 begin
   for spec in select * from (values
-    ('public','pharmacies','id,city_id,base_currency,verification,network_opt_in,created_by'),
+    ('public','establishments','id,city_id,base_currency,verification,network_opt_in,created_by'),
     ('public','cities','id,department,name'),
-    ('public','branches','id,pharmacy_id,is_active'),
-    ('public','memberships','pharmacy_id,user_id,role,is_active'),
+    ('public','branches','id,establishment_id,is_active'),
+    ('public','memberships','establishment_id,user_id,role,is_active'),
     ('public','role_permissions','role,permission'),
-    ('public','devices','pharmacy_id,is_offline_register,revoked_at'),
+    ('public','devices','establishment_id,is_offline_register,revoked_at'),
     ('public','plans','code,prices,max_members,features,is_active'),
-    ('public','subscription_payments','pharmacy_id,plan_id,amount_minor,method,reference,period_start,period_end,recorded_by'),
-    ('public','audit_log','pharmacy_id,actor_id,action,entity,entity_id,details'),
-    ('public','custom_contracts','pharmacy_id,max_members,features'),
-    ('public','member_invitations','pharmacy_id,email,role,invited_by,expires_at,accepted_at,revoked_at'),
-    ('public','subscription_credits','source_payment_id,applied_to_payment_id,pharmacy_id,credit_minor'),
+    ('public','subscription_payments','establishment_id,plan_id,amount_minor,method,reference,period_start,period_end,recorded_by'),
+    ('public','audit_log','establishment_id,actor_id,action,entity,entity_id,details'),
+    ('public','custom_contracts','establishment_id,max_members,features'),
+    ('public','member_invitations','establishment_id,email,role,invited_by,expires_at,accepted_at,revoked_at'),
+    ('public','subscription_credits','source_payment_id,applied_to_payment_id,establishment_id,credit_minor'),
     ('private','platform_admins','user_id'),
-    ('public','products','pharmacy_id,id,name,base_unit,is_regulated,tracks_expiry'),
-    ('public','product_units','pharmacy_id,product_id,level,factor,price_minor,barcode'),
-    ('public','lots','pharmacy_id,id,product_id,lot_number,expiry_date,on_hand'),
-    ('public','stock_movements','pharmacy_id,product_id,lot_id,op_id,kind,delta,unit_factor,actor_id'),
-    ('public','stock_receipt_costs','pharmacy_id,movement_id,lot_id,cost_minor,quantity'),
-    ('public','count_sessions','pharmacy_id,id,status,created_by'),
-    ('public','count_lines','pharmacy_id,session_id,lot_id,counted,expected,move_mark'),
-    ('private','stock_ops','pharmacy_id,op_id,fingerprint,result'),
-    ('private','counters','pharmacy_id,name,value'),
-    ('public','sales_settings','pharmacy_id,max_discount_bp,tax_enabled,usd_rate'),
-    ('public','customers','pharmacy_id,id,name,credit_limit_minor'),
-    ('public','cash_sessions','pharmacy_id,id,opened_by,opening,closed_at,expected'),
-    ('public','approval_requests','pharmacy_id,id,requested_by,needs,fingerprint,status'),
-    ('public','sales','pharmacy_id,id,receipt_no,session_id,total_minor,credit_minor'),
-    ('public','sale_lines','pharmacy_id,sale_id,line_no,product_id,unit_factor,total_minor'),
-    ('public','sale_allocations','pharmacy_id,sale_id,line_no,lot_id,base_qty'),
-    ('public','sale_costs','pharmacy_id,sale_id,line_no,lot_id,cost_minor'),
-    ('public','sale_voids','pharmacy_id,sale_id,reason,voided_by'),
-    ('public','sale_returns','pharmacy_id,id,sale_id,refund_minor,debt_part_minor'),
-    ('public','return_lines','pharmacy_id,id,return_id,sale_id,line_no,quantity'),
-    ('public','return_decisions','pharmacy_id,return_line_id,decision,decided_by'),
-    ('public','money_moves','pharmacy_id,session_id,kind,method,amount_minor,htg_minor,reference'),
-    ('public','customer_entries','pharmacy_id,customer_id,kind,amount_minor'),
-    ('public','suppliers','pharmacy_id,id,name,status'),
-    ('public','purchase_orders','pharmacy_id,id,no,supplier_id,status,currency'),
-    ('public','po_lines','pharmacy_id,po_id,line_no,product_id,quantity,unit_cost_minor'),
-    ('public','goods_receipts','pharmacy_id,id,no,supplier_id,po_id,invoice_no,total_minor'),
-    ('public','receipt_lines','pharmacy_id,receipt_id,line_no,product_id,movement_id'),
-    ('public','supplier_entries','pharmacy_id,id,supplier_id,kind,currency,amount_minor'),
-    ('public','expenses','pharmacy_id,id,no,category,amount_minor,currency,spent_on'),
-    ('public','expense_voids','pharmacy_id,expense_id,reason')
+    ('public','products','establishment_id,id,name,base_unit,is_regulated,tracks_expiry'),
+    ('public','product_units','establishment_id,product_id,level,factor,price_minor,barcode'),
+    ('public','lots','establishment_id,id,product_id,lot_number,expiry_date,on_hand'),
+    ('public','stock_movements','establishment_id,product_id,lot_id,op_id,kind,delta,unit_factor,actor_id'),
+    ('public','stock_receipt_costs','establishment_id,movement_id,lot_id,cost_minor,quantity'),
+    ('public','count_sessions','establishment_id,id,status,created_by'),
+    ('public','count_lines','establishment_id,session_id,lot_id,counted,expected,move_mark'),
+    ('private','stock_ops','establishment_id,op_id,fingerprint,result'),
+    ('private','counters','establishment_id,name,value'),
+    ('public','sales_settings','establishment_id,max_discount_bp,tax_enabled,usd_rate'),
+    ('public','customers','establishment_id,id,name,credit_limit_minor'),
+    ('public','cash_sessions','establishment_id,id,opened_by,opening,closed_at,expected'),
+    ('public','approval_requests','establishment_id,id,requested_by,needs,fingerprint,status'),
+    ('public','sales','establishment_id,id,receipt_no,session_id,total_minor,credit_minor'),
+    ('public','sale_lines','establishment_id,sale_id,line_no,product_id,unit_factor,total_minor'),
+    ('public','sale_allocations','establishment_id,sale_id,line_no,lot_id,base_qty'),
+    ('public','sale_costs','establishment_id,sale_id,line_no,lot_id,cost_minor'),
+    ('public','sale_voids','establishment_id,sale_id,reason,voided_by'),
+    ('public','sale_returns','establishment_id,id,sale_id,refund_minor,debt_part_minor'),
+    ('public','return_lines','establishment_id,id,return_id,sale_id,line_no,quantity'),
+    ('public','return_decisions','establishment_id,return_line_id,decision,decided_by'),
+    ('public','money_moves','establishment_id,session_id,kind,method,amount_minor,htg_minor,reference'),
+    ('public','customer_entries','establishment_id,customer_id,kind,amount_minor'),
+    ('public','suppliers','establishment_id,id,name,status'),
+    ('public','purchase_orders','establishment_id,id,no,supplier_id,status,currency'),
+    ('public','po_lines','establishment_id,po_id,line_no,product_id,quantity,unit_cost_minor'),
+    ('public','goods_receipts','establishment_id,id,no,supplier_id,po_id,invoice_no,total_minor'),
+    ('public','receipt_lines','establishment_id,receipt_id,line_no,product_id,movement_id'),
+    ('public','supplier_entries','establishment_id,id,supplier_id,kind,currency,amount_minor'),
+    ('public','expenses','establishment_id,id,no,category,amount_minor,currency,spent_on'),
+    ('public','expense_voids','establishment_id,expense_id,reason')
   ) s(sch, tbl, cols) loop
     if to_regclass(format('%I.%I', spec.sch, spec.tbl)) is not null then
       found_any := true;
@@ -63,9 +63,9 @@ begin
       end if;
     end if;
   end loop;
-  -- BN Pharma enstale nan yon sèl tranzaksyon: si gen youn nan tablo yo, "pharmacies" dwe la tou.
-  if found_any and to_regclass('public.pharmacies') is null then
-    bad := bad || 'public.pharmacies (li manke)'::text;
+  -- BN Santé enstale nan yon sèl tranzaksyon: si gen youn nan tablo yo, "establishments" dwe la tou.
+  if found_any and to_regclass('public.establishments') is null then
+    bad := bad || 'public.establishments (li manke)'::text;
   end if;
   if to_regclass('public.role_permissions') is not null and not exists (
        select 1 from pg_catalog.pg_attribute a join pg_catalog.pg_type ty on ty.oid = a.atttypid
@@ -73,15 +73,15 @@ begin
     bad := bad || 'public.role_permissions (lòt kalite wòl)'::text;
   end if;
   if cardinality(bad) > 0 then
-    raise exception 'BN Pharma KANPE, anyen pa chanje. Pwojè sa a gen tablo yon lòt app oswa yon enstalasyon enkonplè: %', array_to_string(bad, ', ');
+    raise exception 'BN Santé KANPE, anyen pa chanje. Pwojè sa a gen tablo yon lòt app oswa yon enstalasyon enkonplè: %', array_to_string(bad, ', ');
   end if;
 end $preflight$;
 
 -- ===== migrations/0001_foundation.sql =====
--- BN Pharma: fondasyon plizyè famasi (multi-tenant).
+-- BN Santé: fondasyon plizyè famasi (multi-tenant).
 -- Prensip:
 --  * Tout aksè fèmen pa defo; nou louvri sèlman sa ki nesesè.
---  * Chak done prive gen pharmacy_id. RLS verifye l sou sèvè a.
+--  * Chak done prive gen establishment_id. RLS verifye l sou sèvè a.
 --  * Aksyon sansib yo pase sèlman nan fonksyon (RPC) ki kontwole yo epi ki ekri nan odit.
 --  * Lajan: bigint an santim. Lè: timestamptz.
 
@@ -101,7 +101,7 @@ create table if not exists public.cities (
   unique (department, name)
 );
 
-create table if not exists public.pharmacies (
+create table if not exists public.establishments (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(btrim(name)) between 2 and 120),
   city_id bigint not null references public.cities(id),
@@ -114,26 +114,26 @@ create table if not exists public.pharmacies (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create index if not exists pharmacies_city_idx on public.pharmacies (city_id) where verification = 'verified' and network_opt_in;
-create index if not exists pharmacies_creator_idx on public.pharmacies (created_by);
+create index if not exists establishments_city_idx on public.establishments (city_id) where verification = 'verified' and network_opt_in;
+create index if not exists establishments_creator_idx on public.establishments (created_by);
 
 create table if not exists public.branches (
   id uuid primary key default gen_random_uuid(),
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   name text not null check (length(btrim(name)) between 2 and 120),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
-  unique (pharmacy_id, id),          -- pèmèt kle etranje ki pa ka travèse famasi
-  unique (pharmacy_id, name)
+  unique (establishment_id, id),          -- pèmèt kle etranje ki pa ka travèse famasi
+  unique (establishment_id, name)
 );
 
 create table if not exists public.memberships (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   user_id uuid not null references auth.users(id) on delete cascade,
   role public.member_role not null,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, user_id)
+  primary key (establishment_id, user_id)
 );
 create index if not exists memberships_user_idx on public.memberships (user_id) where is_active;
 
@@ -144,7 +144,7 @@ create table if not exists public.role_permissions (
 );
 insert into public.role_permissions (role, permission)
 select r.role::public.member_role, p from (values
- ('owner','pharmacy.manage,members.manage,billing.view,audit.view,catalog.view,catalog.edit,stock.view,stock.move,stock.adjust.approve,sales.create,sales.approve,cash.own,reports.finance,purchasing.manage,network.request,network.manage,scan.draft'),
+ ('owner','establishment.manage,members.manage,billing.view,audit.view,catalog.view,catalog.edit,stock.view,stock.move,stock.adjust.approve,sales.create,sales.approve,cash.own,reports.finance,purchasing.manage,network.request,network.manage,scan.draft'),
  ('manager','audit.view,catalog.view,catalog.edit,stock.view,stock.move,stock.adjust.approve,sales.create,sales.approve,cash.own,reports.finance,purchasing.manage,network.request,network.manage,scan.draft'),
  ('pharmacist','catalog.view,catalog.edit,stock.view,stock.move,sales.create,network.request,scan.draft'),
  ('cashier','catalog.view,stock.view,sales.create,cash.own'),
@@ -156,17 +156,17 @@ on conflict do nothing;
 -- Se sèlman yon aparèy aktif pa famasi ki ka vann san entènèt ("yon sèl kès").
 create table if not exists public.devices (
   id uuid primary key default gen_random_uuid(),
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   branch_id uuid,
   label text not null check (length(btrim(label)) between 1 and 80),
   is_offline_register boolean not null default false,
   revoked_at timestamptz,
   created_at timestamptz not null default now(),
-  unique (pharmacy_id, id),
-  foreign key (pharmacy_id, branch_id) references public.branches (pharmacy_id, id)
+  unique (establishment_id, id),
+  foreign key (establishment_id, branch_id) references public.branches (establishment_id, id)
 );
-create unique index if not exists one_offline_register_per_pharmacy on public.devices (pharmacy_id) where is_offline_register and revoked_at is null;
-create index if not exists devices_branch_idx on public.devices (pharmacy_id, branch_id);
+create unique index if not exists one_offline_register_per_establishment on public.devices (establishment_id) where is_offline_register and revoked_at is null;
+create index if not exists devices_branch_idx on public.devices (establishment_id, branch_id);
 
 -- Nivo abònman yo. Pa gen okenn pri la a: pwopriyetè BN ap bay yo.
 create table if not exists public.plans (
@@ -182,7 +182,7 @@ create table if not exists public.plans (
 
 create table if not exists public.subscription_payments (
   id uuid primary key default gen_random_uuid(),
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   plan_id uuid not null references public.plans(id),
   amount_minor bigint not null check (amount_minor > 0),
   currency public.currency_code not null,
@@ -195,12 +195,12 @@ create table if not exists public.subscription_payments (
   unique (method, reference),        -- menm resi a pa ka sèvi de fwa
   check (period_end > period_start)
 );
-create index if not exists payments_pharmacy_idx on public.subscription_payments (pharmacy_id, recorded_at desc);
+create index if not exists payments_establishment_idx on public.subscription_payments (establishment_id, recorded_at desc);
 create index if not exists payments_plan_idx on public.subscription_payments (plan_id);
 
 create table if not exists public.audit_log (
   id bigint generated always as identity primary key,
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   actor_id uuid,
   action text not null,
   entity text not null,
@@ -208,7 +208,7 @@ create table if not exists public.audit_log (
   details jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-create index if not exists audit_pharmacy_time_idx on public.audit_log (pharmacy_id, created_at desc, id desc);
+create index if not exists audit_establishment_time_idx on public.audit_log (establishment_id, created_at desc, id desc);
 
 create table if not exists private.platform_admins (user_id uuid primary key references auth.users(id) on delete cascade);
 
@@ -216,18 +216,18 @@ create table if not exists private.platform_admins (user_id uuid primary key ref
 create or replace function private.is_member(p uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.memberships m
-    where m.pharmacy_id = p and m.user_id = (select auth.uid()) and m.is_active);
+    where m.establishment_id = p and m.user_id = (select auth.uid()) and m.is_active);
 $$;
 create or replace function private.has_permission(p uuid, perm text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.memberships m
     join public.role_permissions rp on rp.role = m.role and rp.permission = perm
-    where m.pharmacy_id = p and m.user_id = (select auth.uid()) and m.is_active);
+    where m.establishment_id = p and m.user_id = (select auth.uid()) and m.is_active);
 $$;
 -- Lis famasi itilizatè a: RLS evalye l yon sèl fwa pa rekèt (pa yon fwa pa liy).
-create or replace function private.my_pharmacies(perm text default null) returns uuid[]
+create or replace function private.my_establishments(perm text default null) returns uuid[]
 language sql stable security definer set search_path = '' as $$
-  select coalesce(array_agg(m.pharmacy_id), '{}') from public.memberships m
+  select coalesce(array_agg(m.establishment_id), '{}') from public.memberships m
   where m.user_id = (select auth.uid()) and m.is_active
     and (perm is null or exists (select 1 from public.role_permissions rp where rp.role = m.role and rp.permission = perm));
 $$;
@@ -237,7 +237,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 create or replace function private.audit(p uuid, act text, ent text, ent_id text, info jsonb default '{}') returns void
 language sql security definer set search_path = '' as $$
-  insert into public.audit_log (pharmacy_id, actor_id, action, entity, entity_id, details)
+  insert into public.audit_log (establishment_id, actor_id, action, entity, entity_id, details)
   values (p, (select auth.uid()), act, ent, ent_id, info);
 $$;
 
@@ -249,15 +249,15 @@ create or replace trigger audit_no_truncate before truncate on public.audit_log 
 create or replace trigger payments_append_only before update or delete on public.subscription_payments for each row execute function private.forbid_change();
 create or replace trigger payments_no_truncate before truncate on public.subscription_payments for each statement execute function private.forbid_change();
 
-create or replace function private.touch_and_audit_pharmacy() returns trigger
+create or replace function private.touch_and_audit_establishment() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   new.updated_at := now();
-  perform private.audit(new.id, 'pharmacy.updated', 'pharmacy', new.id::text,
+  perform private.audit(new.id, 'establishment.updated', 'establishment', new.id::text,
     jsonb_build_object('before', to_jsonb(old) - 'updated_at', 'after', to_jsonb(new) - 'updated_at'));
   return new;
 end $$;
-create or replace trigger pharmacies_audit before update on public.pharmacies for each row execute function private.touch_and_audit_pharmacy();
+create or replace trigger establishments_audit before update on public.establishments for each row execute function private.touch_and_audit_establishment();
 
 -- Chanje vil retire verifikasyon an: sa pwoteje règ "menm vil" Rézo a.
 create or replace function private.reverify_on_city_change() returns trigger language plpgsql set search_path = '' as $$
@@ -267,7 +267,7 @@ begin
   end if;
   return new;
 end $$;
-create or replace trigger pharmacies_a_reverify before update on public.pharmacies for each row execute function private.reverify_on_city_change();
+create or replace trigger establishments_a_reverify before update on public.establishments for each row execute function private.reverify_on_city_change();
 
 -- ---------- Aksyon (RPC) ----------
 create or replace function private.require_user() returns uuid language plpgsql stable set search_path = '' as $$
@@ -277,94 +277,94 @@ begin
   return u;
 end $$;
 
-create or replace function public.create_pharmacy(p_name text, p_city_id bigint) returns uuid
+create or replace function public.create_establishment(p_name text, p_city_id bigint) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := private.require_user(); pid uuid;
 begin
   -- limit kont abi: seri apèl yo pou menm itilizatè a
   perform pg_advisory_xact_lock(hashtextextended(u::text, 0));
-  if (select count(*) from public.pharmacies where created_by = u) >= 5 then
+  if (select count(*) from public.establishments where created_by = u) >= 5 then
     raise exception 'Limit kantite famasi rive' using errcode = 'P0001';
   end if;
-  insert into public.pharmacies (name, city_id, created_by) values (btrim(p_name), p_city_id, u) returning id into pid;
-  insert into public.memberships (pharmacy_id, user_id, role) values (pid, u, 'owner');
-  insert into public.branches (pharmacy_id, name) values (pid, 'Prensipal');
-  perform private.audit(pid, 'pharmacy.created', 'pharmacy', pid::text);
+  insert into public.establishments (name, city_id, created_by) values (btrim(p_name), p_city_id, u) returning id into pid;
+  insert into public.memberships (establishment_id, user_id, role) values (pid, u, 'owner');
+  insert into public.branches (establishment_id, name) values (pid, 'Prensipal');
+  perform private.audit(pid, 'establishment.created', 'establishment', pid::text);
   return pid;
 end $$;
 
-create or replace function public.set_member(p_pharmacy uuid, p_user uuid, p_role public.member_role, p_active boolean default true)
+create or replace function public.set_member(p_establishment uuid, p_user uuid, p_role public.member_role, p_active boolean default true)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform private.require_user();
   -- bloke famasi a: de pwopriyetè pa ka retire youn lòt an menm tan
-  perform 1 from public.pharmacies where id = p_pharmacy for no key update;
-  if not private.has_permission(p_pharmacy, 'members.manage') then
+  perform 1 from public.establishments where id = p_establishment for no key update;
+  if not private.has_permission(p_establishment, 'members.manage') then
     raise exception 'Ou pa gen dwa jere ekip la' using errcode = '42501';
   end if;
   if (p_role <> 'owner' or not p_active)
-     and exists (select 1 from public.memberships where pharmacy_id = p_pharmacy and user_id = p_user and role = 'owner' and is_active)
-     and (select count(*) from public.memberships where pharmacy_id = p_pharmacy and role = 'owner' and is_active) = 1 then
+     and exists (select 1 from public.memberships where establishment_id = p_establishment and user_id = p_user and role = 'owner' and is_active)
+     and (select count(*) from public.memberships where establishment_id = p_establishment and role = 'owner' and is_active) = 1 then
     raise exception 'Famasi a dwe toujou gen yon pwopriyetè' using errcode = 'P0001';
   end if;
-  insert into public.memberships (pharmacy_id, user_id, role, is_active) values (p_pharmacy, p_user, p_role, p_active)
-  on conflict (pharmacy_id, user_id) do update set role = excluded.role, is_active = excluded.is_active;
-  perform private.audit(p_pharmacy, 'member.set', 'membership', p_user::text, jsonb_build_object('role', p_role, 'active', p_active));
+  insert into public.memberships (establishment_id, user_id, role, is_active) values (p_establishment, p_user, p_role, p_active)
+  on conflict (establishment_id, user_id) do update set role = excluded.role, is_active = excluded.is_active;
+  perform private.audit(p_establishment, 'member.set', 'membership', p_user::text, jsonb_build_object('role', p_role, 'active', p_active));
 end $$;
 
-create or replace function public.set_offline_register(p_pharmacy uuid, p_label text) returns uuid
+create or replace function public.set_offline_register(p_establishment uuid, p_label text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare did uuid;
 begin
   perform private.require_user();
-  perform 1 from public.pharmacies where id = p_pharmacy for no key update;
-  if not private.has_permission(p_pharmacy, 'pharmacy.manage') then
+  perform 1 from public.establishments where id = p_establishment for no key update;
+  if not private.has_permission(p_establishment, 'establishment.manage') then
     raise exception 'Ou pa gen dwa chanje kès la' using errcode = '42501';
   end if;
   -- Ansyen kès la pèdi dwa a. Faz 8 dwe trete vant li ki poko senkronize.
-  update public.devices set is_offline_register = false where pharmacy_id = p_pharmacy and is_offline_register;
-  insert into public.devices (pharmacy_id, label, is_offline_register) values (p_pharmacy, btrim(p_label), true) returning id into did;
-  perform private.audit(p_pharmacy, 'device.offline_register', 'device', did::text);
+  update public.devices set is_offline_register = false where establishment_id = p_establishment and is_offline_register;
+  insert into public.devices (establishment_id, label, is_offline_register) values (p_establishment, btrim(p_label), true) returning id into did;
+  perform private.audit(p_establishment, 'device.offline_register', 'device', did::text);
   return did;
 end $$;
 
-create or replace function public.admin_set_verification(p_pharmacy uuid, p_state public.verification_state) returns void
+create or replace function public.admin_set_verification(p_establishment uuid, p_state public.verification_state) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not private.is_platform_admin() then raise exception 'Sèlman admin BN' using errcode = '42501'; end if;
-  update public.pharmacies set verification = p_state,
-    network_opt_in = case when p_state = 'verified' then network_opt_in else false end where id = p_pharmacy;
+  update public.establishments set verification = p_state,
+    network_opt_in = case when p_state = 'verified' then network_opt_in else false end where id = p_establishment;
   if not found then raise exception 'Famasi a pa egziste' using errcode = 'P0002'; end if;
 end $$;
 
 -- ---------- Privilèj ----------
 -- Supabase bay anon/authenticated anpil dwa pa defo: nou retire yo tout anvan.
-revoke all on public.cities, public.pharmacies, public.branches, public.memberships, public.role_permissions,
+revoke all on public.cities, public.establishments, public.branches, public.memberships, public.role_permissions,
   public.devices, public.plans, public.subscription_payments, public.audit_log
   from public, anon, authenticated;
 revoke all on sequence public.cities_id_seq, public.audit_log_id_seq from anon, authenticated;
-revoke all on function private.is_member(uuid), private.has_permission(uuid,text), private.my_pharmacies(text),
+revoke all on function private.is_member(uuid), private.has_permission(uuid,text), private.my_establishments(text),
   private.is_platform_admin(), private.audit(uuid,text,text,text,jsonb), private.forbid_change(),
-  private.touch_and_audit_pharmacy(), private.reverify_on_city_change(), private.require_user() from public;
-grant execute on function private.is_member(uuid), private.has_permission(uuid,text), private.my_pharmacies(text),
+  private.touch_and_audit_establishment(), private.reverify_on_city_change(), private.require_user() from public;
+grant execute on function private.is_member(uuid), private.has_permission(uuid,text), private.my_establishments(text),
   private.is_platform_admin() to authenticated;
 
-revoke all on function public.create_pharmacy(text,bigint), public.set_member(uuid,uuid,public.member_role,boolean),
+revoke all on function public.create_establishment(text,bigint), public.set_member(uuid,uuid,public.member_role,boolean),
   public.set_offline_register(uuid,text), public.admin_set_verification(uuid,public.verification_state)
   from public, anon;
-grant execute on function public.create_pharmacy(text,bigint), public.set_member(uuid,uuid,public.member_role,boolean),
+grant execute on function public.create_establishment(text,bigint), public.set_member(uuid,uuid,public.member_role,boolean),
   public.set_offline_register(uuid,text), public.admin_set_verification(uuid,public.verification_state)
   to authenticated;
 
-grant select on public.cities, public.pharmacies, public.branches, public.memberships, public.role_permissions,
+grant select on public.cities, public.establishments, public.branches, public.memberships, public.role_permissions,
   public.devices, public.plans, public.subscription_payments, public.audit_log to authenticated;
 -- Pwopriyetè a ka chanje sèlman kolòn sa yo; "verification" pa ladan.
-grant update (name, city_id, address, phone, network_opt_in) on public.pharmacies to authenticated;
-grant insert (pharmacy_id, name) on public.branches to authenticated;
+grant update (name, city_id, address, phone, network_opt_in) on public.establishments to authenticated;
+grant insert (establishment_id, name) on public.branches to authenticated;
 grant update (name, is_active) on public.branches to authenticated;
 
 alter table public.cities enable row level security;
-alter table public.pharmacies enable row level security;
+alter table public.establishments enable row level security;
 alter table public.branches enable row level security;
 alter table public.memberships enable row level security;
 alter table public.role_permissions enable row level security;
@@ -381,47 +381,47 @@ create policy roles_read on public.role_permissions for select to authenticated 
 drop policy if exists plans_read on public.plans;
 create policy plans_read on public.plans for select to authenticated using (is_active or (select private.is_platform_admin()));
 
-drop policy if exists pharmacies_read on public.pharmacies;
-create policy pharmacies_read on public.pharmacies for select to authenticated
-  using (id = any ((select private.my_pharmacies())::uuid[]) or (select private.is_platform_admin()));
-drop policy if exists pharmacies_update on public.pharmacies;
-create policy pharmacies_update on public.pharmacies for update to authenticated
-  using (id = any ((select private.my_pharmacies('pharmacy.manage'))::uuid[]))
-  with check (id = any ((select private.my_pharmacies('pharmacy.manage'))::uuid[])
+drop policy if exists establishments_read on public.establishments;
+create policy establishments_read on public.establishments for select to authenticated
+  using (id = any ((select private.my_establishments())::uuid[]) or (select private.is_platform_admin()));
+drop policy if exists establishments_update on public.establishments;
+create policy establishments_update on public.establishments for update to authenticated
+  using (id = any ((select private.my_establishments('establishment.manage'))::uuid[]))
+  with check (id = any ((select private.my_establishments('establishment.manage'))::uuid[])
     and (not network_opt_in or verification = 'verified'));
 
 drop policy if exists branches_read on public.branches;
 create policy branches_read on public.branches for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies())::uuid[]));
+  using (establishment_id = any ((select private.my_establishments())::uuid[]));
 drop policy if exists branches_insert on public.branches;
 create policy branches_insert on public.branches for insert to authenticated
-  with check (pharmacy_id = any ((select private.my_pharmacies('pharmacy.manage'))::uuid[]));
+  with check (establishment_id = any ((select private.my_establishments('establishment.manage'))::uuid[]));
 drop policy if exists branches_update on public.branches;
 create policy branches_update on public.branches for update to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('pharmacy.manage'))::uuid[]))
-  with check (pharmacy_id = any ((select private.my_pharmacies('pharmacy.manage'))::uuid[]));
+  using (establishment_id = any ((select private.my_establishments('establishment.manage'))::uuid[]))
+  with check (establishment_id = any ((select private.my_establishments('establishment.manage'))::uuid[]));
 
 drop policy if exists memberships_read on public.memberships;
 create policy memberships_read on public.memberships for select to authenticated
   using ((user_id = (select auth.uid()) and is_active)
-    or pharmacy_id = any ((select private.my_pharmacies('members.manage'))::uuid[]));
+    or establishment_id = any ((select private.my_establishments('members.manage'))::uuid[]));
 drop policy if exists devices_read on public.devices;
 create policy devices_read on public.devices for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies())::uuid[]));
+  using (establishment_id = any ((select private.my_establishments())::uuid[]));
 drop policy if exists payments_read on public.subscription_payments;
 create policy payments_read on public.subscription_payments for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('billing.view'))::uuid[]) or (select private.is_platform_admin()));
+  using (establishment_id = any ((select private.my_establishments('billing.view'))::uuid[]) or (select private.is_platform_admin()));
 drop policy if exists audit_read on public.audit_log;
 create policy audit_read on public.audit_log for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('audit.view'))::uuid[]));
+  using (establishment_id = any ((select private.my_establishments('audit.view'))::uuid[]));
 
 -- ===== migrations/0002_plans.sql =====
--- Plan abònman BN Pharma. Tout limit yo verifye sou sèvè a.
+-- Plan abònman BN Santé. Tout limit yo verifye sou sèvè a.
 -- Dwa yon famasi kalkile apati peman yo (pa gen yon "estati" ki ka vin pa ajou).
 
 drop function if exists public.admin_record_payment(uuid,uuid,bigint,public.currency_code,text,text,timestamptz,timestamptz);
 
-alter table public.pharmacies add column if not exists trial_ends_at timestamptz not null default now();
+alter table public.establishments add column if not exists trial_ends_at timestamptz not null default now();
 alter table public.subscription_payments add column if not exists cycle text not null check (cycle in ('month','year','custom'));
 
 -- Pri an santim HTG. "year" = peye 10 mwa, jwenn 12.
@@ -438,7 +438,7 @@ on conflict (code) do nothing;
 
 -- Plan custom: limit yo defini pou chak kontra.
 create table if not exists public.custom_contracts (
-  pharmacy_id uuid primary key references public.pharmacies(id) on delete restrict,
+  establishment_id uuid primary key references public.establishments(id) on delete restrict,
   max_members int not null check (max_members > 0),
   features jsonb not null check (jsonb_typeof(features) = 'object'),
   updated_at timestamptz not null default now()
@@ -448,7 +448,7 @@ grant select on public.custom_contracts to authenticated;
 alter table public.custom_contracts enable row level security;
 drop policy if exists contracts_read on public.custom_contracts;
 create policy contracts_read on public.custom_contracts for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('billing.view'))::uuid[]) or (select private.is_platform_admin()));
+  using (establishment_id = any ((select private.my_establishments('billing.view'))::uuid[]) or (select private.is_platform_admin()));
 
 -- status: trial | active | grace (7 jou) | read_only
 create or replace function private.entitlement(p uuid, at_time timestamptz default now())
@@ -458,12 +458,12 @@ language plpgsql stable security definer set search_path = '' as $$
 declare pay record; pl record; st text; until_at timestamptz; trial timestamptz;
 begin
   select sp.plan_id, sp.period_end into pay from public.subscription_payments sp
-   where sp.pharmacy_id = p and sp.period_start <= at_time and sp.period_end > at_time
+   where sp.establishment_id = p and sp.period_start <= at_time and sp.period_end > at_time
    order by sp.period_start desc, sp.recorded_at desc limit 1;
   if found then st := 'active'; until_at := pay.period_end;
   else
     select sp.plan_id, sp.period_end into pay from public.subscription_payments sp
-     where sp.pharmacy_id = p and sp.period_end <= at_time
+     where sp.establishment_id = p and sp.period_end <= at_time
      order by sp.period_end desc, sp.recorded_at desc limit 1;
     if found then
       until_at := pay.period_end + interval '7 days';
@@ -471,14 +471,14 @@ begin
     end if;
   end if;
   if st is null then
-    select ph.trial_ends_at into trial from public.pharmacies ph where ph.id = p;
+    select ph.trial_ends_at into trial from public.establishments ph where ph.id = p;
     select * into pl from public.plans where code = 'free';
     return query select 'free'::text, case when at_time < trial then 'trial' else 'read_only' end, trial, pl.max_members, pl.features;
     return;
   end if;
   select * into pl from public.plans where id = pay.plan_id;
   if pl.code = 'custom' then
-    return query select 'custom'::text, st, until_at, c.max_members, c.features from public.custom_contracts c where c.pharmacy_id = p;
+    return query select 'custom'::text, st, until_at, c.max_members, c.features from public.custom_contracts c where c.establishment_id = p;
   else
     return query select pl.code, st, until_at, pl.max_members, pl.features;
   end if;
@@ -486,7 +486,7 @@ end $$;
 
 create or replace function private.active_members(p uuid) returns int
 language sql stable security definer set search_path = '' as $$
-  select count(*)::int from public.memberships where pharmacy_id = p and is_active;
+  select count(*)::int from public.memberships where establishment_id = p and is_active;
 $$;
 -- Lekti toujou pèmèt. Ekriti bloke si plan an fini, oswa si gen twòp kont aktif.
 create or replace function private.can_write(p uuid) returns boolean
@@ -500,97 +500,97 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Sa app la mande pou l konnen dwa li (ak pou prepare mòd san entènèt la).
-create or replace function public.my_entitlement(p_pharmacy uuid) returns jsonb
+create or replace function public.my_entitlement(p_establishment uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if not private.is_member(p_pharmacy) then raise exception 'Pa gen aksè' using errcode = '42501'; end if;
-  return (select to_jsonb(e) || jsonb_build_object('active_members', private.active_members(p_pharmacy),
-            'can_write', private.can_write(p_pharmacy), 'server_time', now(), 'offline_max_days', 7)
-          from private.entitlement(p_pharmacy) e);
+  if not private.is_member(p_establishment) then raise exception 'Pa gen aksè' using errcode = '42501'; end if;
+  return (select to_jsonb(e) || jsonb_build_object('active_members', private.active_members(p_establishment),
+            'can_write', private.can_write(p_establishment), 'server_time', now(), 'offline_max_days', 7)
+          from private.entitlement(p_establishment) e);
 end $$;
 
-create or replace function public.create_pharmacy(p_name text, p_city_id bigint) returns uuid
+create or replace function public.create_establishment(p_name text, p_city_id bigint) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := private.require_user(); pid uuid; n int;
 begin
   perform pg_advisory_xact_lock(hashtextextended(u::text, 0));
-  select count(*) into n from public.pharmacies where created_by = u;
+  select count(*) into n from public.establishments where created_by = u;
   if n >= 5 then raise exception 'Limit kantite famasi rive' using errcode = 'P0001'; end if;
   -- esè gratis la bay sèlman pou premye famasi yon kont kreye
-  insert into public.pharmacies (name, city_id, created_by, trial_ends_at)
+  insert into public.establishments (name, city_id, created_by, trial_ends_at)
   values (btrim(p_name), p_city_id, u, case when n = 0 then now() + interval '30 days' else now() end) returning id into pid;
-  insert into public.memberships (pharmacy_id, user_id, role) values (pid, u, 'owner');
-  insert into public.branches (pharmacy_id, name) values (pid, 'Prensipal');
-  perform private.audit(pid, 'pharmacy.created', 'pharmacy', pid::text);
+  insert into public.memberships (establishment_id, user_id, role) values (pid, u, 'owner');
+  insert into public.branches (establishment_id, name) values (pid, 'Prensipal');
+  perform private.audit(pid, 'establishment.created', 'establishment', pid::text);
   return pid;
 end $$;
 
-create or replace function public.set_member(p_pharmacy uuid, p_user uuid, p_role public.member_role, p_active boolean default true)
+create or replace function public.set_member(p_establishment uuid, p_user uuid, p_role public.member_role, p_active boolean default true)
 returns void language plpgsql security definer set search_path = '' as $$
 declare cur record; max_n int;
 begin
   perform private.require_user();
-  perform 1 from public.pharmacies where id = p_pharmacy for no key update;
-  if not private.has_permission(p_pharmacy, 'members.manage') then
+  perform 1 from public.establishments where id = p_establishment for no key update;
+  if not private.has_permission(p_establishment, 'members.manage') then
     raise exception 'Ou pa gen dwa jere ekip la' using errcode = '42501';
   end if;
-  select role, is_active into cur from public.memberships where pharmacy_id = p_pharmacy and user_id = p_user;
+  select role, is_active into cur from public.memberships where establishment_id = p_establishment and user_id = p_user;
   -- Dezaktive yon kont toujou posib (sekirite, epi pou desann plan), san chanje wòl li.
   if not p_active then
     if cur is null then raise exception 'Anplwaye sa a pa nan ekip la' using errcode = 'P0002'; end if;
     p_role := cur.role;
   else
-    select e.max_members into max_n from private.entitlement(p_pharmacy) e;
+    select e.max_members into max_n from private.entitlement(p_establishment) e;
     if cur is null or not cur.is_active then
-      if private.active_members(p_pharmacy) >= max_n then
+      if private.active_members(p_establishment) >= max_n then
         raise exception 'Limit itilizatè plan an rive' using errcode = 'P0001';
       end if;
     end if;
-    if not private.can_write(p_pharmacy) then
+    if not private.can_write(p_establishment) then
       raise exception 'Kont lan an lekti sèlman' using errcode = 'P0001';
     end if;
   end if;
   if (p_role <> 'owner' or not p_active) and cur.role = 'owner' and cur.is_active
-     and (select count(*) from public.memberships where pharmacy_id = p_pharmacy and role = 'owner' and is_active) = 1 then
+     and (select count(*) from public.memberships where establishment_id = p_establishment and role = 'owner' and is_active) = 1 then
     raise exception 'Famasi a dwe toujou gen yon pwopriyetè' using errcode = 'P0001';
   end if;
-  insert into public.memberships (pharmacy_id, user_id, role, is_active) values (p_pharmacy, p_user, p_role, p_active)
-  on conflict (pharmacy_id, user_id) do update set role = excluded.role, is_active = excluded.is_active;
-  perform private.audit(p_pharmacy, 'member.set', 'membership', p_user::text, jsonb_build_object('role', p_role, 'active', p_active));
+  insert into public.memberships (establishment_id, user_id, role, is_active) values (p_establishment, p_user, p_role, p_active)
+  on conflict (establishment_id, user_id) do update set role = excluded.role, is_active = excluded.is_active;
+  perform private.audit(p_establishment, 'member.set', 'membership', p_user::text, jsonb_build_object('role', p_role, 'active', p_active));
 end $$;
 
-create or replace function public.set_offline_register(p_pharmacy uuid, p_label text) returns uuid
+create or replace function public.set_offline_register(p_establishment uuid, p_label text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare did uuid;
 begin
   perform private.require_user();
-  perform 1 from public.pharmacies where id = p_pharmacy for no key update;
-  if not private.has_permission(p_pharmacy, 'pharmacy.manage') then
+  perform 1 from public.establishments where id = p_establishment for no key update;
+  if not private.has_permission(p_establishment, 'establishment.manage') then
     raise exception 'Ou pa gen dwa chanje kès la' using errcode = '42501';
   end if;
-  if not private.has_feature(p_pharmacy, 'offline') then
+  if not private.has_feature(p_establishment, 'offline') then
     raise exception 'Plan sa a pa gen mòd san entènèt' using errcode = 'P0001';
   end if;
-  update public.devices set is_offline_register = false where pharmacy_id = p_pharmacy and is_offline_register;
-  insert into public.devices (pharmacy_id, label, is_offline_register) values (p_pharmacy, btrim(p_label), true) returning id into did;
-  perform private.audit(p_pharmacy, 'device.offline_register', 'device', did::text);
+  update public.devices set is_offline_register = false where establishment_id = p_establishment and is_offline_register;
+  insert into public.devices (establishment_id, label, is_offline_register) values (p_establishment, btrim(p_label), true) returning id into did;
+  perform private.audit(p_establishment, 'device.offline_register', 'device', did::text);
   return did;
 end $$;
 
 -- Basic / Plus: montan an ak dire a dwe matche pri ofisyèl la; dat yo kalkile sou sèvè a.
-create or replace function public.admin_record_payment(p_pharmacy uuid, p_plan_code text, p_cycle text, p_amount_minor bigint,
+create or replace function public.admin_record_payment(p_establishment uuid, p_plan_code text, p_cycle text, p_amount_minor bigint,
   p_method text, p_reference text, p_custom_end timestamptz default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare pl record; pay uuid; starts timestamptz; ends timestamptz; covered timestamptz; cur record; cur_price bigint;
 begin
   if not private.is_platform_admin() then raise exception 'Sèlman admin BN' using errcode = '42501'; end if;
-  perform 1 from public.pharmacies where id = p_pharmacy for no key update;
+  perform 1 from public.establishments where id = p_establishment for no key update;
   if not found then raise exception 'Famasi a pa egziste' using errcode = 'P0002'; end if;
   select * into pl from public.plans where code = p_plan_code and is_active;
   if not found or pl.code = 'free' then raise exception 'Plan an pa valid' using errcode = '22023'; end if;
   if pl.code = 'custom' then
     if p_cycle <> 'custom' or p_custom_end is null
-       or not exists (select 1 from public.custom_contracts where pharmacy_id = p_pharmacy) then
+       or not exists (select 1 from public.custom_contracts where establishment_id = p_establishment) then
       raise exception 'Plan custom bezwen yon kontra ak yon dat fen' using errcode = '22023';
     end if;
   elsif p_cycle not in ('month','year') or p_custom_end is not null
@@ -598,8 +598,8 @@ begin
     raise exception 'Montan oswa dire a pa matche pri plan an' using errcode = '22023';
   end if;
 
-  select max(period_end) into covered from public.subscription_payments where pharmacy_id = p_pharmacy and period_end > now();
-  select e.plan_code, e.status into cur from private.entitlement(p_pharmacy) e;
+  select max(period_end) into covered from public.subscription_payments where establishment_id = p_establishment and period_end > now();
+  select e.plan_code, e.status into cur from private.entitlement(p_establishment) e;
   starts := now();
   if covered is not null and cur.status = 'active' then
     select (prices -> 'HTG' ->> 'month')::bigint into cur_price from public.plans where code = cur.plan_code;
@@ -611,20 +611,20 @@ begin
   end if;
   ends := coalesce(p_custom_end, starts + case p_cycle when 'year' then interval '12 months' else interval '1 month' end);
 
-  insert into public.subscription_payments (pharmacy_id, plan_id, amount_minor, currency, method, reference, period_start, period_end, recorded_by, cycle)
-  values (p_pharmacy, pl.id, p_amount_minor, 'HTG', p_method, upper(btrim(p_reference)), starts, ends, auth.uid(), p_cycle)
+  insert into public.subscription_payments (establishment_id, plan_id, amount_minor, currency, method, reference, period_start, period_end, recorded_by, cycle)
+  values (p_establishment, pl.id, p_amount_minor, 'HTG', p_method, upper(btrim(p_reference)), starts, ends, auth.uid(), p_cycle)
   returning id into pay;
-  perform private.audit(p_pharmacy, 'subscription.payment', 'payment', pay::text, jsonb_build_object('plan', pl.code, 'cycle', p_cycle));
+  perform private.audit(p_establishment, 'subscription.payment', 'payment', pay::text, jsonb_build_object('plan', pl.code, 'cycle', p_cycle));
   return pay;
 end $$;
 
-create or replace function public.admin_set_custom_contract(p_pharmacy uuid, p_max_members int, p_features jsonb) returns void
+create or replace function public.admin_set_custom_contract(p_establishment uuid, p_max_members int, p_features jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not private.is_platform_admin() then raise exception 'Sèlman admin BN' using errcode = '42501'; end if;
-  insert into public.custom_contracts (pharmacy_id, max_members, features) values (p_pharmacy, p_max_members, p_features)
-  on conflict (pharmacy_id) do update set max_members = excluded.max_members, features = excluded.features, updated_at = now();
-  perform private.audit(p_pharmacy, 'subscription.contract', 'contract', p_pharmacy::text,
+  insert into public.custom_contracts (establishment_id, max_members, features) values (p_establishment, p_max_members, p_features)
+  on conflict (establishment_id) do update set max_members = excluded.max_members, features = excluded.features, updated_at = now();
+  perform private.audit(p_establishment, 'subscription.contract', 'contract', p_establishment::text,
     jsonb_build_object('max_members', p_max_members, 'features', p_features));
 end $$;
 
@@ -637,19 +637,19 @@ grant execute on function public.my_entitlement(uuid), public.admin_set_custom_c
   public.admin_record_payment(uuid,text,text,bigint,text,text,timestamptz) to authenticated;
 
 -- Règ ekriti yo, ak limit plan yo
-drop policy if exists pharmacies_update on public.pharmacies;
-create policy pharmacies_update on public.pharmacies for update to authenticated
-  using (id = any ((select private.my_pharmacies('pharmacy.manage'))::uuid[]) and private.can_write(id))
-  with check (id = any ((select private.my_pharmacies('pharmacy.manage'))::uuid[]) and private.can_write(id)
+drop policy if exists establishments_update on public.establishments;
+create policy establishments_update on public.establishments for update to authenticated
+  using (id = any ((select private.my_establishments('establishment.manage'))::uuid[]) and private.can_write(id))
+  with check (id = any ((select private.my_establishments('establishment.manage'))::uuid[]) and private.can_write(id)
     and (not network_opt_in or (verification = 'verified' and private.has_feature(id, 'network'))));
 drop policy if exists branches_insert on public.branches;
 create policy branches_insert on public.branches for insert to authenticated
-  with check (pharmacy_id = any ((select private.my_pharmacies('pharmacy.manage'))::uuid[])
-    and private.has_feature(pharmacy_id, 'multi_branch'));
+  with check (establishment_id = any ((select private.my_establishments('establishment.manage'))::uuid[])
+    and private.has_feature(establishment_id, 'multi_branch'));
 drop policy if exists branches_update on public.branches;
 create policy branches_update on public.branches for update to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('pharmacy.manage'))::uuid[]) and private.can_write(pharmacy_id))
-  with check (pharmacy_id = any ((select private.my_pharmacies('pharmacy.manage'))::uuid[]) and private.can_write(pharmacy_id));
+  using (establishment_id = any ((select private.my_establishments('establishment.manage'))::uuid[]) and private.can_write(establishment_id))
+  with check (establishment_id = any ((select private.my_establishments('establishment.manage'))::uuid[]) and private.can_write(establishment_id));
 
 -- ===== migrations/0003_team_and_credit.sql =====
 -- 1) Anplwaye antre sèlman ak envitasyon pa imèl, epi yo dwe aksepte l.
@@ -658,7 +658,7 @@ create policy branches_update on public.branches for update to authenticated
 
 create table if not exists public.member_invitations (
   id uuid primary key default gen_random_uuid(),
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   email text not null check (email = lower(btrim(email)) and email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' and length(email) <= 254),
   role public.member_role not null check (role <> 'owner'),
   invited_by uuid not null references auth.users(id),
@@ -667,19 +667,19 @@ create table if not exists public.member_invitations (
   accepted_at timestamptz,
   revoked_at timestamptz
 );
-create unique index if not exists one_open_invitation on public.member_invitations (pharmacy_id, email) where accepted_at is null and revoked_at is null;
+create unique index if not exists one_open_invitation on public.member_invitations (establishment_id, email) where accepted_at is null and revoked_at is null;
 create index if not exists invitations_email_idx on public.member_invitations (email) where accepted_at is null and revoked_at is null;
 create index if not exists invitations_inviter_idx on public.member_invitations (invited_by);
 
 create table if not exists public.subscription_credits (
   source_payment_id uuid primary key references public.subscription_payments(id),  -- yon peman konvèti yon sèl fwa
   applied_to_payment_id uuid not null references public.subscription_payments(id),
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   credit_minor bigint not null check (credit_minor >= 0),
   created_at timestamptz not null default now()
 );
 create index if not exists credits_applied_idx on public.subscription_credits (applied_to_payment_id);
-create index if not exists credits_pharmacy_idx on public.subscription_credits (pharmacy_id);
+create index if not exists credits_establishment_idx on public.subscription_credits (establishment_id);
 create or replace trigger credits_append_only before update or delete on public.subscription_credits for each row execute function private.forbid_change();
 create or replace trigger credits_no_truncate before truncate on public.subscription_credits for each statement execute function private.forbid_change();
 
@@ -689,10 +689,10 @@ alter table public.member_invitations enable row level security;
 alter table public.subscription_credits enable row level security;
 drop policy if exists invitations_read on public.member_invitations;
 create policy invitations_read on public.member_invitations for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('members.manage'))::uuid[]));
+  using (establishment_id = any ((select private.my_establishments('members.manage'))::uuid[]));
 drop policy if exists credits_read on public.subscription_credits;
 create policy credits_read on public.subscription_credits for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('billing.view'))::uuid[]) or (select private.is_platform_admin()));
+  using (establishment_id = any ((select private.my_establishments('billing.view'))::uuid[]) or (select private.is_platform_admin()));
 
 -- ---------- Dwa yo: peman ki deja konvèti yo pa konte ankò ----------
 create or replace view private.live_payments as
@@ -706,12 +706,12 @@ language plpgsql stable security definer set search_path = '' as $$
 declare pay record; pl record; st text; until_at timestamptz; trial timestamptz;
 begin
   select sp.plan_id, sp.period_end into pay from private.live_payments sp
-   where sp.pharmacy_id = p and sp.period_start <= at_time and sp.period_end > at_time
+   where sp.establishment_id = p and sp.period_start <= at_time and sp.period_end > at_time
    order by sp.period_start desc, sp.recorded_at desc limit 1;
   if found then st := 'active'; until_at := pay.period_end;
   else
     select sp.plan_id, sp.period_end into pay from private.live_payments sp
-     where sp.pharmacy_id = p and sp.period_end <= at_time
+     where sp.establishment_id = p and sp.period_end <= at_time
      order by sp.period_end desc, sp.recorded_at desc limit 1;
     if found then
       until_at := pay.period_end + interval '7 days';
@@ -719,20 +719,20 @@ begin
     end if;
   end if;
   if st is null then
-    select ph.trial_ends_at into trial from public.pharmacies ph where ph.id = p;
+    select ph.trial_ends_at into trial from public.establishments ph where ph.id = p;
     select * into pl from public.plans where code = 'free';
     return query select 'free'::text, case when at_time < trial then 'trial' else 'read_only' end, trial, pl.max_members, pl.features;
     return;
   end if;
   select * into pl from public.plans where id = pay.plan_id;
   if pl.code = 'custom' then
-    return query select 'custom'::text, st, until_at, c.max_members, c.features from public.custom_contracts c where c.pharmacy_id = p;
+    return query select 'custom'::text, st, until_at, c.max_members, c.features from public.custom_contracts c where c.establishment_id = p;
   else
     return query select pl.code, st, until_at, pl.max_members, pl.features;
   end if;
 end $$;
 
-create or replace function public.admin_record_payment(p_pharmacy uuid, p_plan_code text, p_cycle text, p_amount_minor bigint,
+create or replace function public.admin_record_payment(p_establishment uuid, p_plan_code text, p_cycle text, p_amount_minor bigint,
   p_method text, p_reference text, p_custom_end timestamptz default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare pl record; pay uuid := gen_random_uuid(); starts timestamptz; ends timestamptz; covered timestamptz;
@@ -740,13 +740,13 @@ declare pl record; pay uuid := gen_random_uuid(); starts timestamptz; ends times
   src uuid[] := '{}'; vals bigint[] := '{}'; r record;
 begin
   if not private.is_platform_admin() then raise exception 'Sèlman admin BN' using errcode = '42501'; end if;
-  perform 1 from public.pharmacies where id = p_pharmacy for no key update;
+  perform 1 from public.establishments where id = p_establishment for no key update;
   if not found then raise exception 'Famasi a pa egziste' using errcode = 'P0002'; end if;
   select * into pl from public.plans where code = p_plan_code and is_active;
   if not found or pl.code = 'free' then raise exception 'Plan an pa valid' using errcode = '22023'; end if;
   if pl.code = 'custom' then
     if p_cycle <> 'custom' or p_custom_end is null
-       or not exists (select 1 from public.custom_contracts where pharmacy_id = p_pharmacy) then
+       or not exists (select 1 from public.custom_contracts where establishment_id = p_establishment) then
       raise exception 'Plan custom bezwen yon kontra ak yon dat fen' using errcode = '22023';
     end if;
   elsif p_cycle not in ('month','year') or p_custom_end is not null
@@ -754,8 +754,8 @@ begin
     raise exception 'Montan oswa dire a pa matche pri plan an' using errcode = '22023';
   end if;
 
-  select max(period_end) into covered from private.live_payments where pharmacy_id = p_pharmacy and period_end > now();
-  select e.plan_code, e.status into cur from private.entitlement(p_pharmacy) e;
+  select max(period_end) into covered from private.live_payments where establishment_id = p_establishment and period_end > now();
+  select e.plan_code, e.status into cur from private.entitlement(p_establishment) e;
   starts := now();
   if covered is not null and cur.status = 'active' then
     select (prices -> 'HTG' ->> 'month')::bigint into cur_price from public.plans where code = cur.plan_code;
@@ -775,7 +775,7 @@ begin
                * extract(epoch from (sp.period_end - greatest(now(), sp.period_start)))
                / extract(epoch from (sp.period_end - sp.period_start)) as value
       from private.live_payments sp join public.plans old on old.id = sp.plan_id
-      where sp.pharmacy_id = p_pharmacy and sp.period_end > now()
+      where sp.establishment_id = p_establishment and sp.period_end > now()
         and (old.prices -> 'HTG' ->> 'month')::bigint < new_price
     loop
       src := src || r.id; vals := vals || floor(r.value)::bigint; total_credit := total_credit + floor(r.value);
@@ -783,11 +783,11 @@ begin
     ends := ends + make_interval(secs => floor(extract(epoch from (ends - starts)) * total_credit / p_amount_minor)::double precision);
   end if;
 
-  insert into public.subscription_payments (id, pharmacy_id, plan_id, amount_minor, currency, method, reference, period_start, period_end, recorded_by, cycle)
-  values (pay, p_pharmacy, pl.id, p_amount_minor, 'HTG', p_method, upper(btrim(p_reference)), starts, ends, auth.uid(), p_cycle);
-  insert into public.subscription_credits (source_payment_id, applied_to_payment_id, pharmacy_id, credit_minor)
-  select s, pay, p_pharmacy, v from unnest(src, vals) u(s, v);
-  perform private.audit(p_pharmacy, 'subscription.payment', 'payment', pay::text,
+  insert into public.subscription_payments (id, establishment_id, plan_id, amount_minor, currency, method, reference, period_start, period_end, recorded_by, cycle)
+  values (pay, p_establishment, pl.id, p_amount_minor, 'HTG', p_method, upper(btrim(p_reference)), starts, ends, auth.uid(), p_cycle);
+  insert into public.subscription_credits (source_payment_id, applied_to_payment_id, establishment_id, credit_minor)
+  select s, pay, p_establishment, v from unnest(src, vals) u(s, v);
+  perform private.audit(p_establishment, 'subscription.payment', 'payment', pay::text,
     jsonb_build_object('plan', pl.code, 'cycle', p_cycle, 'credit_minor', total_credit));
   return pay;
 end $$;
@@ -799,7 +799,7 @@ begin
   -- pwopriyetè k ap kreye pwòp famasi li pa bezwen envitasyon
   if new.user_id <> auth.uid() then
     if coalesce(current_setting('bn.accepting', true), '') <> 'on'
-       and not exists (select 1 from public.memberships where pharmacy_id = new.pharmacy_id and user_id = new.user_id) then
+       and not exists (select 1 from public.memberships where establishment_id = new.establishment_id and user_id = new.user_id) then
       raise exception 'Anplwaye a dwe aksepte yon envitasyon anvan' using errcode = 'P0001';
     end if;
   end if;
@@ -811,28 +811,28 @@ create or replace function private.my_confirmed_email() returns text language sq
   select lower(email) from auth.users where id = (select auth.uid()) and email_confirmed_at is not null;
 $$;
 
-create or replace function public.invite_member(p_pharmacy uuid, p_email text, p_role public.member_role) returns uuid
+create or replace function public.invite_member(p_establishment uuid, p_email text, p_role public.member_role) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare mail text := lower(btrim(p_email)); max_n int; waiting int; iid uuid;
 begin
   perform private.require_user();
-  perform 1 from public.pharmacies where id = p_pharmacy for no key update;
-  if not private.has_permission(p_pharmacy, 'members.manage') then raise exception 'Ou pa gen dwa jere ekip la' using errcode = '42501'; end if;
-  if not private.can_write(p_pharmacy) then raise exception 'Kont lan an lekti sèlman' using errcode = 'P0001'; end if;
+  perform 1 from public.establishments where id = p_establishment for no key update;
+  if not private.has_permission(p_establishment, 'members.manage') then raise exception 'Ou pa gen dwa jere ekip la' using errcode = '42501'; end if;
+  if not private.can_write(p_establishment) then raise exception 'Kont lan an lekti sèlman' using errcode = 'P0001'; end if;
   if p_role = 'owner' then raise exception 'Ou pa ka envite yon pwopriyetè' using errcode = '22023'; end if;
   if exists (select 1 from public.memberships m join auth.users u on u.id = m.user_id
-             where m.pharmacy_id = p_pharmacy and m.is_active and lower(u.email) = mail) then
+             where m.establishment_id = p_establishment and m.is_active and lower(u.email) = mail) then
     raise exception 'Moun sa a deja nan ekip la' using errcode = 'P0001';
   end if;
   update public.member_invitations set revoked_at = now()
-   where pharmacy_id = p_pharmacy and email = mail and accepted_at is null and revoked_at is null;
+   where establishment_id = p_establishment and email = mail and accepted_at is null and revoked_at is null;
   -- envitasyon k ap tann yo rezève yon plas
   select count(*) into waiting from public.member_invitations
-   where pharmacy_id = p_pharmacy and accepted_at is null and revoked_at is null and expires_at > now();
-  select e.max_members into max_n from private.entitlement(p_pharmacy) e;
-  if private.active_members(p_pharmacy) + waiting >= max_n then raise exception 'Limit itilizatè plan an rive' using errcode = 'P0001'; end if;
-  insert into public.member_invitations (pharmacy_id, email, role, invited_by) values (p_pharmacy, mail, p_role, auth.uid()) returning id into iid;
-  perform private.audit(p_pharmacy, 'member.invited', 'invitation', iid::text, jsonb_build_object('role', p_role));
+   where establishment_id = p_establishment and accepted_at is null and revoked_at is null and expires_at > now();
+  select e.max_members into max_n from private.entitlement(p_establishment) e;
+  if private.active_members(p_establishment) + waiting >= max_n then raise exception 'Limit itilizatè plan an rive' using errcode = 'P0001'; end if;
+  insert into public.member_invitations (establishment_id, email, role, invited_by) values (p_establishment, mail, p_role, auth.uid()) returning id into iid;
+  perform private.audit(p_establishment, 'member.invited', 'invitation', iid::text, jsonb_build_object('role', p_role));
   return iid;
 end $$;
 
@@ -841,15 +841,15 @@ language plpgsql security definer set search_path = '' as $$
 declare pid uuid;
 begin
   perform private.require_user();
-  select pharmacy_id into pid from public.member_invitations where id = p_invitation;
+  select establishment_id into pid from public.member_invitations where id = p_invitation;
   if pid is null or not private.has_permission(pid, 'members.manage') then raise exception 'Ou pa gen dwa' using errcode = '42501'; end if;
   update public.member_invitations set revoked_at = now() where id = p_invitation and accepted_at is null and revoked_at is null;
   if found then perform private.audit(pid, 'member.invitation_revoked', 'invitation', p_invitation::text); end if;
 end $$;
 
-create or replace function public.my_invitations() returns table (id uuid, pharmacy_name text, role public.member_role, expires_at timestamptz)
+create or replace function public.my_invitations() returns table (id uuid, establishment_name text, role public.member_role, expires_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select i.id, p.name, i.role, i.expires_at from public.member_invitations i join public.pharmacies p on p.id = i.pharmacy_id
+  select i.id, p.name, i.role, i.expires_at from public.member_invitations i join public.establishments p on p.id = i.establishment_id
   where i.email = private.my_confirmed_email() and i.accepted_at is null and i.revoked_at is null and i.expires_at > now();
 $$;
 
@@ -858,12 +858,12 @@ language plpgsql security definer set search_path = '' as $$
 declare inv record; pid uuid; max_n int;
 begin
   perform private.require_user();
-  select pharmacy_id into pid from public.member_invitations where id = p_invitation and email = private.my_confirmed_email();
+  select establishment_id into pid from public.member_invitations where id = p_invitation and email = private.my_confirmed_email();
   if pid is null then raise exception 'Envitasyon sa a pa pou ou' using errcode = '42501'; end if;
-  perform 1 from public.pharmacies where id = pid for no key update;
+  perform 1 from public.establishments where id = pid for no key update;
   select * into inv from public.member_invitations where id = p_invitation and accepted_at is null and revoked_at is null and expires_at > now();
   if not found then raise exception 'Envitasyon an pa valab ankò' using errcode = 'P0001'; end if;
-  if exists (select 1 from public.memberships where pharmacy_id = pid and user_id = auth.uid() and is_active) then
+  if exists (select 1 from public.memberships where establishment_id = pid and user_id = auth.uid() and is_active) then
     raise exception 'Ou deja nan ekip la' using errcode = 'P0001';
   end if;
   select e.max_members into max_n from private.entitlement(pid) e;
@@ -871,21 +871,21 @@ begin
     raise exception 'Plan famasi a pa kite yon nouvo itilizatè antre' using errcode = 'P0001';
   end if;
   perform set_config('bn.accepting', 'on', true);
-  insert into public.memberships (pharmacy_id, user_id, role) values (pid, auth.uid(), inv.role)
-  on conflict (pharmacy_id, user_id) do update set role = excluded.role, is_active = true;
+  insert into public.memberships (establishment_id, user_id, role) values (pid, auth.uid(), inv.role)
+  on conflict (establishment_id, user_id) do update set role = excluded.role, is_active = true;
   perform set_config('bn.accepting', 'off', true);
   update public.member_invitations set accepted_at = now() where id = p_invitation;
   perform private.audit(pid, 'member.joined', 'membership', auth.uid()::text, jsonb_build_object('role', inv.role));
   return pid;
 end $$;
 
-create or replace function public.list_team(p_pharmacy uuid) returns table (user_id uuid, email text, role public.member_role, is_active boolean)
+create or replace function public.list_team(p_establishment uuid) returns table (user_id uuid, email text, role public.member_role, is_active boolean)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 begin
-  if not private.has_permission(p_pharmacy, 'members.manage') then raise exception 'Ou pa gen dwa wè ekip la' using errcode = '42501'; end if;
+  if not private.has_permission(p_establishment, 'members.manage') then raise exception 'Ou pa gen dwa wè ekip la' using errcode = '42501'; end if;
   return query select m.user_id, u.email::text, m.role, m.is_active from public.memberships m join auth.users u on u.id = m.user_id
-    where m.pharmacy_id = p_pharmacy order by m.is_active desc, m.created_at;
+    where m.establishment_id = p_establishment order by m.is_active desc, m.created_at;
 end $$;
 
 revoke all on private.live_payments from public, anon, authenticated;
@@ -905,11 +905,11 @@ grant execute on function public.invite_member(uuid,text,public.member_role), pu
 -- Netwayaj ansyen lis la yon SÈL fwa: anvan kolòn is_other la genyen okenn "Lòt zòn".
 alter table public.cities add column if not exists is_other boolean not null default false;
 create unique index if not exists one_other_zone_per_department on public.cities (department) where is_other;
-alter table public.pharmacies add column if not exists locality text check (length(btrim(locality)) between 2 and 80);
+alter table public.establishments add column if not exists locality text check (length(btrim(locality)) between 2 and 80);
 
 do $$ begin
   if not exists (select 1 from public.cities where is_other) then
-    delete from public.cities c where not exists (select 1 from public.pharmacies p where p.city_id = c.id);
+    delete from public.cities c where not exists (select 1 from public.establishments p where p.city_id = c.id);
   end if;
 end $$;
 
@@ -999,7 +999,7 @@ begin
   return new;
 end $$;
 revoke all on function private.check_locality() from public;
-create or replace trigger pharmacies_b_locality before insert or update of city_id, locality on public.pharmacies
+create or replace trigger establishments_b_locality before insert or update of city_id, locality on public.establishments
   for each row execute function private.check_locality();
 
 -- Chanje komin oswa lokalite retire verifikasyon an.
@@ -1010,26 +1010,26 @@ begin
   end if;
   return new;
 end $$;
-grant update (locality) on public.pharmacies to authenticated;
+grant update (locality) on public.establishments to authenticated;
 
-drop function if exists public.create_pharmacy(text, bigint);
-create or replace function public.create_pharmacy(p_name text, p_city_id bigint, p_locality text default null) returns uuid
+drop function if exists public.create_establishment(text, bigint);
+create or replace function public.create_establishment(p_name text, p_city_id bigint, p_locality text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := private.require_user(); pid uuid; n int;
 begin
   perform pg_advisory_xact_lock(hashtextextended(u::text, 0));
-  select count(*) into n from public.pharmacies where created_by = u;
+  select count(*) into n from public.establishments where created_by = u;
   if n >= 5 then raise exception 'Limit kantite famasi rive' using errcode = 'P0001'; end if;
-  insert into public.pharmacies (name, city_id, locality, created_by, trial_ends_at)
+  insert into public.establishments (name, city_id, locality, created_by, trial_ends_at)
   values (btrim(p_name), p_city_id, nullif(btrim(p_locality), ''), u, case when n = 0 then now() + interval '30 days' else now() end)
   returning id into pid;
-  insert into public.memberships (pharmacy_id, user_id, role) values (pid, u, 'owner');
-  insert into public.branches (pharmacy_id, name) values (pid, 'Prensipal');
-  perform private.audit(pid, 'pharmacy.created', 'pharmacy', pid::text);
+  insert into public.memberships (establishment_id, user_id, role) values (pid, u, 'owner');
+  insert into public.branches (establishment_id, name) values (pid, 'Prensipal');
+  perform private.audit(pid, 'establishment.created', 'establishment', pid::text);
   return pid;
 end $$;
-revoke all on function public.create_pharmacy(text, bigint, text) from public, anon;
-grant execute on function public.create_pharmacy(text, bigint, text) to authenticated;
+revoke all on function public.create_establishment(text, bigint, text) from public, anon;
+grant execute on function public.create_establishment(text, bigint, text) to authenticated;
 
 -- ===== migrations/0005_admin.sql =====
 -- Panèl admin BN. Chak fonksyon verifye private.is_platform_admin() sou sèvè a.
@@ -1045,7 +1045,7 @@ end $$;
 revoke all on function private.require_admin() from public;
 
 -- p_filter: all | pending (tann verifikasyon) | expiring (peman fini nan 7 jou, oswa nan peryòd gras)
-create or replace function public.admin_list_pharmacies(p_filter text default 'all', p_search text default '', p_offset int default 0)
+create or replace function public.admin_list_establishments(p_filter text default 'all', p_search text default '', p_offset int default 0)
 returns table (id uuid, name text, department text, city text, locality text, verification public.verification_state,
   owner_email text, plan_code text, status text, valid_until timestamptz, active_members int, created_at timestamptz, total bigint)
 language plpgsql stable security definer set search_path = '' as $$
@@ -1058,15 +1058,15 @@ begin
   with found as (
     select ph.id, ph.name, c.department, case when c.is_other then null else c.name end as city, ph.locality,
            ph.verification, o.email as owner_email, ph.created_at, count(*) over () as total
-    from public.pharmacies ph
+    from public.establishments ph
     join public.cities c on c.id = ph.city_id
     left join lateral (
       select u.email::text from public.memberships m join auth.users u on u.id = m.user_id
-      where m.pharmacy_id = ph.id and m.role = 'owner' and m.is_active order by m.created_at limit 1) o on true
+      where m.establishment_id = ph.id and m.role = 'owner' and m.is_active order by m.created_at limit 1) o on true
     where (p_filter <> 'pending' or ph.verification = 'pending')
       and (p_filter <> 'expiring' or exists (
-            select 1 from private.live_payments lp where lp.pharmacy_id = ph.id
-            group by lp.pharmacy_id
+            select 1 from private.live_payments lp where lp.establishment_id = ph.id
+            group by lp.establishment_id
             having max(lp.period_end) > now() - interval '7 days' and max(lp.period_end) <= now() + interval '7 days'))
       -- position(): karaktè tankou % ak _ pa gen okenn efè espesyal
       and (q = '' or position(q in lower(ph.name)) > 0 or position(q in lower(coalesce(o.email, ''))) > 0)
@@ -1079,7 +1079,7 @@ begin
   order by f.created_at desc, f.id;
 end $$;
 
-create or replace function public.admin_payments(p_pharmacy uuid)
+create or replace function public.admin_payments(p_establishment uuid)
 returns table (plan_code text, cycle text, amount_minor bigint, method text, reference text,
   period_start timestamptz, period_end timestamptz, recorded_at timestamptz, converted boolean)
 language plpgsql stable security definer set search_path = '' as $$
@@ -1089,19 +1089,19 @@ begin
   return query select p.code, sp.cycle, sp.amount_minor, sp.method, sp.reference, sp.period_start, sp.period_end, sp.recorded_at,
     exists (select 1 from public.subscription_credits cr where cr.source_payment_id = sp.id)
   from public.subscription_payments sp join public.plans p on p.id = sp.plan_id
-  where sp.pharmacy_id = p_pharmacy order by sp.recorded_at desc limit 50;
+  where sp.establishment_id = p_establishment order by sp.recorded_at desc limit 50;
 end $$;
 
 -- Rezime anvan konfime: nou egzekite menm lojik la, apre sa nou ANILE l nèt.
 -- Konsa rezime a ak vrè peman an pa ka sèvi ak de règ diferan.
-create or replace function public.admin_quote_payment(p_pharmacy uuid, p_plan_code text, p_cycle text, p_amount_minor bigint,
+create or replace function public.admin_quote_payment(p_establishment uuid, p_plan_code text, p_cycle text, p_amount_minor bigint,
   p_method text, p_reference text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare pay uuid; result jsonb;
 begin
   perform private.require_admin();
   begin
-    pay := public.admin_record_payment(p_pharmacy, p_plan_code, p_cycle, p_amount_minor, p_method, p_reference);
+    pay := public.admin_record_payment(p_establishment, p_plan_code, p_cycle, p_amount_minor, p_method, p_reference);
     select jsonb_build_object('period_start', sp.period_start, 'period_end', sp.period_end, 'amount_minor', sp.amount_minor,
       'credit_minor', coalesce((select sum(c.credit_minor) from public.subscription_credits c where c.applied_to_payment_id = sp.id), 0))
     into result from public.subscription_payments sp where sp.id = pay;
@@ -1111,9 +1111,9 @@ begin
   return result;
 end $$;
 
-revoke all on function public.am_i_admin(), public.admin_list_pharmacies(text,text,int), public.admin_payments(uuid),
+revoke all on function public.am_i_admin(), public.admin_list_establishments(text,text,int), public.admin_payments(uuid),
   public.admin_quote_payment(uuid,text,text,bigint,text,text) from public, anon;
-grant execute on function public.am_i_admin(), public.admin_list_pharmacies(text,text,int), public.admin_payments(uuid),
+grant execute on function public.am_i_admin(), public.admin_list_establishments(text,text,int), public.admin_payments(uuid),
   public.admin_quote_payment(uuid,text,text,bigint,text,text) to authenticated;
 
 -- ===== migrations/0006_inventory.sql =====
@@ -1131,7 +1131,7 @@ select r.role::public.member_role, p from (values
 on conflict do nothing;
 
 create table if not exists public.products (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   id uuid not null default gen_random_uuid(),
   name text not null check (length(btrim(name)) between 2 and 160),
   generic_name text check (length(generic_name) <= 160),
@@ -1147,41 +1147,41 @@ create table if not exists public.products (
   status text not null default 'active' check (status in ('active','archived')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  primary key (pharmacy_id, id),
+  primary key (establishment_id, id),
   unique (id)
 );
 
 create table if not exists public.product_units (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   product_id uuid not null,
   level text not null check (level in ('base','blister','box')),
   factor int not null check (factor between 1 and 100000),
   price_minor bigint check (price_minor between 0 and 100000000000),
   barcode text check (barcode ~ '^[A-Za-z0-9._-]{3,64}$'),
-  primary key (pharmacy_id, product_id, level),
-  foreign key (pharmacy_id, product_id) references public.products (pharmacy_id, id),
+  primary key (establishment_id, product_id, level),
+  foreign key (establishment_id, product_id) references public.products (establishment_id, id),
   check ((level = 'base') = (factor = 1))
 );
-create unique index if not exists unit_barcode_per_pharmacy on public.product_units (pharmacy_id, barcode) where barcode is not null;
+create unique index if not exists unit_barcode_per_establishment on public.product_units (establishment_id, barcode) where barcode is not null;
 
 create table if not exists public.lots (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   id uuid not null default gen_random_uuid(),
   product_id uuid not null,
   lot_number text check (length(btrim(lot_number)) between 1 and 60),
   expiry_date date,
   on_hand bigint not null default 0 check (on_hand between 0 and 1000000000000),
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, id),
-  unique (pharmacy_id, product_id, id),
-  constraint lots_number_per_product unique nulls not distinct (pharmacy_id, product_id, lot_number),
-  foreign key (pharmacy_id, product_id) references public.products (pharmacy_id, id)
+  primary key (establishment_id, id),
+  unique (establishment_id, product_id, id),
+  constraint lots_number_per_product unique nulls not distinct (establishment_id, product_id, lot_number),
+  foreign key (establishment_id, product_id) references public.products (establishment_id, id)
 );
-create index if not exists lots_expiry_idx on public.lots (pharmacy_id, expiry_date) where on_hand > 0;
+create index if not exists lots_expiry_idx on public.lots (establishment_id, expiry_date) where on_hand > 0;
 
 create table if not exists public.stock_movements (
   id bigint generated always as identity primary key,
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   product_id uuid not null,
   lot_id uuid not null,
   op_id uuid not null,
@@ -1194,25 +1194,25 @@ create table if not exists public.stock_movements (
   supplier_name text check (length(supplier_name) <= 160),
   actor_id uuid not null,
   created_at timestamptz not null default now(),
-  unique (pharmacy_id, id),
-  unique (pharmacy_id, op_id, lot_id),
-  foreign key (pharmacy_id, product_id, lot_id) references public.lots (pharmacy_id, product_id, id)
+  unique (establishment_id, id),
+  unique (establishment_id, op_id, lot_id),
+  foreign key (establishment_id, product_id, lot_id) references public.lots (establishment_id, product_id, id)
 );
-create index if not exists movements_product_idx on public.stock_movements (pharmacy_id, product_id, id desc);
-create index if not exists movements_lot_idx on public.stock_movements (pharmacy_id, product_id, lot_id);
+create index if not exists movements_product_idx on public.stock_movements (establishment_id, product_id, id desc);
+create index if not exists movements_lot_idx on public.stock_movements (establishment_id, product_id, lot_id);
 
 create table if not exists public.stock_receipt_costs (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   movement_id bigint not null,
   lot_id uuid not null,
   cost_minor bigint not null check (cost_minor between 0 and 100000000000),   -- pri TOTAL antre a
   quantity bigint not null check (quantity > 0),
   currency public.currency_code not null,
-  primary key (pharmacy_id, movement_id),
-  foreign key (pharmacy_id, movement_id) references public.stock_movements (pharmacy_id, id),
-  foreign key (pharmacy_id, lot_id) references public.lots (pharmacy_id, id)
+  primary key (establishment_id, movement_id),
+  foreign key (establishment_id, movement_id) references public.stock_movements (establishment_id, id),
+  foreign key (establishment_id, lot_id) references public.lots (establishment_id, id)
 );
-create index if not exists receipt_costs_lot_idx on public.stock_receipt_costs (pharmacy_id, lot_id);
+create index if not exists receipt_costs_lot_idx on public.stock_receipt_costs (establishment_id, lot_id);
 
 create or replace trigger movements_append_only before update or delete on public.stock_movements for each row execute function private.forbid_change();
 create or replace trigger movements_no_truncate before truncate on public.stock_movements for each statement execute function private.forbid_change();
@@ -1221,7 +1221,7 @@ create or replace trigger receipt_costs_no_truncate before truncate on public.st
 
 create or replace function private.apply_movement() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  update public.lots set on_hand = on_hand + new.delta where pharmacy_id = new.pharmacy_id and id = new.lot_id and on_hand + new.delta >= 0;
+  update public.lots set on_hand = on_hand + new.delta where establishment_id = new.establishment_id and id = new.lot_id and on_hand + new.delta >= 0;
   if not found then raise exception 'BN:stock_insufficient' using errcode = 'P0001'; end if;
   return new;
 end $$;
@@ -1229,28 +1229,28 @@ create or replace trigger movements_apply after insert on public.stock_movements
 
 -- Anrejistreman demann yo: menm op_id la pa janm aplike de fwa.
 create table if not exists private.stock_ops (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   op_id uuid not null,
   fingerprint text not null,
   result jsonb not null,
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, op_id)
+  primary key (establishment_id, op_id)
 );
 
 create table if not exists public.count_sessions (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   id uuid not null default gen_random_uuid(),
   status text not null default 'open' check (status in ('open','approved','cancelled')),
   created_by uuid not null,
   created_at timestamptz not null default now(),
   closed_by uuid,
   closed_at timestamptz,
-  primary key (pharmacy_id, id)
+  primary key (establishment_id, id)
 );
-create unique index if not exists one_open_count on public.count_sessions (pharmacy_id) where status = 'open';
+create unique index if not exists one_open_count on public.count_sessions (establishment_id) where status = 'open';
 
 create table if not exists public.count_lines (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   session_id uuid not null,
   lot_id uuid not null,
   counted bigint not null check (counted between 0 and 1000000000),
@@ -1258,19 +1258,19 @@ create table if not exists public.count_lines (
   counted_by uuid not null,
   counted_at timestamptz not null default now(),
   move_mark bigint not null default 0,   -- dènye mouvman lo a lè yo t ap konte l
-  primary key (pharmacy_id, session_id, lot_id),
-  foreign key (pharmacy_id, session_id) references public.count_sessions (pharmacy_id, id),
-  foreign key (pharmacy_id, lot_id) references public.lots (pharmacy_id, id)
+  primary key (establishment_id, session_id, lot_id),
+  foreign key (establishment_id, session_id) references public.count_sessions (establishment_id, id),
+  foreign key (establishment_id, lot_id) references public.lots (establishment_id, id)
 );
-create index if not exists count_lines_lot_idx on public.count_lines (pharmacy_id, lot_id);
+create index if not exists count_lines_lot_idx on public.count_lines (establishment_id, lot_id);
 
 -- De pwodwi AKTIF pa ka gen menm non (menm lè de moun ap travay an menm tan, oswa lè yo chanje non).
-create unique index if not exists products_name_per_pharmacy on public.products (pharmacy_id, lower(btrim(name))) where status = 'active';
+create unique index if not exists products_name_per_establishment on public.products (establishment_id, lower(btrim(name))) where status = 'active';
 
 -- Èske lo a resevwa yon koreksyon APRE yo te konte l? Si wi, apwouve diferans lan t ap korije de fwa.
-create or replace function private.count_conflict(p_pharmacy uuid, p_lot uuid, p_mark bigint) returns boolean
+create or replace function private.count_conflict(p_establishment uuid, p_lot uuid, p_mark bigint) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.stock_movements m where m.pharmacy_id = p_pharmacy and m.lot_id = p_lot and m.id > p_mark
+  select exists (select 1 from public.stock_movements m where m.establishment_id = p_establishment and m.lot_id = p_lot and m.id > p_mark
     and (m.kind in ('adjust','count') or m.reason = 'loss'))
 $$;
 revoke all on function private.count_conflict(uuid,uuid,bigint) from public, anon, authenticated;
@@ -1297,22 +1297,22 @@ alter table private.stock_ops enable row level security;
 
 drop policy if exists products_read on public.products;
 create policy products_read on public.products for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('catalog.view'))::uuid[]));
+  using (establishment_id = any ((select private.my_establishments('catalog.view'))::uuid[]));
 drop policy if exists units_read on public.product_units;
 create policy units_read on public.product_units for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('catalog.view'))::uuid[]));
+  using (establishment_id = any ((select private.my_establishments('catalog.view'))::uuid[]));
 drop policy if exists lots_read on public.lots;
 create policy lots_read on public.lots for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('stock.view'))::uuid[]));
+  using (establishment_id = any ((select private.my_establishments('stock.view'))::uuid[]));
 drop policy if exists movements_read on public.stock_movements;
 create policy movements_read on public.stock_movements for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('stock.view'))::uuid[]));
+  using (establishment_id = any ((select private.my_establishments('stock.view'))::uuid[]));
 drop policy if exists receipt_costs_read on public.stock_receipt_costs;
 create policy receipt_costs_read on public.stock_receipt_costs for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('costs.view'))::uuid[]));
+  using (establishment_id = any ((select private.my_establishments('costs.view'))::uuid[]));
 drop policy if exists count_sessions_read on public.count_sessions;
 create policy count_sessions_read on public.count_sessions for select to authenticated
-  using (pharmacy_id = any ((select private.my_pharmacies('stock.view'))::uuid[]));
+  using (establishment_id = any ((select private.my_establishments('stock.view'))::uuid[]));
 
 -- ---------- Fonksyon entèn ----------
 create or replace function private.haiti_today() returns date language sql stable set search_path = '' as $$
@@ -1335,31 +1335,31 @@ create or replace function private.text_or_null(v text) returns text language sq
 $$;
 
 -- Kreye oswa modifye yon pwodwi ak tout inite li yo, an yon sèl tranzaksyon.
-create or replace function private.write_product(p_pharmacy uuid, x jsonb) returns uuid
+create or replace function private.write_product(p_establishment uuid, x jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare pid uuid := (x ->> 'id')::uuid; old public.products%rowtype; used boolean := false; u jsonb;
   regulated boolean := coalesce((x ->> 'is_regulated')::boolean, false);
   tracks boolean := coalesce((x ->> 'tracks_expiry')::boolean, true);
 begin
   if pid is not null then
-    select * into old from public.products where pharmacy_id = p_pharmacy and id = pid for update;
+    select * into old from public.products where establishment_id = p_establishment and id = pid for update;
     if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
     -- de moun pa ka ekraze chanjman youn lòt san yo pa konnen
     if old.updated_at is distinct from (x ->> 'updated_at')::timestamptz then raise exception 'BN:stale' using errcode = 'P0001'; end if;
-    used := exists (select 1 from public.stock_movements where pharmacy_id = p_pharmacy and product_id = pid);
+    used := exists (select 1 from public.stock_movements where establishment_id = p_establishment and product_id = pid);
     if used and (old.base_unit <> btrim(x ->> 'base_unit') or old.tracks_expiry <> tracks) then
       raise exception 'BN:unit_locked' using errcode = 'P0001';
     end if;
   end if;
-  perform private.require_regulated(p_pharmacy, regulated or coalesce(old.is_regulated, false));
+  perform private.require_regulated(p_establishment, regulated or coalesce(old.is_regulated, false));
   if jsonb_typeof(x -> 'units') is distinct from 'array'
      or (select count(*) from jsonb_array_elements(x -> 'units') e where e ->> 'level' = 'base') <> 1 then
     raise exception 'BN:invalid_units' using errcode = '22023';
   end if;
   if pid is null then
-    insert into public.products (pharmacy_id, name, generic_name, brand, category, description, storage_info, base_unit, currency,
+    insert into public.products (establishment_id, name, generic_name, brand, category, description, storage_info, base_unit, currency,
       min_stock, is_regulated, tracks_expiry)
-    values (p_pharmacy, btrim(x ->> 'name'), private.text_or_null(x ->> 'generic_name'), private.text_or_null(x ->> 'brand'),
+    values (p_establishment, btrim(x ->> 'name'), private.text_or_null(x ->> 'generic_name'), private.text_or_null(x ->> 'brand'),
       coalesce(x ->> 'category', 'other'), private.text_or_null(x ->> 'description'), private.text_or_null(x ->> 'storage_info'),
       btrim(x ->> 'base_unit'), coalesce(x ->> 'currency', 'HTG')::public.currency_code, coalesce((x ->> 'min_stock')::bigint, 0),
       regulated, tracks)
@@ -1371,29 +1371,29 @@ begin
       base_unit = btrim(x ->> 'base_unit'), currency = coalesce(x ->> 'currency', 'HTG')::public.currency_code,
       min_stock = coalesce((x ->> 'min_stock')::bigint, 0), is_regulated = regulated, tracks_expiry = tracks,
       status = coalesce(x ->> 'status', 'active'), updated_at = clock_timestamp()
-    where pharmacy_id = p_pharmacy and id = pid;
-    delete from public.product_units where pharmacy_id = p_pharmacy and product_id = pid;
+    where establishment_id = p_establishment and id = pid;
+    delete from public.product_units where establishment_id = p_establishment and product_id = pid;
   end if;
   for u in select * from jsonb_array_elements(x -> 'units') loop
-    insert into public.product_units (pharmacy_id, product_id, level, factor, price_minor, barcode)
-    values (p_pharmacy, pid, u ->> 'level', (u ->> 'factor')::int, (u ->> 'price_minor')::bigint, private.text_or_null(u ->> 'barcode'));
+    insert into public.product_units (establishment_id, product_id, level, factor, price_minor, barcode)
+    values (p_establishment, pid, u ->> 'level', (u ->> 'factor')::int, (u ->> 'price_minor')::bigint, private.text_or_null(u ->> 'barcode'));
   end loop;
-  perform private.audit(p_pharmacy, case when old.id is null then 'product.created' else 'product.updated' end, 'product', pid::text,
+  perform private.audit(p_establishment, case when old.id is null then 'product.created' else 'product.updated' end, 'product', pid::text,
     jsonb_build_object('before', case when old.id is null then null else to_jsonb(old) end, 'after', x - 'updated_at'));
   return pid;
 end $$;
 
 -- Antre stock (san verifikasyon dwa: se fonksyon piblik ki rele l yo ki fè sa anvan)
-create or replace function private.write_stock_in(p_pharmacy uuid, p_op uuid, x jsonb) returns bigint
+create or replace function private.write_stock_in(p_establishment uuid, p_op uuid, x jsonb) returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare pr record; un record; lot record; qty bigint; base_qty bigint; mid bigint; cost bigint := (x ->> 'cost_minor')::bigint;
   num text := private.text_or_null(x ->> 'lot_number'); exp date := (x ->> 'expiry')::date; cur public.currency_code;
 begin
-  select * into pr from public.products where pharmacy_id = p_pharmacy and id = (x ->> 'product_id')::uuid for share;
+  select * into pr from public.products where establishment_id = p_establishment and id = (x ->> 'product_id')::uuid for share;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   if pr.status <> 'active' then raise exception 'BN:archived' using errcode = 'P0001'; end if;
-  perform private.require_regulated(p_pharmacy, pr.is_regulated);
-  select * into un from public.product_units where pharmacy_id = p_pharmacy and product_id = pr.id and level = coalesce(x ->> 'level', 'base');
+  perform private.require_regulated(p_establishment, pr.is_regulated);
+  select * into un from public.product_units where establishment_id = p_establishment and product_id = pr.id and level = coalesce(x ->> 'level', 'base');
   if not found then raise exception 'BN:invalid_units' using errcode = '22023'; end if;
   qty := (x ->> 'quantity')::bigint;
   if qty is null or qty < 1 or qty > 1000000 then raise exception 'BN:invalid_quantity' using errcode = '22023'; end if;
@@ -1403,123 +1403,123 @@ begin
     if exp < private.haiti_today() then raise exception 'BN:already_expired' using errcode = 'P0001'; end if;
   else exp := null;
   end if;
-  insert into public.lots (pharmacy_id, product_id, lot_number, expiry_date) values (p_pharmacy, pr.id, num, exp)
+  insert into public.lots (establishment_id, product_id, lot_number, expiry_date) values (p_establishment, pr.id, num, exp)
   on conflict on constraint lots_number_per_product do nothing;
-  select * into lot from public.lots where pharmacy_id = p_pharmacy and product_id = pr.id and lot_number is not distinct from num for update;
+  select * into lot from public.lots where establishment_id = p_establishment and product_id = pr.id and lot_number is not distinct from num for update;
   if lot.expiry_date is distinct from exp then raise exception 'BN:lot_expiry_mismatch' using errcode = 'P0001'; end if;
-  insert into public.stock_movements (pharmacy_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, supplier_name, actor_id)
-  values (p_pharmacy, pr.id, lot.id, p_op, 'in', base_qty, un.level, un.factor,
+  insert into public.stock_movements (establishment_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, supplier_name, actor_id)
+  values (p_establishment, pr.id, lot.id, p_op, 'in', base_qty, un.level, un.factor,
     private.text_or_null(x ->> 'note'), private.text_or_null(x ->> 'supplier'), auth.uid())
   returning id into mid;
   if cost is not null then
-    if not private.has_permission(p_pharmacy, 'costs.view') then raise exception 'BN:costs_forbidden' using errcode = '42501'; end if;
+    if not private.has_permission(p_establishment, 'costs.view') then raise exception 'BN:costs_forbidden' using errcode = '42501'; end if;
     cur := coalesce(x ->> 'cost_currency', 'HTG')::public.currency_code;
-    if exists (select 1 from public.stock_receipt_costs where pharmacy_id = p_pharmacy and lot_id = lot.id and currency <> cur) then
+    if exists (select 1 from public.stock_receipt_costs where establishment_id = p_establishment and lot_id = lot.id and currency <> cur) then
       raise exception 'BN:cost_currency_mismatch' using errcode = 'P0001';
     end if;
-    insert into public.stock_receipt_costs (pharmacy_id, movement_id, lot_id, cost_minor, quantity, currency)
-    values (p_pharmacy, mid, lot.id, cost, base_qty, cur);
+    insert into public.stock_receipt_costs (establishment_id, movement_id, lot_id, cost_minor, quantity, currency)
+    values (p_establishment, mid, lot.id, cost, base_qty, cur);
   end if;
   return mid;
 end $$;
 
 -- Retounen ansyen rezilta a si menm demann lan te deja pase.
-create or replace function private.replay(p_pharmacy uuid, p_op uuid, p_request jsonb) returns jsonb
+create or replace function private.replay(p_establishment uuid, p_op uuid, p_request jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare prior record;
 begin
   if p_op is null then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
-  perform pg_advisory_xact_lock(hashtextextended(p_pharmacy::text || p_op::text, 0));
-  select * into prior from private.stock_ops where pharmacy_id = p_pharmacy and op_id = p_op;
+  perform pg_advisory_xact_lock(hashtextextended(p_establishment::text || p_op::text, 0));
+  select * into prior from private.stock_ops where establishment_id = p_establishment and op_id = p_op;
   if not found then return null; end if;
   if prior.fingerprint <> md5(p_request::text) then raise exception 'BN:operation_conflict' using errcode = 'P0001'; end if;
   return prior.result;
 end $$;
-create or replace function private.remember(p_pharmacy uuid, p_op uuid, p_request jsonb, p_result jsonb) returns jsonb
+create or replace function private.remember(p_establishment uuid, p_op uuid, p_request jsonb, p_result jsonb) returns jsonb
 language sql security definer set search_path = '' as $$
-  insert into private.stock_ops (pharmacy_id, op_id, fingerprint, result) values (p_pharmacy, p_op, md5(p_request::text), p_result)
+  insert into private.stock_ops (establishment_id, op_id, fingerprint, result) values (p_establishment, p_op, md5(p_request::text), p_result)
   returning result;
 $$;
 
 -- ---------- RPC ----------
-create or replace function public.save_product(p_pharmacy uuid, p_product jsonb) returns uuid
+create or replace function public.save_product(p_establishment uuid, p_product jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform private.require_write(p_pharmacy, 'catalog.edit');
+  perform private.require_write(p_establishment, 'catalog.edit');
   -- Si entènèt la koupe epi yo voye menm kreyasyon an ankò, li pa dwe fè yon doub.
   if (p_product ->> 'id') is null then
-    perform pg_advisory_xact_lock(hashtextextended('product:' || p_pharmacy::text, 0));
-    if exists (select 1 from public.products p where p.pharmacy_id = p_pharmacy and p.status = 'active' and lower(btrim(p.name)) = lower(btrim(p_product ->> 'name'))) then
+    perform pg_advisory_xact_lock(hashtextextended('product:' || p_establishment::text, 0));
+    if exists (select 1 from public.products p where p.establishment_id = p_establishment and p.status = 'active' and lower(btrim(p.name)) = lower(btrim(p_product ->> 'name'))) then
       raise exception 'BN:duplicate_name' using errcode = 'P0001';
     end if;
   end if;
-  return private.write_product(p_pharmacy, p_product);
+  return private.write_product(p_establishment, p_product);
 end $$;
 
-create or replace function public.stock_in(p_pharmacy uuid, p_op uuid, p_entry jsonb) returns jsonb
+create or replace function public.stock_in(p_establishment uuid, p_op uuid, p_entry jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k', 'in', 'x', p_entry); done jsonb;
 begin
-  perform private.require_write(p_pharmacy, 'stock.move');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'stock.move');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('movement_id', private.write_stock_in(p_pharmacy, p_op, p_entry)));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('movement_id', private.write_stock_in(p_establishment, p_op, p_entry)));
 end $$;
 
 -- Sòti ki PA yon vant (vant yo se Faz 5).
-create or replace function public.stock_out(p_pharmacy uuid, p_op uuid, p_lot uuid, p_level text, p_quantity bigint, p_reason text, p_note text default null)
+create or replace function public.stock_out(p_establishment uuid, p_op uuid, p_lot uuid, p_level text, p_quantity bigint, p_reason text, p_note text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','out','lot',p_lot,'level',p_level,'q',p_quantity,'reason',p_reason,'note',p_note);
   done jsonb; l record; un record; mid bigint;
 begin
-  perform private.require_write(p_pharmacy, 'stock.move');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'stock.move');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
-  select lt.*, pr.is_regulated into l from public.lots lt join public.products pr on pr.pharmacy_id = lt.pharmacy_id and pr.id = lt.product_id
-    where lt.pharmacy_id = p_pharmacy and lt.id = p_lot for update of lt;
+  select lt.*, pr.is_regulated into l from public.lots lt join public.products pr on pr.establishment_id = lt.establishment_id and pr.id = lt.product_id
+    where lt.establishment_id = p_establishment and lt.id = p_lot for update of lt;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
-  perform private.require_regulated(p_pharmacy, l.is_regulated);
-  select * into un from public.product_units where pharmacy_id = p_pharmacy and product_id = l.product_id and level = p_level;
+  perform private.require_regulated(p_establishment, l.is_regulated);
+  select * into un from public.product_units where establishment_id = p_establishment and product_id = l.product_id and level = p_level;
   if not found then raise exception 'BN:invalid_units' using errcode = '22023'; end if;
   if p_quantity is null or p_quantity < 1 or p_quantity > 1000000 then raise exception 'BN:invalid_quantity' using errcode = '22023'; end if;
   if p_reason is null then raise exception 'BN:reason_required' using errcode = '22023'; end if;
   if p_reason in ('loss','other') and private.text_or_null(p_note) is null then raise exception 'BN:note_required' using errcode = '22023'; end if;
-  insert into public.stock_movements (pharmacy_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, reason, note, actor_id)
-  values (p_pharmacy, l.product_id, p_lot, p_op, 'out', -(p_quantity * un.factor), un.level, un.factor, p_reason, private.text_or_null(p_note), auth.uid())
+  insert into public.stock_movements (establishment_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, reason, note, actor_id)
+  values (p_establishment, l.product_id, p_lot, p_op, 'out', -(p_quantity * un.factor), un.level, un.factor, p_reason, private.text_or_null(p_note), auth.uid())
   returning id into mid;
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('movement_id', mid));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('movement_id', mid));
 end $$;
 
 -- Ajisteman: moun nan di ki kantite li te wè a (p_expected). Si li chanje antretan, nou refize.
-create or replace function public.stock_adjust(p_pharmacy uuid, p_op uuid, p_lot uuid, p_expected bigint, p_new bigint, p_note text)
+create or replace function public.stock_adjust(p_establishment uuid, p_op uuid, p_lot uuid, p_expected bigint, p_new bigint, p_note text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','adjust','lot',p_lot,'from',p_expected,'to',p_new,'note',p_note);
   done jsonb; l record; mid bigint;
 begin
-  perform private.require_write(p_pharmacy, 'stock.adjust.approve');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'stock.adjust.approve');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
-  select lt.*, pr.is_regulated into l from public.lots lt join public.products pr on pr.pharmacy_id = lt.pharmacy_id and pr.id = lt.product_id
-    where lt.pharmacy_id = p_pharmacy and lt.id = p_lot for update of lt;
+  select lt.*, pr.is_regulated into l from public.lots lt join public.products pr on pr.establishment_id = lt.establishment_id and pr.id = lt.product_id
+    where lt.establishment_id = p_establishment and lt.id = p_lot for update of lt;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
-  perform private.require_regulated(p_pharmacy, l.is_regulated);
+  perform private.require_regulated(p_establishment, l.is_regulated);
   if l.on_hand is distinct from p_expected then raise exception 'BN:stale' using errcode = 'P0001'; end if;
   if p_new is null or p_new < 0 or p_new > 1000000000 or p_new = p_expected then raise exception 'BN:invalid_quantity' using errcode = '22023'; end if;
   if private.text_or_null(p_note) is null then raise exception 'BN:note_required' using errcode = '22023'; end if;
-  insert into public.stock_movements (pharmacy_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
-  values (p_pharmacy, l.product_id, p_lot, p_op, 'adjust', p_new - p_expected, 'base', 1, btrim(p_note), auth.uid())
+  insert into public.stock_movements (establishment_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
+  values (p_establishment, l.product_id, p_lot, p_op, 'adjust', p_new - p_expected, 'base', 1, btrim(p_note), auth.uid())
   returning id into mid;
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('movement_id', mid));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('movement_id', mid));
 end $$;
 
 -- Enpòtasyon: tout pase oswa anyen pa pase. Maksimòm 500 liy.
-create or replace function public.import_products(p_pharmacy uuid, p_op uuid, p_rows jsonb) returns jsonb
+create or replace function public.import_products(p_establishment uuid, p_op uuid, p_rows jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','import','rows',p_rows); done jsonb; r jsonb; i int := 0; pid uuid; entries int := 0;
   msg text; code text;
 begin
-  perform private.require_write(p_pharmacy, 'catalog.edit');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'catalog.edit');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
   if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) not between 1 and 500 then
     raise exception 'BN:import_size' using errcode = '22023';
@@ -1527,154 +1527,154 @@ begin
   for r in select * from jsonb_array_elements(p_rows) loop
     i := i + 1;
     begin
-      if exists (select 1 from public.products p where p.pharmacy_id = p_pharmacy and p.status = 'active' and lower(btrim(p.name)) = lower(btrim(r -> 'product' ->> 'name'))) then
+      if exists (select 1 from public.products p where p.establishment_id = p_establishment and p.status = 'active' and lower(btrim(p.name)) = lower(btrim(r -> 'product' ->> 'name'))) then
         raise exception 'BN:duplicate_name' using errcode = 'P0001';
       end if;
-      pid := private.write_product(p_pharmacy, (r -> 'product') - 'id');
+      pid := private.write_product(p_establishment, (r -> 'product') - 'id');
       if jsonb_typeof(r -> 'entry') = 'object' then
-        if not private.has_permission(p_pharmacy, 'stock.move') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
+        if not private.has_permission(p_establishment, 'stock.move') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
         entries := entries + 1;
         -- yon op_id apa pou chak liy, ki sòti nan op_id enpòtasyon an
-        perform private.write_stock_in(p_pharmacy, md5(p_op::text || ':' || i)::uuid, (r -> 'entry') || jsonb_build_object('product_id', pid));
+        perform private.write_stock_in(p_establishment, md5(p_op::text || ':' || i)::uuid, (r -> 'entry') || jsonb_build_object('product_id', pid));
       end if;
     exception when others then
       get stacked diagnostics msg = message_text, code = returned_sqlstate;
       raise exception 'BN:row:%:%', i, msg using errcode = code;
     end;
   end loop;
-  perform private.audit(p_pharmacy, 'catalog.import', 'import', p_op::text, jsonb_build_object('products', i, 'entries', entries));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('products', i, 'entries', entries));
+  perform private.audit(p_establishment, 'catalog.import', 'import', p_op::text, jsonb_build_object('products', i, 'entries', entries));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('products', i, 'entries', entries));
 end $$;
 
-create or replace function public.count_start(p_pharmacy uuid) returns uuid
+create or replace function public.count_start(p_establishment uuid) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare sid uuid;
 begin
-  perform private.require_write(p_pharmacy, 'stock.move');
-  perform pg_advisory_xact_lock(hashtextextended(p_pharmacy::text || 'count', 0));
-  select id into sid from public.count_sessions where pharmacy_id = p_pharmacy and status = 'open';
+  perform private.require_write(p_establishment, 'stock.move');
+  perform pg_advisory_xact_lock(hashtextextended(p_establishment::text || 'count', 0));
+  select id into sid from public.count_sessions where establishment_id = p_establishment and status = 'open';
   if sid is null then
-    insert into public.count_sessions (pharmacy_id, created_by) values (p_pharmacy, auth.uid()) returning id into sid;
-    perform private.audit(p_pharmacy, 'count.started', 'count', sid::text);
+    insert into public.count_sessions (establishment_id, created_by) values (p_establishment, auth.uid()) returning id into sid;
+    perform private.audit(p_establishment, 'count.started', 'count', sid::text);
   end if;
   return sid;
 end $$;
 
-create or replace function public.count_set(p_pharmacy uuid, p_session uuid, p_lot uuid, p_counted bigint) returns void
+create or replace function public.count_set(p_establishment uuid, p_session uuid, p_lot uuid, p_counted bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 declare l record;
 begin
-  perform private.require_write(p_pharmacy, 'stock.move');
-  perform 1 from public.count_sessions where pharmacy_id = p_pharmacy and id = p_session and status = 'open' for share;
+  perform private.require_write(p_establishment, 'stock.move');
+  perform 1 from public.count_sessions where establishment_id = p_establishment and id = p_session and status = 'open' for share;
   if not found then raise exception 'BN:count_closed' using errcode = 'P0001'; end if;
-  select lt.on_hand, pr.is_regulated into l from public.lots lt join public.products pr on pr.pharmacy_id = lt.pharmacy_id and pr.id = lt.product_id
-    where lt.pharmacy_id = p_pharmacy and lt.id = p_lot for share of lt;
+  select lt.on_hand, pr.is_regulated into l from public.lots lt join public.products pr on pr.establishment_id = lt.establishment_id and pr.id = lt.product_id
+    where lt.establishment_id = p_establishment and lt.id = p_lot for share of lt;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
-  perform private.require_regulated(p_pharmacy, l.is_regulated);
+  perform private.require_regulated(p_establishment, l.is_regulated);
   if p_counted is null then
-    delete from public.count_lines where pharmacy_id = p_pharmacy and session_id = p_session and lot_id = p_lot;
+    delete from public.count_lines where establishment_id = p_establishment and session_id = p_session and lot_id = p_lot;
     return;
   end if;
-  insert into public.count_lines as cl (pharmacy_id, session_id, lot_id, counted, expected, counted_by, move_mark)
-  values (p_pharmacy, p_session, p_lot, p_counted, l.on_hand, auth.uid(),
-    coalesce((select max(m.id) from public.stock_movements m where m.pharmacy_id = p_pharmacy and m.lot_id = p_lot), 0))
-  on conflict (pharmacy_id, session_id, lot_id) do update set counted = excluded.counted, expected = excluded.expected,
+  insert into public.count_lines as cl (establishment_id, session_id, lot_id, counted, expected, counted_by, move_mark)
+  values (p_establishment, p_session, p_lot, p_counted, l.on_hand, auth.uid(),
+    coalesce((select max(m.id) from public.stock_movements m where m.establishment_id = p_establishment and m.lot_id = p_lot), 0))
+  on conflict (establishment_id, session_id, lot_id) do update set counted = excluded.counted, expected = excluded.expected,
     counted_by = excluded.counted_by, counted_at = now(), move_mark = excluded.move_mark
   -- Re-voye menm kantite a (rezo ki repete) pa dwe chanje foto kantite sistèm nan.
   where cl.counted is distinct from excluded.counted;
 end $$;
 
 -- Apwobasyon aplike DIFERANS ki te wè lè yo t ap konte a, konsa mouvman ki fèt apre yo pa efase.
-create or replace function public.count_close(p_pharmacy uuid, p_session uuid, p_approve boolean) returns int
+create or replace function public.count_close(p_establishment uuid, p_session uuid, p_approve boolean) returns int
 language plpgsql security definer set search_path = '' as $$
 declare s record; line record; changed int := 0;
   approval uuid := gen_random_uuid();   -- sèvè a chwazi l: okenn itilizatè pa ka pran l davans
 begin
-  perform private.require_write(p_pharmacy, 'stock.move');
-  select * into s from public.count_sessions where pharmacy_id = p_pharmacy and id = p_session for update;
+  perform private.require_write(p_establishment, 'stock.move');
+  select * into s from public.count_sessions where establishment_id = p_establishment and id = p_session for update;
   if not found or s.status <> 'open' then raise exception 'BN:count_closed' using errcode = 'P0001'; end if;
-  if (p_approve or s.created_by <> auth.uid()) and not private.has_permission(p_pharmacy, 'stock.adjust.approve') then
+  if (p_approve or s.created_by <> auth.uid()) and not private.has_permission(p_establishment, 'stock.adjust.approve') then
     raise exception 'BN:forbidden' using errcode = '42501';
   end if;
   if p_approve then
     -- tout lo yo bloke anvan premye ekriti a, nan menm lòd ak vant yo
-    perform 1 from public.lots where pharmacy_id = p_pharmacy
-      and id in (select lot_id from public.count_lines where pharmacy_id = p_pharmacy and session_id = p_session) order by id for update;
+    perform 1 from public.lots where establishment_id = p_establishment
+      and id in (select lot_id from public.count_lines where establishment_id = p_establishment and session_id = p_session) order by id for update;
     for line in
       select cl.lot_id, cl.counted - cl.expected as diff, cl.move_mark, lt.product_id, pr.is_regulated
       from public.count_lines cl
-      join public.lots lt on lt.pharmacy_id = cl.pharmacy_id and lt.id = cl.lot_id
-      join public.products pr on pr.pharmacy_id = lt.pharmacy_id and pr.id = lt.product_id
-      where cl.pharmacy_id = p_pharmacy and cl.session_id = p_session and cl.counted <> cl.expected
+      join public.lots lt on lt.establishment_id = cl.establishment_id and lt.id = cl.lot_id
+      join public.products pr on pr.establishment_id = lt.establishment_id and pr.id = lt.product_id
+      where cl.establishment_id = p_establishment and cl.session_id = p_session and cl.counted <> cl.expected
       order by cl.lot_id
     loop
-      perform private.require_regulated(p_pharmacy, line.is_regulated);
-      perform 1 from public.lots where pharmacy_id = p_pharmacy and id = line.lot_id for update;
-      if private.count_conflict(p_pharmacy, line.lot_id, line.move_mark) then
+      perform private.require_regulated(p_establishment, line.is_regulated);
+      perform 1 from public.lots where establishment_id = p_establishment and id = line.lot_id for update;
+      if private.count_conflict(p_establishment, line.lot_id, line.move_mark) then
         raise exception 'BN:count_conflict' using errcode = 'P0001';
       end if;
-      insert into public.stock_movements (pharmacy_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
-      values (p_pharmacy, line.product_id, line.lot_id, approval, 'count', line.diff, 'base', 1, 'Envantè fizik', auth.uid());
+      insert into public.stock_movements (establishment_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
+      values (p_establishment, line.product_id, line.lot_id, approval, 'count', line.diff, 'base', 1, 'Envantè fizik', auth.uid());
       changed := changed + 1;
     end loop;
   end if;
   update public.count_sessions set status = case when p_approve then 'approved' else 'cancelled' end, closed_by = auth.uid(), closed_at = now()
-    where pharmacy_id = p_pharmacy and id = p_session;
-  perform private.audit(p_pharmacy, case when p_approve then 'count.approved' else 'count.cancelled' end, 'count', p_session::text,
+    where establishment_id = p_establishment and id = p_session;
+  perform private.audit(p_establishment, case when p_approve then 'count.approved' else 'count.cancelled' end, 'count', p_session::text,
     jsonb_build_object('changed_lots', changed));
   return changed;
 end $$;
 
 -- Tout katalòg la an yon sèl repons jsonb (pa gen limit 1000 liy), pou ekran an ak kopi lekti lokal la.
-create or replace function public.inventory_snapshot(p_pharmacy uuid) returns jsonb
+create or replace function public.inventory_snapshot(p_establishment uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare costs boolean; approver boolean;
 begin
-  if not private.has_permission(p_pharmacy, 'catalog.view') or not private.has_permission(p_pharmacy, 'stock.view') then
+  if not private.has_permission(p_establishment, 'catalog.view') or not private.has_permission(p_establishment, 'stock.view') then
     raise exception 'BN:forbidden' using errcode = '42501';
   end if;
-  costs := private.has_permission(p_pharmacy, 'costs.view');
-  approver := private.has_permission(p_pharmacy, 'stock.adjust.approve');
+  costs := private.has_permission(p_establishment, 'costs.view');
+  approver := private.has_permission(p_establishment, 'stock.adjust.approve');
   return jsonb_build_object(
     'today', private.haiti_today(),
     'products', coalesce((
-      select jsonb_agg((to_jsonb(p) - 'pharmacy_id' - 'created_at') || jsonb_build_object(
+      select jsonb_agg((to_jsonb(p) - 'establishment_id' - 'created_at') || jsonb_build_object(
         'units', coalesce(u.list, '[]'::jsonb), 'lots', coalesce(l.list, '[]'::jsonb)) order by lower(p.name), p.id)
       from public.products p
       left join (select product_id, jsonb_agg(jsonb_build_object('level', level, 'factor', factor, 'price_minor', price_minor, 'barcode', barcode) order by factor) list
-                 from public.product_units where pharmacy_id = p_pharmacy group by product_id) u on u.product_id = p.id
+                 from public.product_units where establishment_id = p_establishment group by product_id) u on u.product_id = p.id
       left join (select lt.product_id, jsonb_agg(jsonb_build_object('id', lt.id, 'lot_number', lt.lot_number, 'expiry', lt.expiry_date, 'on_hand', lt.on_hand,
                     'cost', case when costs and c.quantity is not null then jsonb_build_object('cost_minor', c.cost_minor, 'quantity', c.quantity, 'currency', c.currency) end)
                     order by lt.expiry_date nulls last, lt.created_at, lt.id) list
                  from public.lots lt
                  left join (select lot_id, currency, sum(cost_minor)::bigint cost_minor, sum(quantity)::bigint quantity
-                            from public.stock_receipt_costs where costs and pharmacy_id = p_pharmacy group by lot_id, currency) c on c.lot_id = lt.id
-                 where lt.pharmacy_id = p_pharmacy group by lt.product_id) l on l.product_id = p.id
-      where p.pharmacy_id = p_pharmacy), '[]'::jsonb),
+                            from public.stock_receipt_costs where costs and establishment_id = p_establishment group by lot_id, currency) c on c.lot_id = lt.id
+                 where lt.establishment_id = p_establishment group by lt.product_id) l on l.product_id = p.id
+      where p.establishment_id = p_establishment), '[]'::jsonb),
     'count', (
       select jsonb_build_object('id', s.id, 'created_at', s.created_at, 'mine', s.created_by = auth.uid(), 'lines', coalesce((
           select jsonb_agg(jsonb_build_object('lot_id', cl.lot_id, 'counted', cl.counted)
             || case when approver then jsonb_build_object('expected', cl.expected,
-                 'conflict', cl.counted <> cl.expected and private.count_conflict(p_pharmacy, cl.lot_id, cl.move_mark)) else '{}'::jsonb end)
-          from public.count_lines cl where cl.pharmacy_id = p_pharmacy and cl.session_id = s.id), '[]'::jsonb))
-      from public.count_sessions s where s.pharmacy_id = p_pharmacy and s.status = 'open'));
+                 'conflict', cl.counted <> cl.expected and private.count_conflict(p_establishment, cl.lot_id, cl.move_mark)) else '{}'::jsonb end)
+          from public.count_lines cl where cl.establishment_id = p_establishment and cl.session_id = s.id), '[]'::jsonb))
+      from public.count_sessions s where s.establishment_id = p_establishment and s.status = 'open'));
 end $$;
 
-create or replace function public.stock_history(p_pharmacy uuid, p_product uuid, p_before bigint default null)
+create or replace function public.stock_history(p_establishment uuid, p_product uuid, p_before bigint default null)
 returns table (id bigint, kind text, delta bigint, unit_level text, unit_factor int, reason text, note text, supplier_name text,
   lot_number text, actor_email text, created_at timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 declare who boolean;
 begin
-  if not private.has_permission(p_pharmacy, 'stock.view') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
-  who := private.has_permission(p_pharmacy, 'audit.view');
+  if not private.has_permission(p_establishment, 'stock.view') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
+  who := private.has_permission(p_establishment, 'audit.view');
   return query select m.id, m.kind, m.delta, m.unit_level, m.unit_factor, m.reason, m.note, m.supplier_name, l.lot_number,
       case when who then u.email::text end, m.created_at
     from public.stock_movements m
-    join public.lots l on l.pharmacy_id = m.pharmacy_id and l.id = m.lot_id
+    join public.lots l on l.establishment_id = m.establishment_id and l.id = m.lot_id
     left join auth.users u on u.id = m.actor_id
-    where m.pharmacy_id = p_pharmacy and m.product_id = p_product and (p_before is null or m.id < p_before)
+    where m.establishment_id = p_establishment and m.product_id = p_product and (p_before is null or m.id < p_before)
     order by m.id desc limit 30;
 end $$;
 
@@ -1705,26 +1705,26 @@ on conflict do nothing;
 -- ---------- Nimero pa famasi ----------
 -- Ansyen nimero mouvman yo te komen pou tout platfòm nan (yon famasi te ka devine aktivite lòt yo).
 create table if not exists private.counters (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   name text not null,
   value bigint not null,
-  primary key (pharmacy_id, name)
+  primary key (establishment_id, name)
 );
 create or replace function private.next_no(p uuid, k text) returns bigint
 language sql security definer set search_path = '' as $$
-  insert into private.counters as c (pharmacy_id, name, value) values (p, k, 1)
-  on conflict (pharmacy_id, name) do update set value = c.value + 1
+  insert into private.counters as c (establishment_id, name, value) values (p, k, 1)
+  on conflict (establishment_id, name) do update set value = c.value + 1
   returning value;
 $$;
 alter table public.stock_movements alter column id drop identity if exists;
 alter table public.stock_movements drop constraint if exists stock_movements_pkey;
--- unique (pharmacy_id, id) ki te la deja a se kle a kounye a.
-insert into private.counters as c (pharmacy_id, name, value)
-  select pharmacy_id, 'movement', max(id) from public.stock_movements group by pharmacy_id
-on conflict (pharmacy_id, name) do update set value = greatest(c.value, excluded.value);
+-- unique (establishment_id, id) ki te la deja a se kle a kounye a.
+insert into private.counters as c (establishment_id, name, value)
+  select establishment_id, 'movement', max(id) from public.stock_movements group by establishment_id
+on conflict (establishment_id, name) do update set value = greatest(c.value, excluded.value);
 create or replace function private.number_movement() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  new.id := private.next_no(new.pharmacy_id, 'movement');
+  new.id := private.next_no(new.establishment_id, 'movement');
   return new;
 end $$;
 create or replace trigger movements_a_number before insert on public.stock_movements for each row execute function private.number_movement();
@@ -1736,7 +1736,7 @@ alter table public.products add column if not exists tax_exempt boolean not null
 
 -- ---------- Tablo yo ----------
 create table if not exists public.sales_settings (
-  pharmacy_id uuid primary key references public.pharmacies(id) on delete restrict,
+  establishment_id uuid primary key references public.establishments(id) on delete restrict,
   max_discount_bp int not null default 0 check (max_discount_bp between 0 and 10000),   -- 100 = 1%
   tax_enabled boolean not null default false,
   tax_rate_bp int not null default 1000 check (tax_rate_bp between 0 and 5000),
@@ -1750,18 +1750,18 @@ create table if not exists public.sales_settings (
 
 -- Fich kliyan MINIMÒM pou kredi. Pa gen okenn enfòmasyon medikal.
 create table if not exists public.customers (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   id uuid not null default gen_random_uuid(),
   name text not null check (length(btrim(name)) between 2 and 120),
   phone text check (length(phone) <= 40),
   credit_limit_minor bigint not null default 0 check (credit_limit_minor between 0 and 100000000000),
   created_by uuid not null,
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, id)
+  primary key (establishment_id, id)
 );
 
 create table if not exists public.cash_sessions (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   id uuid not null default gen_random_uuid(),
   opened_by uuid not null,
   opened_at timestamptz not null default now(),
@@ -1771,12 +1771,12 @@ create table if not exists public.cash_sessions (
   counted jsonb,
   expected jsonb,
   close_note text check (length(close_note) <= 500),
-  primary key (pharmacy_id, id)
+  primary key (establishment_id, id)
 );
-create unique index if not exists one_open_cash_per_user on public.cash_sessions (pharmacy_id, opened_by) where closed_at is null;
+create unique index if not exists one_open_cash_per_user on public.cash_sessions (establishment_id, opened_by) where closed_at is null;
 
 create table if not exists public.approval_requests (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   id uuid not null default gen_random_uuid(),
   requested_by uuid not null,
   needs text[] not null,
@@ -1787,12 +1787,12 @@ create table if not exists public.approval_requests (
   decided_at timestamptz,
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default now() + interval '30 minutes',
-  primary key (pharmacy_id, id)
+  primary key (establishment_id, id)
 );
-create index if not exists approvals_pending_idx on public.approval_requests (pharmacy_id, created_at) where status = 'pending';
+create index if not exists approvals_pending_idx on public.approval_requests (establishment_id, created_at) where status = 'pending';
 
 create table if not exists public.sales (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   id uuid not null default gen_random_uuid(),
   receipt_no bigint not null,
   session_id uuid not null,
@@ -1811,17 +1811,17 @@ create table if not exists public.sales (
   approval_id uuid,
   approved_by uuid,
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, id),
-  unique (pharmacy_id, receipt_no),
-  foreign key (pharmacy_id, session_id) references public.cash_sessions (pharmacy_id, id),
-  foreign key (pharmacy_id, customer_id) references public.customers (pharmacy_id, id),
+  primary key (establishment_id, id),
+  unique (establishment_id, receipt_no),
+  foreign key (establishment_id, session_id) references public.cash_sessions (establishment_id, id),
+  foreign key (establishment_id, customer_id) references public.customers (establishment_id, id),
   check (paid_minor + credit_minor = total_minor)
 );
-create index if not exists sales_time_idx on public.sales (pharmacy_id, created_at desc);
-create index if not exists sales_session_idx on public.sales (pharmacy_id, session_id);
+create index if not exists sales_time_idx on public.sales (establishment_id, created_at desc);
+create index if not exists sales_session_idx on public.sales (establishment_id, session_id);
 
 create table if not exists public.sale_lines (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   sale_id uuid not null,
   line_no int not null,
   product_id uuid not null,
@@ -1836,46 +1836,46 @@ create table if not exists public.sale_lines (
   tax_minor bigint not null,
   total_minor bigint not null check (total_minor >= 0),
   is_regulated boolean not null,
-  primary key (pharmacy_id, sale_id, line_no),
-  foreign key (pharmacy_id, sale_id) references public.sales (pharmacy_id, id),
-  foreign key (pharmacy_id, product_id) references public.products (pharmacy_id, id)
+  primary key (establishment_id, sale_id, line_no),
+  foreign key (establishment_id, sale_id) references public.sales (establishment_id, id),
+  foreign key (establishment_id, product_id) references public.products (establishment_id, id)
 );
-create index if not exists sale_lines_product_idx on public.sale_lines (pharmacy_id, product_id);
+create index if not exists sale_lines_product_idx on public.sale_lines (establishment_id, product_id);
 
 create table if not exists public.sale_allocations (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   sale_id uuid not null,
   line_no int not null,
   lot_id uuid not null,
   base_qty bigint not null check (base_qty > 0),
-  primary key (pharmacy_id, sale_id, line_no, lot_id),
-  foreign key (pharmacy_id, sale_id, line_no) references public.sale_lines (pharmacy_id, sale_id, line_no),
-  foreign key (pharmacy_id, lot_id) references public.lots (pharmacy_id, id)
+  primary key (establishment_id, sale_id, line_no, lot_id),
+  foreign key (establishment_id, sale_id, line_no) references public.sale_lines (establishment_id, sale_id, line_no),
+  foreign key (establishment_id, lot_id) references public.lots (establishment_id, id)
 );
 -- Foto pri acha a lè vant lan fèt (pou benefis la, Faz 5C). Null = pri acha pa t konnen.
 create table if not exists public.sale_costs (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   sale_id uuid not null,
   line_no int not null,
   lot_id uuid not null,
   cost_minor bigint,
   currency public.currency_code,
-  primary key (pharmacy_id, sale_id, line_no, lot_id),
-  foreign key (pharmacy_id, sale_id, line_no, lot_id) references public.sale_allocations (pharmacy_id, sale_id, line_no, lot_id)
+  primary key (establishment_id, sale_id, line_no, lot_id),
+  foreign key (establishment_id, sale_id, line_no, lot_id) references public.sale_allocations (establishment_id, sale_id, line_no, lot_id)
 );
 
 create table if not exists public.sale_voids (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   sale_id uuid not null,
   reason text not null check (length(btrim(reason)) between 3 and 300),
   voided_by uuid not null,
   voided_at timestamptz not null default now(),
-  primary key (pharmacy_id, sale_id),
-  foreign key (pharmacy_id, sale_id) references public.sales (pharmacy_id, id)
+  primary key (establishment_id, sale_id),
+  foreign key (establishment_id, sale_id) references public.sales (establishment_id, id)
 );
 
 create table if not exists public.sale_returns (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   id uuid not null default gen_random_uuid(),
   sale_id uuid not null,
   reason text not null check (length(btrim(reason)) between 3 and 300),
@@ -1884,39 +1884,39 @@ create table if not exists public.sale_returns (
   money_method text check (money_method in ('cash','moncash','natcash')),
   recorded_by uuid not null,
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, id),
-  foreign key (pharmacy_id, sale_id) references public.sales (pharmacy_id, id)
+  primary key (establishment_id, id),
+  foreign key (establishment_id, sale_id) references public.sales (establishment_id, id)
 );
-create index if not exists returns_sale_idx on public.sale_returns (pharmacy_id, sale_id);
+create index if not exists returns_sale_idx on public.sale_returns (establishment_id, sale_id);
 create table if not exists public.return_lines (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   id uuid not null default gen_random_uuid(),
   return_id uuid not null,
   sale_id uuid not null,
   line_no int not null,
   quantity bigint not null check (quantity > 0),
   refund_minor bigint not null check (refund_minor >= 0),
-  primary key (pharmacy_id, id),
-  foreign key (pharmacy_id, return_id) references public.sale_returns (pharmacy_id, id),
-  foreign key (pharmacy_id, sale_id, line_no) references public.sale_lines (pharmacy_id, sale_id, line_no)
+  primary key (establishment_id, id),
+  foreign key (establishment_id, return_id) references public.sale_returns (establishment_id, id),
+  foreign key (establishment_id, sale_id, line_no) references public.sale_lines (establishment_id, sale_id, line_no)
 );
-create unique index if not exists return_lines_once on public.return_lines (pharmacy_id, return_id, line_no);
-create index if not exists return_lines_line_idx on public.return_lines (pharmacy_id, sale_id, line_no);
+create unique index if not exists return_lines_once on public.return_lines (establishment_id, return_id, line_no);
+create index if not exists return_lines_line_idx on public.return_lines (establishment_id, sale_id, line_no);
 -- Desizyon sou pwodwi ki an karantèn. Si pa gen liy, li toujou an karantèn.
 create table if not exists public.return_decisions (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   return_line_id uuid not null,
   decision text not null check (decision in ('restock','discard')),
   note text check (length(note) <= 300),
   decided_by uuid not null,
   decided_at timestamptz not null default now(),
-  primary key (pharmacy_id, return_line_id),
-  foreign key (pharmacy_id, return_line_id) references public.return_lines (pharmacy_id, id)
+  primary key (establishment_id, return_line_id),
+  foreign key (establishment_id, return_line_id) references public.return_lines (establishment_id, id)
 );
 
 -- Tout lajan ki antre oswa soti (kach ak mobil). Montan an siyen.
 create table if not exists public.money_moves (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   id uuid not null default gen_random_uuid(),
   session_id uuid not null,
   kind text not null check (kind in ('sale','change','void','refund','debt_payment')),
@@ -1930,20 +1930,20 @@ create table if not exists public.money_moves (
   customer_id uuid,
   actor_id uuid not null,
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, id),
-  foreign key (pharmacy_id, session_id) references public.cash_sessions (pharmacy_id, id),
-  foreign key (pharmacy_id, sale_id) references public.sales (pharmacy_id, id),
-  foreign key (pharmacy_id, customer_id) references public.customers (pharmacy_id, id)
+  primary key (establishment_id, id),
+  foreign key (establishment_id, session_id) references public.cash_sessions (establishment_id, id),
+  foreign key (establishment_id, sale_id) references public.sales (establishment_id, id),
+  foreign key (establishment_id, customer_id) references public.customers (establishment_id, id)
 );
-create index if not exists money_session_idx on public.money_moves (pharmacy_id, session_id);
-create index if not exists money_sale_idx on public.money_moves (pharmacy_id, sale_id);
+create index if not exists money_session_idx on public.money_moves (establishment_id, session_id);
+create index if not exists money_sale_idx on public.money_moves (establishment_id, sale_id);
 -- Yon referans MonCash/NatCash pa ka sèvi de fwa pou resevwa lajan.
-create unique index if not exists mobile_reference_once on public.money_moves (pharmacy_id, method, upper(reference))
+create unique index if not exists mobile_reference_once on public.money_moves (establishment_id, method, upper(reference))
   where method <> 'cash' and kind in ('sale','debt_payment');
 
 -- Dèt kliyan: pozitif = kliyan an dwe plis.
 create table if not exists public.customer_entries (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   id uuid not null default gen_random_uuid(),
   customer_id uuid not null,
   kind text not null check (kind in ('sale','payment','void','return')),
@@ -1951,10 +1951,10 @@ create table if not exists public.customer_entries (
   sale_id uuid,
   actor_id uuid not null,
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, id),
-  foreign key (pharmacy_id, customer_id) references public.customers (pharmacy_id, id)
+  primary key (establishment_id, id),
+  foreign key (establishment_id, customer_id) references public.customers (establishment_id, id)
 );
-create index if not exists customer_entries_idx on public.customer_entries (pharmacy_id, customer_id);
+create index if not exists customer_entries_idx on public.customer_entries (establishment_id, customer_id);
 
 do $do$
 declare t text;
@@ -1978,7 +1978,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare r bigint;
 begin
   if cur = 'HTG' then return 1000000; end if;
-  select case cur when 'USD' then usd_rate when 'DOP' then dop_rate end into r from public.sales_settings where pharmacy_id = p;
+  select case cur when 'USD' then usd_rate when 'DOP' then dop_rate end into r from public.sales_settings where establishment_id = p;
   if r is null then raise exception 'BN:rate_missing' using errcode = 'P0001'; end if;
   return r;
 end $$;
@@ -1988,14 +1988,14 @@ language sql immutable set search_path = '' as $$
 $$;
 create or replace function private.balance_of(p uuid, c uuid) returns bigint
 language sql stable security definer set search_path = '' as $$
-  select coalesce(sum(amount_minor), 0)::bigint from public.customer_entries where pharmacy_id = p and customer_id = c;
+  select coalesce(sum(amount_minor), 0)::bigint from public.customer_entries where establishment_id = p and customer_id = c;
 $$;
 create or replace function private.my_open_cash(p uuid) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare sid uuid;
 begin
   -- "for share": kès la pa ka fèmen pandan vant lan ap anrejistre
-  select id into sid from public.cash_sessions where pharmacy_id = p and opened_by = auth.uid() and closed_at is null for share;
+  select id into sid from public.cash_sessions where establishment_id = p and opened_by = auth.uid() and closed_at is null for share;
   if sid is null then raise exception 'BN:cash_closed' using errcode = 'P0001'; end if;
   return sid;
 end $$;
@@ -2006,8 +2006,8 @@ language sql stable security definer set search_path = '' as $$
   from public.cash_sessions cs
   cross join (values ('HTG'), ('USD'), ('DOP')) c(cur)
   left join (select currency::text cur, sum(amount_minor)::bigint total from public.money_moves
-             where pharmacy_id = p and session_id = s and method = 'cash' group by currency) m on m.cur = c.cur
-  where cs.pharmacy_id = p and cs.id = s;
+             where establishment_id = p and session_id = s and method = 'cash' group by currency) m on m.cur = c.cur
+  where cs.establishment_id = p and cs.id = s;
 $$;
 create or replace function private.check_cash_amounts(x jsonb) returns jsonb
 language plpgsql immutable set search_path = '' as $$
@@ -2034,16 +2034,16 @@ declare cfg public.sales_settings%rowtype; item jsonb; pr record; un record; lin
   total bigint := 0; tax_total bigint := 0; out_lines jsonb := '[]'; needs text[] := '{}'; regulated boolean := false;
   credit bigint := coalesce((x ->> 'credit_minor')::bigint, 0); cust uuid := (x ->> 'customer_id')::uuid; cust_limit bigint;
 begin
-  select * into cfg from public.sales_settings where pharmacy_id = p;
+  select * into cfg from public.sales_settings where establishment_id = p;
   if jsonb_typeof(x -> 'lines') is distinct from 'array' then raise exception 'BN:empty_cart' using errcode = '22023'; end if;
   n := jsonb_array_length(x -> 'lines');
   if n < 1 or n > 100 then raise exception 'BN:empty_cart' using errcode = '22023'; end if;
   if disc_bp < 0 or disc_bp > 10000 then raise exception 'BN:invalid_discount' using errcode = '22023'; end if;
   for item in select * from jsonb_array_elements(x -> 'lines') loop
-    select * into pr from public.products where pharmacy_id = p and id = (item ->> 'product_id')::uuid;
+    select * into pr from public.products where establishment_id = p and id = (item ->> 'product_id')::uuid;
     if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
     if pr.status <> 'active' then raise exception 'BN:archived' using errcode = 'P0001'; end if;
-    select * into un from public.product_units where pharmacy_id = p and product_id = pr.id and level = coalesce(item ->> 'level', 'base');
+    select * into un from public.product_units where establishment_id = p and product_id = pr.id and level = coalesce(item ->> 'level', 'base');
     if not found then raise exception 'BN:invalid_units' using errcode = '22023'; end if;
     if un.price_minor is null then raise exception 'BN:no_price' using errcode = 'P0001'; end if;
     qty := (item ->> 'quantity')::bigint;
@@ -2075,7 +2075,7 @@ begin
 
   if credit < 0 or credit > total then raise exception 'BN:invalid_amount' using errcode = '22023'; end if;
   if cust is not null then
-    select credit_limit_minor into cust_limit from public.customers where pharmacy_id = p and id = cust;
+    select credit_limit_minor into cust_limit from public.customers where establishment_id = p and id = cust;
     if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   end if;
   if credit > 0 and cust is null then raise exception 'BN:customer_required' using errcode = '22023'; end if;
@@ -2102,175 +2102,175 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- ---------- RPC ----------
-create or replace function public.save_sales_settings(p_pharmacy uuid, p_settings jsonb) returns void
+create or replace function public.save_sales_settings(p_establishment uuid, p_settings jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare old public.sales_settings%rowtype; new_row public.sales_settings%rowtype;
 begin
-  perform private.require_write(p_pharmacy, 'pharmacy.manage');
-  insert into public.sales_settings (pharmacy_id) values (p_pharmacy) on conflict do nothing;
-  select * into old from public.sales_settings where pharmacy_id = p_pharmacy for update;
-  new_row := jsonb_populate_record(old, p_settings - 'pharmacy_id' - 'updated_at');
+  perform private.require_write(p_establishment, 'establishment.manage');
+  insert into public.sales_settings (establishment_id) values (p_establishment) on conflict do nothing;
+  select * into old from public.sales_settings where establishment_id = p_establishment for update;
+  new_row := jsonb_populate_record(old, p_settings - 'establishment_id' - 'updated_at');
   new_row.tax_number := private.text_or_null(new_row.tax_number);
   new_row.receipt_footer := private.text_or_null(new_row.receipt_footer);
   -- Sèlman pwopriyetè a chanje to chanj yo, limit rabè, taks ak resi.
   update public.sales_settings set max_discount_bp = new_row.max_discount_bp, tax_enabled = new_row.tax_enabled,
     tax_rate_bp = new_row.tax_rate_bp, tax_included = new_row.tax_included, tax_number = new_row.tax_number,
     usd_rate = new_row.usd_rate, dop_rate = new_row.dop_rate, receipt_footer = new_row.receipt_footer, updated_at = now()
-  where pharmacy_id = p_pharmacy;
-  perform private.audit(p_pharmacy, 'sales.settings', 'settings', p_pharmacy::text,
+  where establishment_id = p_establishment;
+  perform private.audit(p_establishment, 'sales.settings', 'settings', p_establishment::text,
     jsonb_build_object('before', to_jsonb(old), 'after', to_jsonb(new_row)));
 end $$;
 
-create or replace function public.set_product_tax(p_pharmacy uuid, p_product uuid, p_exempt boolean) returns void
+create or replace function public.set_product_tax(p_establishment uuid, p_product uuid, p_exempt boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform private.require_write(p_pharmacy, 'pharmacy.manage');
-  update public.products set tax_exempt = p_exempt, updated_at = clock_timestamp() where pharmacy_id = p_pharmacy and id = p_product;
+  perform private.require_write(p_establishment, 'establishment.manage');
+  update public.products set tax_exempt = p_exempt, updated_at = clock_timestamp() where establishment_id = p_establishment and id = p_product;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
-  perform private.audit(p_pharmacy, 'product.tax', 'product', p_product::text, jsonb_build_object('exempt', p_exempt));
+  perform private.audit(p_establishment, 'product.tax', 'product', p_product::text, jsonb_build_object('exempt', p_exempt));
 end $$;
 
-create or replace function public.save_customer(p_pharmacy uuid, p_customer jsonb) returns uuid
+create or replace function public.save_customer(p_establishment uuid, p_customer jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare cid uuid := (p_customer ->> 'id')::uuid; old public.customers%rowtype; lim bigint;
 begin
-  perform private.require_write(p_pharmacy, 'sales.create');
+  perform private.require_write(p_establishment, 'sales.create');
   if cid is null then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
   -- id la soti sou aparèy la: menm demann de fwa pa kreye de kliyan
-  perform pg_advisory_xact_lock(hashtextextended(p_pharmacy::text || cid::text, 0));
-  select * into old from public.customers where pharmacy_id = p_pharmacy and id = cid for update;
+  perform pg_advisory_xact_lock(hashtextextended(p_establishment::text || cid::text, 0));
+  select * into old from public.customers where establishment_id = p_establishment and id = cid for update;
   lim := coalesce((p_customer ->> 'credit_limit_minor')::bigint, old.credit_limit_minor, 0);
-  if lim is distinct from coalesce(old.credit_limit_minor, 0) and not private.has_permission(p_pharmacy, 'sales.approve') then
+  if lim is distinct from coalesce(old.credit_limit_minor, 0) and not private.has_permission(p_establishment, 'sales.approve') then
     raise exception 'BN:forbidden' using errcode = '42501';
   end if;
-  insert into public.customers (pharmacy_id, id, name, phone, credit_limit_minor, created_by)
-  values (p_pharmacy, cid, btrim(p_customer ->> 'name'), private.text_or_null(p_customer ->> 'phone'), lim, auth.uid())
-  on conflict (pharmacy_id, id) do update set name = excluded.name, phone = excluded.phone, credit_limit_minor = excluded.credit_limit_minor;
-  perform private.audit(p_pharmacy, case when old.id is null then 'customer.created' else 'customer.updated' end, 'customer', cid::text,
+  insert into public.customers (establishment_id, id, name, phone, credit_limit_minor, created_by)
+  values (p_establishment, cid, btrim(p_customer ->> 'name'), private.text_or_null(p_customer ->> 'phone'), lim, auth.uid())
+  on conflict (establishment_id, id) do update set name = excluded.name, phone = excluded.phone, credit_limit_minor = excluded.credit_limit_minor;
+  perform private.audit(p_establishment, case when old.id is null then 'customer.created' else 'customer.updated' end, 'customer', cid::text,
     jsonb_build_object('limit_before', old.credit_limit_minor, 'limit_after', lim));
   return cid;
 end $$;
 
-create or replace function public.open_cash(p_pharmacy uuid, p_op uuid, p_opening jsonb) returns jsonb
+create or replace function public.open_cash(p_establishment uuid, p_op uuid, p_opening jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','cash_open','x',p_opening); done jsonb; sid uuid; amounts jsonb; last_counted jsonb;
 begin
-  perform private.require_write(p_pharmacy, 'cash.own');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'cash.own');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
   amounts := private.check_cash_amounts(p_opening);
-  perform pg_advisory_xact_lock(hashtextextended('cash:' || p_pharmacy::text || auth.uid()::text, 0));
-  if exists (select 1 from public.cash_sessions where pharmacy_id = p_pharmacy and opened_by = auth.uid() and closed_at is null) then
+  perform pg_advisory_xact_lock(hashtextextended('cash:' || p_establishment::text || auth.uid()::text, 0));
+  if exists (select 1 from public.cash_sessions where establishment_id = p_establishment and opened_by = auth.uid() and closed_at is null) then
     raise exception 'BN:cash_already_open' using errcode = 'P0001';
   end if;
   -- Lajan ouvèti a se dènye kont kès la. Sèlman yon apwobatè ka ouvri ak yon lòt montan.
   select cs.counted into last_counted from public.cash_sessions cs
-    where cs.pharmacy_id = p_pharmacy and cs.closed_at is not null order by cs.closed_at desc, cs.id desc limit 1;
+    where cs.establishment_id = p_establishment and cs.closed_at is not null order by cs.closed_at desc, cs.id desc limit 1;
   if last_counted is not null and amounts is distinct from private.check_cash_amounts(last_counted)
-     and not private.has_permission(p_pharmacy, 'sales.approve') then
+     and not private.has_permission(p_establishment, 'sales.approve') then
     raise exception 'BN:opening_mismatch' using errcode = '42501';
   end if;
-  insert into public.cash_sessions (pharmacy_id, opened_by, opening) values (p_pharmacy, auth.uid(), amounts) returning id into sid;
-  perform private.audit(p_pharmacy, 'cash.opened', 'cash', sid::text, jsonb_build_object('opening', amounts));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('session_id', sid));
+  insert into public.cash_sessions (establishment_id, opened_by, opening) values (p_establishment, auth.uid(), amounts) returning id into sid;
+  perform private.audit(p_establishment, 'cash.opened', 'cash', sid::text, jsonb_build_object('opening', amounts));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('session_id', sid));
 end $$;
 
-create or replace function public.close_cash(p_pharmacy uuid, p_op uuid, p_session uuid, p_counted jsonb, p_note text default null)
+create or replace function public.close_cash(p_establishment uuid, p_op uuid, p_session uuid, p_counted jsonb, p_note text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','cash_close','s',p_session,'x',p_counted,'n',p_note); done jsonb; s record; amounts jsonb; exp jsonb;
 begin
-  perform private.require_write(p_pharmacy, 'cash.own');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'cash.own');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
   amounts := private.check_cash_amounts(p_counted);
-  select * into s from public.cash_sessions where pharmacy_id = p_pharmacy and id = p_session for update;
+  select * into s from public.cash_sessions where establishment_id = p_establishment and id = p_session for update;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   if s.closed_at is not null then raise exception 'BN:cash_closed' using errcode = 'P0001'; end if;
-  if s.opened_by <> auth.uid() and not private.has_permission(p_pharmacy, 'sales.approve') then
+  if s.opened_by <> auth.uid() and not private.has_permission(p_establishment, 'sales.approve') then
     raise exception 'BN:forbidden' using errcode = '42501';
   end if;
-  exp := private.cash_expected(p_pharmacy, p_session);
+  exp := private.cash_expected(p_establishment, p_session);
   update public.cash_sessions set closed_by = auth.uid(), closed_at = clock_timestamp(), counted = amounts, expected = exp,
-    close_note = private.text_or_null(p_note) where pharmacy_id = p_pharmacy and id = p_session;
-  perform private.audit(p_pharmacy, 'cash.closed', 'cash', p_session::text, jsonb_build_object('counted', amounts, 'expected', exp));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('counted', amounts, 'expected', exp));
+    close_note = private.text_or_null(p_note) where establishment_id = p_establishment and id = p_session;
+  perform private.audit(p_establishment, 'cash.closed', 'cash', p_session::text, jsonb_build_object('counted', amounts, 'expected', exp));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('counted', amounts, 'expected', exp));
 end $$;
 
-create or replace function public.quote_sale(p_pharmacy uuid, p_sale jsonb) returns jsonb
+create or replace function public.quote_sale(p_establishment uuid, p_sale jsonb) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if not private.has_permission(p_pharmacy, 'sales.create') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
-  return private.quote_sale(p_pharmacy, p_sale);
+  if not private.has_permission(p_establishment, 'sales.create') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
+  return private.quote_sale(p_establishment, p_sale);
 end $$;
 
-create or replace function public.request_approval(p_pharmacy uuid, p_id uuid, p_sale jsonb) returns uuid
+create or replace function public.request_approval(p_establishment uuid, p_id uuid, p_sale jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare q jsonb; needs text[]; who text;
 begin
-  perform private.require_write(p_pharmacy, 'sales.create');
+  perform private.require_write(p_establishment, 'sales.create');
   if p_id is null then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
-  perform pg_advisory_xact_lock(hashtextextended(p_pharmacy::text || p_id::text, 0));
-  if exists (select 1 from public.approval_requests where pharmacy_id = p_pharmacy and id = p_id and requested_by = auth.uid()) then
+  perform pg_advisory_xact_lock(hashtextextended(p_establishment::text || p_id::text, 0));
+  if exists (select 1 from public.approval_requests where establishment_id = p_establishment and id = p_id and requested_by = auth.uid()) then
     return p_id;
   end if;
-  q := private.quote_sale(p_pharmacy, p_sale);
+  q := private.quote_sale(p_establishment, p_sale);
   needs := array(select jsonb_array_elements_text(q -> 'needs'));
   if cardinality(needs) = 0 then raise exception 'BN:approval_not_needed' using errcode = 'P0001'; end if;
-  if (select count(*) from public.approval_requests where pharmacy_id = p_pharmacy and requested_by = auth.uid()
+  if (select count(*) from public.approval_requests where establishment_id = p_establishment and requested_by = auth.uid()
       and status = 'pending' and expires_at > now()) >= 10 then
     raise exception 'BN:too_many_requests' using errcode = 'P0001';
   end if;
   select u.email::text into who from auth.users u where u.id = auth.uid();
-  insert into public.approval_requests (pharmacy_id, id, requested_by, needs, fingerprint, summary)
-  values (p_pharmacy, p_id, auth.uid(), needs, private.sale_fingerprint(q),
-    q || jsonb_build_object('requester', who, 'customer_name', (select name from public.customers where pharmacy_id = p_pharmacy and id = (q ->> 'customer_id')::uuid)));
+  insert into public.approval_requests (establishment_id, id, requested_by, needs, fingerprint, summary)
+  values (p_establishment, p_id, auth.uid(), needs, private.sale_fingerprint(q),
+    q || jsonb_build_object('requester', who, 'customer_name', (select name from public.customers where establishment_id = p_establishment and id = (q ->> 'customer_id')::uuid)));
   return p_id;
 end $$;
 
-create or replace function public.decide_approval(p_pharmacy uuid, p_id uuid, p_approve boolean) returns void
+create or replace function public.decide_approval(p_establishment uuid, p_id uuid, p_approve boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare a record;
 begin
-  perform private.require_write(p_pharmacy, 'catalog.view');
-  select * into a from public.approval_requests where pharmacy_id = p_pharmacy and id = p_id for update;
+  perform private.require_write(p_establishment, 'catalog.view');
+  select * into a from public.approval_requests where establishment_id = p_establishment and id = p_id for update;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   if a.requested_by = auth.uid() then
     -- moun ki mande a ka sèlman anile demann li
     if p_approve then raise exception 'BN:forbidden' using errcode = '42501'; end if;
     update public.approval_requests set status = 'cancelled', decided_by = auth.uid(), decided_at = now()
-      where pharmacy_id = p_pharmacy and id = p_id and status in ('pending','approved');
+      where establishment_id = p_establishment and id = p_id and status in ('pending','approved');
     return;
   end if;
-  if not private.can_decide(p_pharmacy, a.needs) then raise exception 'BN:forbidden' using errcode = '42501'; end if;
+  if not private.can_decide(p_establishment, a.needs) then raise exception 'BN:forbidden' using errcode = '42501'; end if;
   if a.status <> 'pending' or a.expires_at <= now() then raise exception 'BN:approval_invalid' using errcode = 'P0001'; end if;
   update public.approval_requests set status = case when p_approve then 'approved' else 'rejected' end, decided_by = auth.uid(), decided_at = now()
-    where pharmacy_id = p_pharmacy and id = p_id;
-  perform private.audit(p_pharmacy, case when p_approve then 'approval.approved' else 'approval.rejected' end, 'approval', p_id::text,
+    where establishment_id = p_establishment and id = p_id;
+  perform private.audit(p_establishment, case when p_approve then 'approval.approved' else 'approval.rejected' end, 'approval', p_id::text,
     jsonb_build_object('needs', a.needs, 'total', a.summary -> 'total_minor', 'requested_by', a.requested_by));
 end $$;
 
 -- p_sale = {lines, discount_bp, customer_id, credit_minor, expected_total_minor, approval_id,
 --           payments:[{method, currency, amount_minor, reference}]}
-create or replace function public.create_sale(p_pharmacy uuid, p_op uuid, p_sale jsonb) returns jsonb
+create or replace function public.create_sale(p_establishment uuid, p_op uuid, p_sale jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','sale','x',p_sale); done jsonb; sid uuid; q jsonb; needs text[]; appr record;
   approver uuid; pay jsonb; method text; cur text; amount bigint; rate bigint; htg bigint; ref text;
   total bigint; credit bigint; tendered bigint := 0; cash_htg bigint := 0; mobile_htg bigint := 0; change bigint; due bigint;
   sale uuid := gen_random_uuid(); no bigint; cust uuid; line jsonb; need_qty bigint; take bigint; lot record; mop uuid; unit_cost record;
 begin
-  perform private.require_write(p_pharmacy, 'sales.create');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'sales.create');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
-  sid := private.my_open_cash(p_pharmacy);
+  sid := private.my_open_cash(p_establishment);
   cust := (p_sale ->> 'customer_id')::uuid;
   if cust is not null then   -- de vant kredi pou menm kliyan an pa ka depase limit la an menm tan
-    perform 1 from public.customers where pharmacy_id = p_pharmacy and id = cust for update;
+    perform 1 from public.customers where establishment_id = p_establishment and id = cust for update;
   end if;
   -- Bloke tout lo yo nan menm lòd la ANVAN nou ekri, pou de vant pa bloke youn lòt.
-  perform 1 from public.lots l where l.pharmacy_id = p_pharmacy
+  perform 1 from public.lots l where l.establishment_id = p_establishment
     and l.product_id in (select (e ->> 'product_id')::uuid from jsonb_array_elements(case when jsonb_typeof(p_sale -> 'lines') = 'array' then p_sale -> 'lines' else '[]'::jsonb end) e)
     order by l.id for update;
-  q := private.quote_sale(p_pharmacy, p_sale);
+  q := private.quote_sale(p_establishment, p_sale);
   total := (q ->> 'total_minor')::bigint;
   credit := (q ->> 'credit_minor')::bigint;
   if (p_sale ->> 'expected_total_minor')::bigint is distinct from total then
@@ -2278,13 +2278,13 @@ begin
   end if;
   needs := array(select jsonb_array_elements_text(q -> 'needs'));
   if cardinality(needs) > 0 then
-    select * into appr from public.approval_requests where pharmacy_id = p_pharmacy and id = (p_sale ->> 'approval_id')::uuid for update;
+    select * into appr from public.approval_requests where establishment_id = p_establishment and id = (p_sale ->> 'approval_id')::uuid for update;
     if not found then raise exception 'BN:approval_required' using errcode = '42501'; end if;
     if appr.status <> 'approved' or appr.requested_by <> auth.uid() or appr.expires_at <= now()
        or appr.fingerprint <> private.sale_fingerprint(q) or not needs <@ appr.needs then
       raise exception 'BN:approval_invalid' using errcode = 'P0001';
     end if;
-    update public.approval_requests set status = 'used' where pharmacy_id = p_pharmacy and id = appr.id;
+    update public.approval_requests set status = 'used' where establishment_id = p_establishment and id = appr.id;
     approver := appr.decided_by;
   end if;
 
@@ -2301,7 +2301,7 @@ begin
       if cur <> 'HTG' then raise exception 'BN:invalid_payment' using errcode = '22023'; end if;
       if length(coalesce(btrim(pay ->> 'reference'), '')) < 3 then raise exception 'BN:reference_required' using errcode = '22023'; end if;
     end if;
-    htg := private.to_htg(amount, private.rate_of(p_pharmacy, cur));
+    htg := private.to_htg(amount, private.rate_of(p_establishment, cur));
     tendered := tendered + htg;
     if method = 'cash' then cash_htg := cash_htg + htg; else mobile_htg := mobile_htg + htg; end if;
   end loop;
@@ -2310,125 +2310,125 @@ begin
   -- Se sèlman kach ki ka bay monnen
   if mobile_htg > due or change > cash_htg then raise exception 'BN:payment_over' using errcode = 'P0001'; end if;
 
-  no := private.next_no(p_pharmacy, 'receipt');
-  insert into public.sales (pharmacy_id, id, receipt_no, session_id, cashier_id, customer_id, subtotal_minor, discount_bp, discount_minor,
+  no := private.next_no(p_establishment, 'receipt');
+  insert into public.sales (establishment_id, id, receipt_no, session_id, cashier_id, customer_id, subtotal_minor, discount_bp, discount_minor,
     tax_minor, tax_rate_bp, tax_included, total_minor, paid_minor, credit_minor, change_minor, approval_id, approved_by, created_at)
-  values (p_pharmacy, sale, no, sid, auth.uid(), cust, (q ->> 'subtotal_minor')::bigint, (q ->> 'discount_bp')::int, (q ->> 'discount_minor')::bigint,
+  values (p_establishment, sale, no, sid, auth.uid(), cust, (q ->> 'subtotal_minor')::bigint, (q ->> 'discount_bp')::int, (q ->> 'discount_minor')::bigint,
     (q ->> 'tax_minor')::bigint, (q ->> 'tax_rate_bp')::int, (q ->> 'tax_included')::boolean, total, due, credit, change,
     case when cardinality(needs) > 0 then (p_sale ->> 'approval_id')::uuid end, approver, clock_timestamp());
 
   for pay in select * from jsonb_array_elements(coalesce(p_sale -> 'payments', '[]'::jsonb)) loop
     method := pay ->> 'method'; cur := coalesce(pay ->> 'currency', 'HTG'); amount := (pay ->> 'amount_minor')::bigint;
-    rate := private.rate_of(p_pharmacy, cur);
+    rate := private.rate_of(p_establishment, cur);
     ref := case when method <> 'cash' then btrim(pay ->> 'reference') end;
-    insert into public.money_moves (pharmacy_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, reference, sale_id, customer_id, actor_id)
-    values (p_pharmacy, sid, 'sale', method, cur::public.currency_code, amount, private.to_htg(amount, rate), rate, ref, sale, cust, auth.uid());
+    insert into public.money_moves (establishment_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, reference, sale_id, customer_id, actor_id)
+    values (p_establishment, sid, 'sale', method, cur::public.currency_code, amount, private.to_htg(amount, rate), rate, ref, sale, cust, auth.uid());
   end loop;
   if change > 0 then
-    insert into public.money_moves (pharmacy_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, sale_id, actor_id)
-    values (p_pharmacy, sid, 'change', 'cash', 'HTG', -change, -change, 1000000, sale, auth.uid());
+    insert into public.money_moves (establishment_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, sale_id, actor_id)
+    values (p_establishment, sid, 'change', 'cash', 'HTG', -change, -change, 1000000, sale, auth.uid());
   end if;
   if credit > 0 then
-    insert into public.customer_entries (pharmacy_id, customer_id, kind, amount_minor, sale_id, actor_id)
-    values (p_pharmacy, cust, 'sale', credit, sale, auth.uid());
+    insert into public.customer_entries (establishment_id, customer_id, kind, amount_minor, sale_id, actor_id)
+    values (p_establishment, cust, 'sale', credit, sale, auth.uid());
   end if;
 
   for line in select * from jsonb_array_elements(q -> 'lines') loop
-    insert into public.sale_lines (pharmacy_id, sale_id, line_no, product_id, product_name, unit_level, unit_label, unit_factor, quantity,
+    insert into public.sale_lines (establishment_id, sale_id, line_no, product_id, product_name, unit_level, unit_label, unit_factor, quantity,
       unit_price_minor, gross_minor, discount_minor, tax_minor, total_minor, is_regulated)
-    values (p_pharmacy, sale, (line ->> 'line_no')::int, (line ->> 'product_id')::uuid, line ->> 'name', line ->> 'level', line ->> 'base_unit',
+    values (p_establishment, sale, (line ->> 'line_no')::int, (line ->> 'product_id')::uuid, line ->> 'name', line ->> 'level', line ->> 'base_unit',
       (line ->> 'factor')::int, (line ->> 'quantity')::bigint, (line ->> 'unit_price_minor')::bigint, (line ->> 'gross_minor')::bigint,
       (line ->> 'discount_minor')::bigint, (line ->> 'tax_minor')::bigint, (line ->> 'total_minor')::bigint, (line ->> 'regulated')::boolean);
     need_qty := (line ->> 'quantity')::bigint * (line ->> 'factor')::int;
     mop := md5(p_op::text || ':sale:' || (line ->> 'line_no'))::uuid;
     for lot in
-      select id, on_hand from public.lots where pharmacy_id = p_pharmacy and product_id = (line ->> 'product_id')::uuid and on_hand > 0
+      select id, on_hand from public.lots where establishment_id = p_establishment and product_id = (line ->> 'product_id')::uuid and on_hand > 0
         and (expiry_date is null or expiry_date >= private.haiti_today())
       order by expiry_date nulls last, created_at, id
     loop
       exit when need_qty = 0;
       take := least(need_qty, lot.on_hand);
-      insert into public.stock_movements (pharmacy_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
-      values (p_pharmacy, (line ->> 'product_id')::uuid, lot.id, mop, 'sale', -take, line ->> 'level', (line ->> 'factor')::int, '#' || no, auth.uid());
-      insert into public.sale_allocations (pharmacy_id, sale_id, line_no, lot_id, base_qty)
-      values (p_pharmacy, sale, (line ->> 'line_no')::int, lot.id, take);
+      insert into public.stock_movements (establishment_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
+      values (p_establishment, (line ->> 'product_id')::uuid, lot.id, mop, 'sale', -take, line ->> 'level', (line ->> 'factor')::int, '#' || no, auth.uid());
+      insert into public.sale_allocations (establishment_id, sale_id, line_no, lot_id, base_qty)
+      values (p_establishment, sale, (line ->> 'line_no')::int, lot.id, take);
       select currency, sum(cost_minor)::numeric c, sum(quantity)::numeric n into unit_cost from public.stock_receipt_costs
-        where pharmacy_id = p_pharmacy and lot_id = lot.id group by currency limit 1;
-      insert into public.sale_costs (pharmacy_id, sale_id, line_no, lot_id, cost_minor, currency)
-      values (p_pharmacy, sale, (line ->> 'line_no')::int, lot.id, round(unit_cost.c * take / unit_cost.n)::bigint, unit_cost.currency);
+        where establishment_id = p_establishment and lot_id = lot.id group by currency limit 1;
+      insert into public.sale_costs (establishment_id, sale_id, line_no, lot_id, cost_minor, currency)
+      values (p_establishment, sale, (line ->> 'line_no')::int, lot.id, round(unit_cost.c * take / unit_cost.n)::bigint, unit_cost.currency);
       need_qty := need_qty - take;
     end loop;
     if need_qty > 0 then raise exception 'BN:stock_insufficient' using errcode = 'P0001'; end if;
   end loop;
 
-  perform private.audit(p_pharmacy, 'sale.created', 'sale', sale::text,
+  perform private.audit(p_establishment, 'sale.created', 'sale', sale::text,
     jsonb_build_object('receipt', no, 'total', total, 'discount', q -> 'discount_minor', 'credit', credit, 'approved_by', approver));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('sale_id', sale, 'receipt_no', no, 'change_minor', change));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('sale_id', sale, 'receipt_no', no, 'change_minor', change));
 end $$;
 
 -- Anilasyon: vant antye, sèlman toutotan kès vant lan toujou louvri.
-create or replace function public.void_sale(p_pharmacy uuid, p_op uuid, p_sale uuid, p_reason text) returns jsonb
+create or replace function public.void_sale(p_establishment uuid, p_op uuid, p_sale uuid, p_reason text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','void','s',p_sale,'r',p_reason); done jsonb; s record; ses record; a record; m record; i int := 0;
 begin
-  perform private.require_write(p_pharmacy, 'sales.approve');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'sales.approve');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
-  select * into s from public.sales where pharmacy_id = p_pharmacy and id = p_sale;
+  select * into s from public.sales where establishment_id = p_establishment and id = p_sale;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   perform pg_advisory_xact_lock(hashtextextended('sale:' || p_sale::text, 0));
-  if exists (select 1 from public.sale_voids where pharmacy_id = p_pharmacy and sale_id = p_sale) then
+  if exists (select 1 from public.sale_voids where establishment_id = p_establishment and sale_id = p_sale) then
     raise exception 'BN:already_voided' using errcode = 'P0001';
   end if;
-  if exists (select 1 from public.sale_returns where pharmacy_id = p_pharmacy and sale_id = p_sale) then
+  if exists (select 1 from public.sale_returns where establishment_id = p_establishment and sale_id = p_sale) then
     raise exception 'BN:has_returns' using errcode = 'P0001';
   end if;
-  select * into ses from public.cash_sessions where pharmacy_id = p_pharmacy and id = s.session_id for share;
+  select * into ses from public.cash_sessions where establishment_id = p_establishment and id = s.session_id for share;
   if ses.closed_at is not null then raise exception 'BN:void_closed' using errcode = 'P0001'; end if;
   if s.customer_id is not null then
-    perform 1 from public.customers where pharmacy_id = p_pharmacy and id = s.customer_id for update;
+    perform 1 from public.customers where establishment_id = p_establishment and id = s.customer_id for update;
   end if;
-  if s.credit_minor > 0 and private.balance_of(p_pharmacy, s.customer_id) < s.credit_minor then
+  if s.credit_minor > 0 and private.balance_of(p_establishment, s.customer_id) < s.credit_minor then
     raise exception 'BN:debt_paid' using errcode = 'P0001';
   end if;
-  insert into public.sale_voids (pharmacy_id, sale_id, reason, voided_by) values (p_pharmacy, p_sale, btrim(coalesce(p_reason, '')), auth.uid());
-  perform 1 from public.lots where pharmacy_id = p_pharmacy
-    and id in (select lot_id from public.sale_allocations where pharmacy_id = p_pharmacy and sale_id = p_sale) order by id for update;
+  insert into public.sale_voids (establishment_id, sale_id, reason, voided_by) values (p_establishment, p_sale, btrim(coalesce(p_reason, '')), auth.uid());
+  perform 1 from public.lots where establishment_id = p_establishment
+    and id in (select lot_id from public.sale_allocations where establishment_id = p_establishment and sale_id = p_sale) order by id for update;
   for a in select al.*, sl.product_id, sl.unit_level, sl.unit_factor from public.sale_allocations al
-      join public.sale_lines sl on sl.pharmacy_id = al.pharmacy_id and sl.sale_id = al.sale_id and sl.line_no = al.line_no
-      where al.pharmacy_id = p_pharmacy and al.sale_id = p_sale order by al.line_no, al.lot_id loop
-    insert into public.stock_movements (pharmacy_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
-    values (p_pharmacy, a.product_id, a.lot_id, md5(p_op::text || ':void:' || a.line_no)::uuid, 'void', a.base_qty, a.unit_level, a.unit_factor,
+      join public.sale_lines sl on sl.establishment_id = al.establishment_id and sl.sale_id = al.sale_id and sl.line_no = al.line_no
+      where al.establishment_id = p_establishment and al.sale_id = p_sale order by al.line_no, al.lot_id loop
+    insert into public.stock_movements (establishment_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
+    values (p_establishment, a.product_id, a.lot_id, md5(p_op::text || ':void:' || a.line_no)::uuid, 'void', a.base_qty, a.unit_level, a.unit_factor,
       '#' || s.receipt_no, auth.uid());
   end loop;
   -- Lajan an soti nan kès kote li te antre a
-  for m in select * from public.money_moves where pharmacy_id = p_pharmacy and sale_id = p_sale and kind in ('sale','change') loop
-    insert into public.money_moves (pharmacy_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, reference, sale_id, customer_id, actor_id)
-    values (p_pharmacy, s.session_id, 'void', m.method, m.currency, -m.amount_minor, -m.htg_minor, m.rate, m.reference, p_sale, s.customer_id, auth.uid());
+  for m in select * from public.money_moves where establishment_id = p_establishment and sale_id = p_sale and kind in ('sale','change') loop
+    insert into public.money_moves (establishment_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, reference, sale_id, customer_id, actor_id)
+    values (p_establishment, s.session_id, 'void', m.method, m.currency, -m.amount_minor, -m.htg_minor, m.rate, m.reference, p_sale, s.customer_id, auth.uid());
   end loop;
   if s.credit_minor > 0 then
-    insert into public.customer_entries (pharmacy_id, customer_id, kind, amount_minor, sale_id, actor_id)
-    values (p_pharmacy, s.customer_id, 'void', -s.credit_minor, p_sale, auth.uid());
+    insert into public.customer_entries (establishment_id, customer_id, kind, amount_minor, sale_id, actor_id)
+    values (p_establishment, s.customer_id, 'void', -s.credit_minor, p_sale, auth.uid());
   end if;
-  perform private.audit(p_pharmacy, 'sale.voided', 'sale', p_sale::text, jsonb_build_object('receipt', s.receipt_no, 'total', s.total_minor, 'reason', p_reason));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('voided', true));
+  perform private.audit(p_establishment, 'sale.voided', 'sale', p_sale::text, jsonb_build_object('receipt', s.receipt_no, 'total', s.total_minor, 'reason', p_reason));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('voided', true));
 end $$;
 
 -- Retou: kliyan an jwenn ranbousman an; pwodwi a RETE AN KARANTÈN (li pa tounen nan stock).
 -- Ranbousman an diminye dèt vant lan an premye; rès la peye ak p_method.
-create or replace function public.return_sale(p_pharmacy uuid, p_op uuid, p_sale uuid, p_lines jsonb, p_reason text, p_method text)
+create or replace function public.return_sale(p_establishment uuid, p_op uuid, p_sale uuid, p_lines jsonb, p_reason text, p_method text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','return','s',p_sale,'l',p_lines,'r',p_reason,'m',p_method); done jsonb;
   s record; item jsonb; sl record; before bigint; qty bigint; part bigint; refund bigint := 0; debt bigint := 0; money bigint;
   rid uuid := gen_random_uuid(); parts jsonb := '[]'; sid uuid;
 begin
-  perform private.require_write(p_pharmacy, 'sales.approve');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'sales.approve');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
-  select * into s from public.sales where pharmacy_id = p_pharmacy and id = p_sale;
+  select * into s from public.sales where establishment_id = p_establishment and id = p_sale;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   perform pg_advisory_xact_lock(hashtextextended('sale:' || p_sale::text, 0));
-  if exists (select 1 from public.sale_voids where pharmacy_id = p_pharmacy and sale_id = p_sale) then
+  if exists (select 1 from public.sale_voids where establishment_id = p_establishment and sale_id = p_sale) then
     raise exception 'BN:already_voided' using errcode = 'P0001';
   end if;
   if length(coalesce(btrim(p_reason), '')) < 3 then raise exception 'BN:note_required' using errcode = '22023'; end if;
@@ -2440,9 +2440,9 @@ begin
     raise exception 'BN:invalid_quantity' using errcode = '22023';
   end if;
   for item in select * from jsonb_array_elements(p_lines) loop
-    select * into sl from public.sale_lines where pharmacy_id = p_pharmacy and sale_id = p_sale and line_no = (item ->> 'line_no')::int;
+    select * into sl from public.sale_lines where establishment_id = p_establishment and sale_id = p_sale and line_no = (item ->> 'line_no')::int;
     if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
-    select coalesce(sum(quantity), 0) into before from public.return_lines where pharmacy_id = p_pharmacy and sale_id = p_sale and line_no = sl.line_no;
+    select coalesce(sum(quantity), 0) into before from public.return_lines where establishment_id = p_establishment and sale_id = p_sale and line_no = sl.line_no;
     qty := (item ->> 'quantity')::bigint;
     if qty is null or qty < 1 or before + qty > sl.quantity then raise exception 'BN:return_too_many' using errcode = 'P0001'; end if;
     -- kalkil kimilatif: si yo retounen tout liy lan an plizyè fwa, total la egzak
@@ -2451,97 +2451,97 @@ begin
     parts := parts || jsonb_build_object('line_no', sl.line_no, 'quantity', qty, 'refund', part);
   end loop;
   if s.credit_minor > 0 then
-    perform 1 from public.customers where pharmacy_id = p_pharmacy and id = s.customer_id for update;
+    perform 1 from public.customers where establishment_id = p_establishment and id = s.customer_id for update;
     debt := greatest(0, least(refund,
-      s.credit_minor - (select coalesce(sum(debt_part_minor), 0) from public.sale_returns where pharmacy_id = p_pharmacy and sale_id = p_sale),
-      private.balance_of(p_pharmacy, s.customer_id)));
+      s.credit_minor - (select coalesce(sum(debt_part_minor), 0) from public.sale_returns where establishment_id = p_establishment and sale_id = p_sale),
+      private.balance_of(p_establishment, s.customer_id)));
   end if;
   money := refund - debt;
   if money > 0 then
     if p_method is null or p_method not in ('cash','moncash','natcash') then raise exception 'BN:invalid_payment' using errcode = '22023'; end if;
-    sid := private.my_open_cash(p_pharmacy);
+    sid := private.my_open_cash(p_establishment);
   end if;
-  insert into public.sale_returns (pharmacy_id, id, sale_id, reason, refund_minor, debt_part_minor, money_method, recorded_by)
-  values (p_pharmacy, rid, p_sale, btrim(p_reason), refund, debt, case when money > 0 then p_method end, auth.uid());
+  insert into public.sale_returns (establishment_id, id, sale_id, reason, refund_minor, debt_part_minor, money_method, recorded_by)
+  values (p_establishment, rid, p_sale, btrim(p_reason), refund, debt, case when money > 0 then p_method end, auth.uid());
   for item in select * from jsonb_array_elements(parts) loop
-    insert into public.return_lines (pharmacy_id, return_id, sale_id, line_no, quantity, refund_minor)
-    values (p_pharmacy, rid, p_sale, (item ->> 'line_no')::int, (item ->> 'quantity')::bigint, (item ->> 'refund')::bigint);
+    insert into public.return_lines (establishment_id, return_id, sale_id, line_no, quantity, refund_minor)
+    values (p_establishment, rid, p_sale, (item ->> 'line_no')::int, (item ->> 'quantity')::bigint, (item ->> 'refund')::bigint);
   end loop;
   if money > 0 then
-    insert into public.money_moves (pharmacy_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, sale_id, customer_id, actor_id)
-    values (p_pharmacy, sid, 'refund', p_method, 'HTG', -money, -money, 1000000, p_sale, s.customer_id, auth.uid());
+    insert into public.money_moves (establishment_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, sale_id, customer_id, actor_id)
+    values (p_establishment, sid, 'refund', p_method, 'HTG', -money, -money, 1000000, p_sale, s.customer_id, auth.uid());
   end if;
   if debt > 0 then
-    insert into public.customer_entries (pharmacy_id, customer_id, kind, amount_minor, sale_id, actor_id)
-    values (p_pharmacy, s.customer_id, 'return', -debt, p_sale, auth.uid());
+    insert into public.customer_entries (establishment_id, customer_id, kind, amount_minor, sale_id, actor_id)
+    values (p_establishment, s.customer_id, 'return', -debt, p_sale, auth.uid());
   end if;
-  perform private.audit(p_pharmacy, 'sale.returned', 'sale', p_sale::text,
+  perform private.audit(p_establishment, 'sale.returned', 'sale', p_sale::text,
     jsonb_build_object('receipt', s.receipt_no, 'refund', refund, 'debt_part', debt, 'method', p_method, 'reason', p_reason));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('return_id', rid, 'refund_minor', refund, 'debt_part_minor', debt, 'money_minor', money));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('return_id', rid, 'refund_minor', refund, 'debt_part_minor', debt, 'money_minor', money));
 end $$;
 
-create or replace function public.decide_return(p_pharmacy uuid, p_op uuid, p_return_line uuid, p_decision text, p_note text default null)
+create or replace function public.decide_return(p_establishment uuid, p_op uuid, p_return_line uuid, p_decision text, p_note text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','decide','l',p_return_line,'d',p_decision,'n',p_note); done jsonb; r record; a record;
   left_qty bigint; take bigint; other bigint; skip bigint;
 begin
-  perform private.require_write(p_pharmacy, 'returns.decide');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'returns.decide');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
   select rl.*, sl.product_id, sl.unit_level, sl.unit_factor, sa.receipt_no into r
     from public.return_lines rl
-    join public.sale_lines sl on sl.pharmacy_id = rl.pharmacy_id and sl.sale_id = rl.sale_id and sl.line_no = rl.line_no
-    join public.sales sa on sa.pharmacy_id = rl.pharmacy_id and sa.id = rl.sale_id
-    where rl.pharmacy_id = p_pharmacy and rl.id = p_return_line;
+    join public.sale_lines sl on sl.establishment_id = rl.establishment_id and sl.sale_id = rl.sale_id and sl.line_no = rl.line_no
+    join public.sales sa on sa.establishment_id = rl.establishment_id and sa.id = rl.sale_id
+    where rl.establishment_id = p_establishment and rl.id = p_return_line;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   perform pg_advisory_xact_lock(hashtextextended('sale:' || r.sale_id::text, 0));
-  if exists (select 1 from public.return_decisions where pharmacy_id = p_pharmacy and return_line_id = p_return_line) then
+  if exists (select 1 from public.return_decisions where establishment_id = p_establishment and return_line_id = p_return_line) then
     raise exception 'BN:already_decided' using errcode = 'P0001';
   end if;
   if p_decision is null or p_decision not in ('restock','discard') then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
   if p_decision = 'discard' and private.text_or_null(p_note) is null then raise exception 'BN:note_required' using errcode = '22023'; end if;
   if p_decision = 'restock' then
-    perform 1 from public.lots where pharmacy_id = p_pharmacy
-      and id in (select lot_id from public.sale_allocations where pharmacy_id = p_pharmacy and sale_id = r.sale_id and line_no = r.line_no)
+    perform 1 from public.lots where establishment_id = p_establishment
+      and id in (select lot_id from public.sale_allocations where establishment_id = p_establishment and sale_id = r.sale_id and line_no = r.line_no)
       order by id for update;
     left_qty := r.quantity * r.unit_factor;
     -- kantite ki deja remèt nan stock pou menm liy vant lan
     select coalesce(sum(x.quantity), 0) * r.unit_factor into skip from public.return_lines x
-      join public.return_decisions d on d.pharmacy_id = x.pharmacy_id and d.return_line_id = x.id and d.decision = 'restock'
-      where x.pharmacy_id = p_pharmacy and x.sale_id = r.sale_id and x.line_no = r.line_no;
+      join public.return_decisions d on d.establishment_id = x.establishment_id and d.return_line_id = x.id and d.decision = 'restock'
+      where x.establishment_id = p_establishment and x.sale_id = r.sale_id and x.line_no = r.line_no;
     -- remèt nan menm lo yo, kòmanse ak sa ki gen dat ki pi lwen an
     for a in select al.lot_id, al.base_qty, l.expiry_date from public.sale_allocations al
-        join public.lots l on l.pharmacy_id = al.pharmacy_id and l.id = al.lot_id
-        where al.pharmacy_id = p_pharmacy and al.sale_id = r.sale_id and al.line_no = r.line_no
+        join public.lots l on l.establishment_id = al.establishment_id and l.id = al.lot_id
+        where al.establishment_id = p_establishment and al.sale_id = r.sale_id and al.line_no = r.line_no
         order by l.expiry_date desc nulls first, l.created_at desc, l.id desc loop
       exit when left_qty = 0;
       other := least(skip, a.base_qty); skip := skip - other;
       take := least(left_qty, a.base_qty - other);
       continue when take = 0;
       if a.expiry_date < private.haiti_today() then raise exception 'BN:already_expired' using errcode = 'P0001'; end if;
-      insert into public.stock_movements (pharmacy_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
-      values (p_pharmacy, r.product_id, a.lot_id, p_op, 'return', take, r.unit_level, r.unit_factor, '#' || r.receipt_no, auth.uid());
+      insert into public.stock_movements (establishment_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
+      values (p_establishment, r.product_id, a.lot_id, p_op, 'return', take, r.unit_level, r.unit_factor, '#' || r.receipt_no, auth.uid());
       left_qty := left_qty - take;
     end loop;
     if left_qty > 0 then raise exception 'BN:return_too_many' using errcode = 'P0001'; end if;
   end if;
-  insert into public.return_decisions (pharmacy_id, return_line_id, decision, note, decided_by)
-  values (p_pharmacy, p_return_line, p_decision, private.text_or_null(p_note), auth.uid());
-  perform private.audit(p_pharmacy, 'return.' || p_decision, 'return_line', p_return_line::text, jsonb_build_object('receipt', r.receipt_no));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('decision', p_decision));
+  insert into public.return_decisions (establishment_id, return_line_id, decision, note, decided_by)
+  values (p_establishment, p_return_line, p_decision, private.text_or_null(p_note), auth.uid());
+  perform private.audit(p_establishment, 'return.' || p_decision, 'return_line', p_return_line::text, jsonb_build_object('receipt', r.receipt_no));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('decision', p_decision));
 end $$;
 
-create or replace function public.record_debt_payment(p_pharmacy uuid, p_op uuid, p_customer uuid, p_payment jsonb) returns jsonb
+create or replace function public.record_debt_payment(p_establishment uuid, p_op uuid, p_customer uuid, p_payment jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','debt','c',p_customer,'x',p_payment); done jsonb; sid uuid; bal bigint;
   method text := p_payment ->> 'method'; cur text := coalesce(p_payment ->> 'currency', 'HTG'); amount bigint := (p_payment ->> 'amount_minor')::bigint;
   rate bigint; htg bigint; ref text;
 begin
-  perform private.require_write(p_pharmacy, 'sales.create');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'sales.create');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
-  sid := private.my_open_cash(p_pharmacy);
-  perform 1 from public.customers where pharmacy_id = p_pharmacy and id = p_customer for update;
+  sid := private.my_open_cash(p_establishment);
+  perform 1 from public.customers where establishment_id = p_establishment and id = p_customer for update;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   if method is null or method not in ('cash','moncash','natcash') or cur not in ('HTG','USD','DOP') or (method <> 'cash' and cur <> 'HTG')
      or amount is null or amount < 1 or amount > 100000000000 then raise exception 'BN:invalid_payment' using errcode = '22023'; end if;
@@ -2549,130 +2549,130 @@ begin
     ref := btrim(coalesce(p_payment ->> 'reference', ''));
     if length(ref) < 3 then raise exception 'BN:reference_required' using errcode = '22023'; end if;
   end if;
-  rate := private.rate_of(p_pharmacy, cur);
+  rate := private.rate_of(p_establishment, cur);
   htg := private.to_htg(amount, rate);
-  bal := private.balance_of(p_pharmacy, p_customer);
+  bal := private.balance_of(p_establishment, p_customer);
   if htg < 1 or htg > bal then raise exception 'BN:payment_over' using errcode = 'P0001'; end if;
-  insert into public.money_moves (pharmacy_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, reference, customer_id, actor_id)
-  values (p_pharmacy, sid, 'debt_payment', method, cur::public.currency_code, amount, htg, rate, ref, p_customer, auth.uid());
-  insert into public.customer_entries (pharmacy_id, customer_id, kind, amount_minor, actor_id)
-  values (p_pharmacy, p_customer, 'payment', -htg, auth.uid());
-  perform private.audit(p_pharmacy, 'customer.payment', 'customer', p_customer::text, jsonb_build_object('htg', htg, 'method', method));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('balance_minor', bal - htg));
+  insert into public.money_moves (establishment_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, reference, customer_id, actor_id)
+  values (p_establishment, sid, 'debt_payment', method, cur::public.currency_code, amount, htg, rate, ref, p_customer, auth.uid());
+  insert into public.customer_entries (establishment_id, customer_id, kind, amount_minor, actor_id)
+  values (p_establishment, p_customer, 'payment', -htg, auth.uid());
+  perform private.audit(p_establishment, 'customer.payment', 'customer', p_customer::text, jsonb_build_object('htg', htg, 'method', method));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('balance_minor', bal - htg));
 end $$;
 
 -- Tout sa ekran vant lan bezwen, selon wòl moun nan.
-create or replace function public.sales_snapshot(p_pharmacy uuid) returns jsonb
+create or replace function public.sales_snapshot(p_establishment uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare approver boolean; everyone boolean; decider boolean; mine record; day_start timestamptz;
 begin
-  if not (private.has_permission(p_pharmacy, 'sales.create') or private.has_permission(p_pharmacy, 'returns.decide')) then
+  if not (private.has_permission(p_establishment, 'sales.create') or private.has_permission(p_establishment, 'returns.decide')) then
     raise exception 'BN:forbidden' using errcode = '42501';
   end if;
-  approver := private.has_permission(p_pharmacy, 'sales.approve');
-  everyone := approver or private.has_permission(p_pharmacy, 'reports.finance');
-  decider := private.has_permission(p_pharmacy, 'returns.decide');
+  approver := private.has_permission(p_establishment, 'sales.approve');
+  everyone := approver or private.has_permission(p_establishment, 'reports.finance');
+  decider := private.has_permission(p_establishment, 'returns.decide');
   day_start := private.haiti_today()::timestamp at time zone 'America/Port-au-Prince';
-  select * into mine from public.cash_sessions where pharmacy_id = p_pharmacy and opened_by = auth.uid() and closed_at is null;
+  select * into mine from public.cash_sessions where establishment_id = p_establishment and opened_by = auth.uid() and closed_at is null;
   return jsonb_build_object(
-    'settings', coalesce((select to_jsonb(c) - 'pharmacy_id' - 'updated_at' from public.sales_settings c where c.pharmacy_id = p_pharmacy),
+    'settings', coalesce((select to_jsonb(c) - 'establishment_id' - 'updated_at' from public.sales_settings c where c.establishment_id = p_establishment),
       jsonb_build_object('max_discount_bp', 0, 'tax_enabled', false, 'tax_rate_bp', 1000, 'tax_included', true,
         'tax_number', null, 'usd_rate', null, 'dop_rate', null, 'receipt_footer', null)),
-    'exempt', coalesce((select jsonb_agg(id) from public.products where pharmacy_id = p_pharmacy and tax_exempt), '[]'::jsonb),
-    'last_counted', (select cs.counted from public.cash_sessions cs where cs.pharmacy_id = p_pharmacy and cs.closed_at is not null
-      and private.has_permission(p_pharmacy, 'cash.own') order by cs.closed_at desc, cs.id desc limit 1),
+    'exempt', coalesce((select jsonb_agg(id) from public.products where establishment_id = p_establishment and tax_exempt), '[]'::jsonb),
+    'last_counted', (select cs.counted from public.cash_sessions cs where cs.establishment_id = p_establishment and cs.closed_at is not null
+      and private.has_permission(p_establishment, 'cash.own') order by cs.closed_at desc, cs.id desc limit 1),
     -- Kesye a konte kès la san li pa wè sa sistèm nan ap tann ("expected" se pou apwobatè yo).
     'session', case when mine.id is not null then jsonb_build_object('id', mine.id, 'opened_at', mine.opened_at, 'opening', mine.opening,
-        'sales_count', (select count(*) from public.sales s where s.pharmacy_id = p_pharmacy and s.session_id = mine.id
-          and not exists (select 1 from public.sale_voids v where v.pharmacy_id = p_pharmacy and v.sale_id = s.id)))
-      || case when approver then jsonb_build_object('expected', private.cash_expected(p_pharmacy, mine.id)) else '{}'::jsonb end end,
+        'sales_count', (select count(*) from public.sales s where s.establishment_id = p_establishment and s.session_id = mine.id
+          and not exists (select 1 from public.sale_voids v where v.establishment_id = p_establishment and v.sale_id = s.id)))
+      || case when approver then jsonb_build_object('expected', private.cash_expected(p_establishment, mine.id)) else '{}'::jsonb end end,
     'sessions', coalesce((select jsonb_agg(x.row order by x.opened_at desc) from (
         select cs.opened_at, jsonb_build_object('id', cs.id, 'email', u.email, 'mine', cs.opened_by = auth.uid(), 'opened_at', cs.opened_at,
             'closed_at', cs.closed_at, 'note', cs.close_note,
             'counted', cs.counted, 'expected', case when cs.closed_at is not null then cs.expected
-                when everyone then private.cash_expected(p_pharmacy, cs.id) end,
+                when everyone then private.cash_expected(p_establishment, cs.id) end,
             'sales_count', t.n, 'sales_total_minor', t.total) row
         from public.cash_sessions cs
         left join auth.users u on u.id = cs.opened_by
         cross join lateral (select count(*) n, coalesce(sum(s.total_minor), 0)::bigint total from public.sales s
-            where s.pharmacy_id = p_pharmacy and s.session_id = cs.id
-              and not exists (select 1 from public.sale_voids v where v.pharmacy_id = p_pharmacy and v.sale_id = s.id)) t
-        where cs.pharmacy_id = p_pharmacy and (everyone or cs.opened_by = auth.uid())
+            where s.establishment_id = p_establishment and s.session_id = cs.id
+              and not exists (select 1 from public.sale_voids v where v.establishment_id = p_establishment and v.sale_id = s.id)) t
+        where cs.establishment_id = p_establishment and (everyone or cs.opened_by = auth.uid())
         order by cs.opened_at desc limit 20) x), '[]'::jsonb),
-    'customers', case when private.has_permission(p_pharmacy, 'sales.create') then coalesce((
+    'customers', case when private.has_permission(p_establishment, 'sales.create') then coalesce((
         select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'phone', c.phone, 'credit_limit_minor', c.credit_limit_minor,
           'balance_minor', coalesce(b.total, 0)) order by lower(c.name), c.id)
         from public.customers c
-        left join (select customer_id, sum(amount_minor)::bigint total from public.customer_entries where pharmacy_id = p_pharmacy group by customer_id) b
+        left join (select customer_id, sum(amount_minor)::bigint total from public.customer_entries where establishment_id = p_establishment group by customer_id) b
           on b.customer_id = c.id
-        where c.pharmacy_id = p_pharmacy), '[]'::jsonb) else '[]'::jsonb end,
+        where c.establishment_id = p_establishment), '[]'::jsonb) else '[]'::jsonb end,
     'approvals', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'needs', to_jsonb(a.needs), 'summary', a.summary, 'status', a.status,
-          'mine', a.requested_by = auth.uid(), 'can_decide', a.requested_by <> auth.uid() and private.can_decide(p_pharmacy, a.needs),
+          'mine', a.requested_by = auth.uid(), 'can_decide', a.requested_by <> auth.uid() and private.can_decide(p_establishment, a.needs),
           'expires_at', a.expires_at) order by a.created_at)
-        from public.approval_requests a where a.pharmacy_id = p_pharmacy and a.expires_at > now()
+        from public.approval_requests a where a.establishment_id = p_establishment and a.expires_at > now()
           and ((a.requested_by = auth.uid() and a.status in ('pending','approved','rejected'))
-            or (a.status = 'pending' and a.requested_by <> auth.uid() and private.can_decide(p_pharmacy, a.needs)))), '[]'::jsonb),
+            or (a.status = 'pending' and a.requested_by <> auth.uid() and private.can_decide(p_establishment, a.needs)))), '[]'::jsonb),
     'quarantine', case when decider or approver then coalesce((
         select jsonb_agg(jsonb_build_object('id', rl.id, 'receipt_no', s.receipt_no, 'name', sl.product_name, 'level', sl.unit_level,
           'base_unit', sl.unit_label, 'quantity', rl.quantity, 'reason', r.reason, 'created_at', r.created_at, 'regulated', sl.is_regulated) order by r.created_at)
         from public.return_lines rl
-        join public.sale_returns r on r.pharmacy_id = rl.pharmacy_id and r.id = rl.return_id
-        join public.sales s on s.pharmacy_id = rl.pharmacy_id and s.id = rl.sale_id
-        join public.sale_lines sl on sl.pharmacy_id = rl.pharmacy_id and sl.sale_id = rl.sale_id and sl.line_no = rl.line_no
-        where rl.pharmacy_id = p_pharmacy
-          and not exists (select 1 from public.return_decisions d where d.pharmacy_id = p_pharmacy and d.return_line_id = rl.id)), '[]'::jsonb) else '[]'::jsonb end,
+        join public.sale_returns r on r.establishment_id = rl.establishment_id and r.id = rl.return_id
+        join public.sales s on s.establishment_id = rl.establishment_id and s.id = rl.sale_id
+        join public.sale_lines sl on sl.establishment_id = rl.establishment_id and sl.sale_id = rl.sale_id and sl.line_no = rl.line_no
+        where rl.establishment_id = p_establishment
+          and not exists (select 1 from public.return_decisions d where d.establishment_id = p_establishment and d.return_line_id = rl.id)), '[]'::jsonb) else '[]'::jsonb end,
     'today', (select jsonb_build_object('count', count(*), 'total_minor', coalesce(sum(s.total_minor), 0),
         'credit_minor', coalesce(sum(s.credit_minor), 0),
-        'refunds_minor', (select coalesce(sum(r.refund_minor), 0) from public.sale_returns r where r.pharmacy_id = p_pharmacy and r.created_at >= day_start
+        'refunds_minor', (select coalesce(sum(r.refund_minor), 0) from public.sale_returns r where r.establishment_id = p_establishment and r.created_at >= day_start
           and (everyone or r.recorded_by = auth.uid())))
-      from public.sales s where s.pharmacy_id = p_pharmacy and s.created_at >= day_start and (everyone or s.cashier_id = auth.uid())
-        and not exists (select 1 from public.sale_voids v where v.pharmacy_id = p_pharmacy and v.sale_id = s.id)));
+      from public.sales s where s.establishment_id = p_establishment and s.created_at >= day_start and (everyone or s.cashier_id = auth.uid())
+        and not exists (select 1 from public.sale_voids v where v.establishment_id = p_establishment and v.sale_id = s.id)));
 end $$;
 
-create or replace function public.sales_list(p_pharmacy uuid, p_before bigint default null, p_receipt bigint default null) returns jsonb
+create or replace function public.sales_list(p_establishment uuid, p_before bigint default null, p_receipt bigint default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare everyone boolean;
 begin
-  if not private.has_permission(p_pharmacy, 'sales.create') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
-  everyone := private.has_permission(p_pharmacy, 'sales.approve') or private.has_permission(p_pharmacy, 'reports.finance');
+  if not private.has_permission(p_establishment, 'sales.create') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
+  everyone := private.has_permission(p_establishment, 'sales.approve') or private.has_permission(p_establishment, 'reports.finance');
   return coalesce((select jsonb_agg(x.row order by x.receipt_no desc) from (
     select s.receipt_no, jsonb_build_object('id', s.id, 'receipt_no', s.receipt_no, 'total_minor', s.total_minor, 'credit_minor', s.credit_minor,
       'created_at', s.created_at, 'customer_name', c.name, 'voided', v.sale_id is not null,
-      'returned_minor', (select coalesce(sum(r.refund_minor), 0) from public.sale_returns r where r.pharmacy_id = p_pharmacy and r.sale_id = s.id)) row
+      'returned_minor', (select coalesce(sum(r.refund_minor), 0) from public.sale_returns r where r.establishment_id = p_establishment and r.sale_id = s.id)) row
     from public.sales s
-    left join public.customers c on c.pharmacy_id = s.pharmacy_id and c.id = s.customer_id
-    left join public.sale_voids v on v.pharmacy_id = s.pharmacy_id and v.sale_id = s.id
-    where s.pharmacy_id = p_pharmacy and (everyone or s.cashier_id = auth.uid())
+    left join public.customers c on c.establishment_id = s.establishment_id and c.id = s.customer_id
+    left join public.sale_voids v on v.establishment_id = s.establishment_id and v.sale_id = s.id
+    where s.establishment_id = p_establishment and (everyone or s.cashier_id = auth.uid())
       and (p_before is null or s.receipt_no < p_before) and (p_receipt is null or s.receipt_no = p_receipt)
     order by s.receipt_no desc limit 30) x), '[]'::jsonb);
 end $$;
 
-create or replace function public.sale_detail(p_pharmacy uuid, p_sale uuid) returns jsonb
+create or replace function public.sale_detail(p_establishment uuid, p_sale uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare s record; everyone boolean;
 begin
-  if not private.has_permission(p_pharmacy, 'sales.create') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
-  everyone := private.has_permission(p_pharmacy, 'sales.approve') or private.has_permission(p_pharmacy, 'reports.finance');
-  select * into s from public.sales where pharmacy_id = p_pharmacy and id = p_sale and (everyone or cashier_id = auth.uid());
+  if not private.has_permission(p_establishment, 'sales.create') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
+  everyone := private.has_permission(p_establishment, 'sales.approve') or private.has_permission(p_establishment, 'reports.finance');
+  select * into s from public.sales where establishment_id = p_establishment and id = p_sale and (everyone or cashier_id = auth.uid());
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
-  return (to_jsonb(s) - 'pharmacy_id' - 'approval_id' - 'approved_by' - 'cashier_id') || jsonb_build_object(
-    'pharmacy', (select jsonb_build_object('name', ph.name, 'address', ph.address, 'phone', ph.phone, 'city', ci.name)
-                 from public.pharmacies ph join public.cities ci on ci.id = ph.city_id where ph.id = p_pharmacy),
+  return (to_jsonb(s) - 'establishment_id' - 'approval_id' - 'approved_by' - 'cashier_id') || jsonb_build_object(
+    'establishment', (select jsonb_build_object('name', ph.name, 'address', ph.address, 'phone', ph.phone, 'city', ci.name)
+                 from public.establishments ph join public.cities ci on ci.id = ph.city_id where ph.id = p_establishment),
     'cashier', (select split_part(u.email::text, '@', 1) from auth.users u where u.id = s.cashier_id),
     'approved', s.approved_by is not null,
-    'tax_number', (select tax_number from public.sales_settings where pharmacy_id = p_pharmacy),
-    'footer', (select receipt_footer from public.sales_settings where pharmacy_id = p_pharmacy),
-    'customer_name', (select name from public.customers where pharmacy_id = p_pharmacy and id = s.customer_id),
-    'session_open', (select closed_at is null from public.cash_sessions where pharmacy_id = p_pharmacy and id = s.session_id),
-    'void', (select jsonb_build_object('reason', reason, 'at', voided_at) from public.sale_voids where pharmacy_id = p_pharmacy and sale_id = p_sale),
+    'tax_number', (select tax_number from public.sales_settings where establishment_id = p_establishment),
+    'footer', (select receipt_footer from public.sales_settings where establishment_id = p_establishment),
+    'customer_name', (select name from public.customers where establishment_id = p_establishment and id = s.customer_id),
+    'session_open', (select closed_at is null from public.cash_sessions where establishment_id = p_establishment and id = s.session_id),
+    'void', (select jsonb_build_object('reason', reason, 'at', voided_at) from public.sale_voids where establishment_id = p_establishment and sale_id = p_sale),
     'lines', (select jsonb_agg(jsonb_build_object('line_no', l.line_no, 'name', l.product_name, 'level', l.unit_level, 'base_unit', l.unit_label,
         'quantity', l.quantity, 'unit_price_minor', l.unit_price_minor, 'gross_minor', l.gross_minor, 'total_minor', l.total_minor,
-        'returned', (select coalesce(sum(quantity), 0) from public.return_lines r where r.pharmacy_id = p_pharmacy and r.sale_id = p_sale and r.line_no = l.line_no))
-        order by l.line_no) from public.sale_lines l where l.pharmacy_id = p_pharmacy and l.sale_id = p_sale),
+        'returned', (select coalesce(sum(quantity), 0) from public.return_lines r where r.establishment_id = p_establishment and r.sale_id = p_sale and r.line_no = l.line_no))
+        order by l.line_no) from public.sale_lines l where l.establishment_id = p_establishment and l.sale_id = p_sale),
     'payments', coalesce((select jsonb_agg(jsonb_build_object('method', method, 'currency', currency, 'amount_minor', amount_minor, 'reference', reference)
-        order by created_at, id) from public.money_moves where pharmacy_id = p_pharmacy and sale_id = p_sale and kind = 'sale'), '[]'::jsonb),
+        order by created_at, id) from public.money_moves where establishment_id = p_establishment and sale_id = p_sale and kind = 'sale'), '[]'::jsonb),
     'returns', coalesce((select jsonb_agg(jsonb_build_object('refund_minor', refund_minor, 'debt_part_minor', debt_part_minor, 'method', money_method,
-        'reason', reason, 'at', created_at) order by created_at) from public.sale_returns where pharmacy_id = p_pharmacy and sale_id = p_sale), '[]'::jsonb));
+        'reason', reason, 'at', created_at) order by created_at) from public.sale_returns where establishment_id = p_establishment and sale_id = p_sale), '[]'::jsonb));
 end $$;
 
 do $do$
@@ -2701,7 +2701,7 @@ end $do$;
 
 -- ---------- Tablo yo ----------
 create table if not exists public.suppliers (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   id uuid not null,
   name text not null check (length(btrim(name)) between 2 and 120),
   phone text check (length(phone) <= 40),
@@ -2712,12 +2712,12 @@ create table if not exists public.suppliers (
   created_by uuid not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  primary key (pharmacy_id, id)
+  primary key (establishment_id, id)
 );
-create unique index if not exists suppliers_active_name on public.suppliers (pharmacy_id, lower(btrim(name))) where status = 'active';
+create unique index if not exists suppliers_active_name on public.suppliers (establishment_id, lower(btrim(name))) where status = 'active';
 
 create table if not exists public.purchase_orders (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   id uuid not null,
   no bigint not null,
   supplier_id uuid not null,
@@ -2729,27 +2729,27 @@ create table if not exists public.purchase_orders (
   created_at timestamptz not null default now(),
   ordered_at timestamptz,
   closed_at timestamptz,
-  primary key (pharmacy_id, id),
-  unique (pharmacy_id, no),
-  foreign key (pharmacy_id, supplier_id) references public.suppliers (pharmacy_id, id)
+  primary key (establishment_id, id),
+  unique (establishment_id, no),
+  foreign key (establishment_id, supplier_id) references public.suppliers (establishment_id, id)
 );
-create index if not exists po_supplier_idx on public.purchase_orders (pharmacy_id, supplier_id);
+create index if not exists po_supplier_idx on public.purchase_orders (establishment_id, supplier_id);
 
 create table if not exists public.po_lines (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   po_id uuid not null,
   line_no int not null check (line_no between 1 and 200),
   product_id uuid not null,
   level text not null,
   quantity bigint not null check (quantity between 1 and 1000000),
   unit_cost_minor bigint not null check (unit_cost_minor between 0 and 100000000000),
-  primary key (pharmacy_id, po_id, line_no),
-  foreign key (pharmacy_id, po_id) references public.purchase_orders (pharmacy_id, id),
-  foreign key (pharmacy_id, product_id) references public.products (pharmacy_id, id)
+  primary key (establishment_id, po_id, line_no),
+  foreign key (establishment_id, po_id) references public.purchase_orders (establishment_id, id),
+  foreign key (establishment_id, product_id) references public.products (establishment_id, id)
 );
 
 create table if not exists public.goods_receipts (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   id uuid not null,
   no bigint not null,
   supplier_id uuid not null,
@@ -2760,16 +2760,16 @@ create table if not exists public.goods_receipts (
   note text check (length(note) <= 500),
   actor_id uuid not null,
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, id),
-  unique (pharmacy_id, no),
-  foreign key (pharmacy_id, supplier_id) references public.suppliers (pharmacy_id, id),
-  foreign key (pharmacy_id, po_id) references public.purchase_orders (pharmacy_id, id)
+  primary key (establishment_id, id),
+  unique (establishment_id, no),
+  foreign key (establishment_id, supplier_id) references public.suppliers (establishment_id, id),
+  foreign key (establishment_id, po_id) references public.purchase_orders (establishment_id, id)
 );
-create unique index if not exists receipts_invoice_once on public.goods_receipts (pharmacy_id, supplier_id, lower(btrim(invoice_no))) where invoice_no is not null;
-create index if not exists receipts_po_idx on public.goods_receipts (pharmacy_id, po_id);
+create unique index if not exists receipts_invoice_once on public.goods_receipts (establishment_id, supplier_id, lower(btrim(invoice_no))) where invoice_no is not null;
+create index if not exists receipts_po_idx on public.goods_receipts (establishment_id, po_id);
 
 create table if not exists public.receipt_lines (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   receipt_id uuid not null,
   line_no int not null check (line_no between 1 and 200),
   po_line_no int,
@@ -2780,15 +2780,15 @@ create table if not exists public.receipt_lines (
   lot_number text,
   expiry_date date,
   movement_id bigint not null,
-  primary key (pharmacy_id, receipt_id, line_no),
-  foreign key (pharmacy_id, receipt_id) references public.goods_receipts (pharmacy_id, id),
-  foreign key (pharmacy_id, product_id) references public.products (pharmacy_id, id),
-  foreign key (pharmacy_id, movement_id) references public.stock_movements (pharmacy_id, id)
+  primary key (establishment_id, receipt_id, line_no),
+  foreign key (establishment_id, receipt_id) references public.goods_receipts (establishment_id, id),
+  foreign key (establishment_id, product_id) references public.products (establishment_id, id),
+  foreign key (establishment_id, movement_id) references public.stock_movements (establishment_id, id)
 );
-create index if not exists receipt_lines_product_idx on public.receipt_lines (pharmacy_id, product_id);
+create index if not exists receipt_lines_product_idx on public.receipt_lines (establishment_id, product_id);
 
 create table if not exists public.supplier_entries (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   id uuid not null,
   supplier_id uuid not null,
   kind text not null check (kind in ('invoice','payment')),
@@ -2800,12 +2800,12 @@ create table if not exists public.supplier_entries (
   note text check (length(note) <= 300),
   actor_id uuid not null,
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, id),
+  primary key (establishment_id, id),
   check ((kind = 'invoice' and amount_minor > 0) or (kind = 'payment' and amount_minor < 0)),
-  foreign key (pharmacy_id, supplier_id) references public.suppliers (pharmacy_id, id),
-  foreign key (pharmacy_id, receipt_id) references public.goods_receipts (pharmacy_id, id)
+  foreign key (establishment_id, supplier_id) references public.suppliers (establishment_id, id),
+  foreign key (establishment_id, receipt_id) references public.goods_receipts (establishment_id, id)
 );
-create index if not exists supplier_entries_idx on public.supplier_entries (pharmacy_id, supplier_id, currency);
+create index if not exists supplier_entries_idx on public.supplier_entries (establishment_id, supplier_id, currency);
 
 do $do$
 declare t text;
@@ -2859,58 +2859,58 @@ end $$;
 create or replace function private.po_received(p uuid, po uuid, ln int) returns bigint
 language sql stable security definer set search_path = '' as $$
   select coalesce(sum(rl.quantity), 0)::bigint from public.receipt_lines rl
-  join public.goods_receipts gr on gr.pharmacy_id = rl.pharmacy_id and gr.id = rl.receipt_id
-  where gr.pharmacy_id = p and gr.po_id = po and rl.po_line_no = ln;
+  join public.goods_receipts gr on gr.establishment_id = rl.establishment_id and gr.id = rl.receipt_id
+  where gr.establishment_id = p and gr.po_id = po and rl.po_line_no = ln;
 $$;
 
 create or replace function private.supplier_balance(p uuid, s uuid, cur public.currency_code) returns bigint
 language sql stable security definer set search_path = '' as $$
-  select coalesce(sum(amount_minor), 0)::bigint from public.supplier_entries where pharmacy_id = p and supplier_id = s and currency = cur;
+  select coalesce(sum(amount_minor), 0)::bigint from public.supplier_entries where establishment_id = p and supplier_id = s and currency = cur;
 $$;
 
 -- ---------- RPC: founisè ----------
-create or replace function public.save_supplier(p_pharmacy uuid, p_supplier jsonb) returns uuid
+create or replace function public.save_supplier(p_establishment uuid, p_supplier jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare sid uuid := (p_supplier ->> 'id')::uuid; old public.suppliers%rowtype; st text := coalesce(p_supplier ->> 'status', 'active'); nm text := btrim(p_supplier ->> 'name');
 begin
-  perform private.require_buy_write(p_pharmacy);
+  perform private.require_buy_write(p_establishment);
   if sid is null or st not in ('active','archived') or nm is null or length(nm) < 2 or length(nm) > 120 then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
-  perform pg_advisory_xact_lock(hashtextextended('supplier:' || p_pharmacy::text, 0));
-  select * into old from public.suppliers where pharmacy_id = p_pharmacy and id = sid for update;
-  if st = 'active' and exists (select 1 from public.suppliers s where s.pharmacy_id = p_pharmacy and s.status = 'active' and s.id <> sid and lower(btrim(s.name)) = lower(nm)) then
+  perform pg_advisory_xact_lock(hashtextextended('supplier:' || p_establishment::text, 0));
+  select * into old from public.suppliers where establishment_id = p_establishment and id = sid for update;
+  if st = 'active' and exists (select 1 from public.suppliers s where s.establishment_id = p_establishment and s.status = 'active' and s.id <> sid and lower(btrim(s.name)) = lower(nm)) then
     raise exception 'BN:duplicate_name' using errcode = 'P0001';
   end if;
-  insert into public.suppliers (pharmacy_id, id, name, phone, email, address, notes, status, created_by)
-  values (p_pharmacy, sid, nm, private.text_or_null(p_supplier ->> 'phone'), private.text_or_null(p_supplier ->> 'email'),
+  insert into public.suppliers (establishment_id, id, name, phone, email, address, notes, status, created_by)
+  values (p_establishment, sid, nm, private.text_or_null(p_supplier ->> 'phone'), private.text_or_null(p_supplier ->> 'email'),
     private.text_or_null(p_supplier ->> 'address'), private.text_or_null(p_supplier ->> 'notes'), st, auth.uid())
-  on conflict (pharmacy_id, id) do update set name = excluded.name, phone = excluded.phone, email = excluded.email,
+  on conflict (establishment_id, id) do update set name = excluded.name, phone = excluded.phone, email = excluded.email,
     address = excluded.address, notes = excluded.notes, status = excluded.status, updated_at = now();
-  perform private.audit(p_pharmacy, case when old.id is null then 'supplier.created' when old.status <> st then 'supplier.' || st else 'supplier.updated' end,
+  perform private.audit(p_establishment, case when old.id is null then 'supplier.created' when old.status <> st then 'supplier.' || st else 'supplier.updated' end,
     'supplier', sid::text, jsonb_build_object('name', nm));
   return sid;
 end $$;
 
 -- ---------- RPC: bon lachat ----------
-create or replace function public.save_po(p_pharmacy uuid, p_po jsonb) returns uuid
+create or replace function public.save_po(p_establishment uuid, p_po jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare pid uuid := (p_po ->> 'id')::uuid; sid uuid := (p_po ->> 'supplier_id')::uuid; cur public.currency_code; old public.purchase_orders%rowtype;
   l jsonb; n int := 0; pr record; qty bigint; cost bigint; lv text; seen text[] := '{}'; arr jsonb := p_po -> 'lines'; exp date;
 begin
-  perform private.require_buy_write(p_pharmacy);
+  perform private.require_buy_write(p_establishment);
   if pid is null or sid is null or arr is null or jsonb_typeof(arr) <> 'array' then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
   cur := private.valid_currency(p_po ->> 'currency');
   if jsonb_array_length(arr) < 1 or jsonb_array_length(arr) > 200 then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
   if (p_po ->> 'expected_date') is not null then exp := (p_po ->> 'expected_date')::date; end if;
-  perform pg_advisory_xact_lock(hashtextextended('po:' || p_pharmacy::text || pid::text, 0));
-  if not exists (select 1 from public.suppliers where pharmacy_id = p_pharmacy and id = sid and status = 'active') then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
-  select * into old from public.purchase_orders where pharmacy_id = p_pharmacy and id = pid for update;
+  perform pg_advisory_xact_lock(hashtextextended('po:' || p_establishment::text || pid::text, 0));
+  if not exists (select 1 from public.suppliers where establishment_id = p_establishment and id = sid and status = 'active') then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
+  select * into old from public.purchase_orders where establishment_id = p_establishment and id = pid for update;
   if found then
     if old.status <> 'draft' then raise exception 'BN:not_draft' using errcode = 'P0001'; end if;
-    update public.purchase_orders set supplier_id = sid, currency = cur, expected_date = exp, note = private.text_or_null(p_po ->> 'note') where pharmacy_id = p_pharmacy and id = pid;
-    delete from public.po_lines where pharmacy_id = p_pharmacy and po_id = pid;
+    update public.purchase_orders set supplier_id = sid, currency = cur, expected_date = exp, note = private.text_or_null(p_po ->> 'note') where establishment_id = p_establishment and id = pid;
+    delete from public.po_lines where establishment_id = p_establishment and po_id = pid;
   else
-    insert into public.purchase_orders (pharmacy_id, id, no, supplier_id, currency, expected_date, note, created_by)
-    values (p_pharmacy, pid, private.next_no(p_pharmacy, 'po'), sid, cur, exp, private.text_or_null(p_po ->> 'note'), auth.uid());
+    insert into public.purchase_orders (establishment_id, id, no, supplier_id, currency, expected_date, note, created_by)
+    values (p_establishment, pid, private.next_no(p_establishment, 'po'), sid, cur, exp, private.text_or_null(p_po ->> 'note'), auth.uid());
   end if;
   for l in select * from jsonb_array_elements(arr) loop
     n := n + 1;
@@ -2918,62 +2918,62 @@ begin
     cost := private.nat(l -> 'unit_cost_minor', 0, 100000000000, 'invalid_cost');
     if cost * qty > 100000000000 then raise exception 'BN:invalid_cost' using errcode = '22023'; end if;
     lv := coalesce(l ->> 'level', 'base');
-    select p.id, p.status into pr from public.products p where p.pharmacy_id = p_pharmacy and p.id = (l ->> 'product_id')::uuid;
+    select p.id, p.status into pr from public.products p where p.establishment_id = p_establishment and p.id = (l ->> 'product_id')::uuid;
     if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
     if pr.status <> 'active' then raise exception 'BN:archived' using errcode = 'P0001'; end if;
-    if not exists (select 1 from public.product_units u where u.pharmacy_id = p_pharmacy and u.product_id = pr.id and u.level = lv) then
+    if not exists (select 1 from public.product_units u where u.establishment_id = p_establishment and u.product_id = pr.id and u.level = lv) then
       raise exception 'BN:invalid_units' using errcode = '22023';
     end if;
     if (pr.id::text || '|' || lv) = any (seen) then raise exception 'BN:duplicate_line' using errcode = '22023'; end if;
     seen := seen || (pr.id::text || '|' || lv);
-    insert into public.po_lines (pharmacy_id, po_id, line_no, product_id, level, quantity, unit_cost_minor) values (p_pharmacy, pid, n, pr.id, lv, qty, cost);
+    insert into public.po_lines (establishment_id, po_id, line_no, product_id, level, quantity, unit_cost_minor) values (p_establishment, pid, n, pr.id, lv, qty, cost);
   end loop;
-  perform private.audit(p_pharmacy, case when old.id is null then 'po.created' else 'po.updated' end, 'purchase_order', pid::text, jsonb_build_object('lines', n));
+  perform private.audit(p_establishment, case when old.id is null then 'po.created' else 'po.updated' end, 'purchase_order', pid::text, jsonb_build_object('lines', n));
   return pid;
 end $$;
 
-create or replace function public.order_po(p_pharmacy uuid, p_po uuid) returns void
+create or replace function public.order_po(p_establishment uuid, p_po uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare po public.purchase_orders%rowtype;
 begin
-  perform private.require_buy_write(p_pharmacy);
-  select * into po from public.purchase_orders where pharmacy_id = p_pharmacy and id = p_po for update;
+  perform private.require_buy_write(p_establishment);
+  select * into po from public.purchase_orders where establishment_id = p_establishment and id = p_po for update;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   if po.status <> 'draft' then raise exception 'BN:invalid_state' using errcode = 'P0001'; end if;
-  if not exists (select 1 from public.po_lines where pharmacy_id = p_pharmacy and po_id = p_po) then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
-  update public.purchase_orders set status = 'ordered', ordered_at = now() where pharmacy_id = p_pharmacy and id = p_po;
-  perform private.audit(p_pharmacy, 'po.ordered', 'purchase_order', p_po::text, jsonb_build_object('no', po.no));
+  if not exists (select 1 from public.po_lines where establishment_id = p_establishment and po_id = p_po) then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
+  update public.purchase_orders set status = 'ordered', ordered_at = now() where establishment_id = p_establishment and id = p_po;
+  perform private.audit(p_establishment, 'po.ordered', 'purchase_order', p_po::text, jsonb_build_object('no', po.no));
 end $$;
 
-create or replace function public.cancel_po(p_pharmacy uuid, p_po uuid, p_reason text default null) returns void
+create or replace function public.cancel_po(p_establishment uuid, p_po uuid, p_reason text default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare po public.purchase_orders%rowtype;
 begin
-  perform private.require_buy_write(p_pharmacy);
-  select * into po from public.purchase_orders where pharmacy_id = p_pharmacy and id = p_po for update;
+  perform private.require_buy_write(p_establishment);
+  select * into po from public.purchase_orders where establishment_id = p_establishment and id = p_po for update;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   if po.status not in ('draft','ordered') then raise exception 'BN:invalid_state' using errcode = 'P0001'; end if;
-  if exists (select 1 from public.goods_receipts where pharmacy_id = p_pharmacy and po_id = p_po) then raise exception 'BN:has_receipts' using errcode = 'P0001'; end if;
-  update public.purchase_orders set status = 'cancelled', closed_at = now() where pharmacy_id = p_pharmacy and id = p_po;
-  perform private.audit(p_pharmacy, 'po.cancelled', 'purchase_order', p_po::text, jsonb_build_object('no', po.no, 'reason', left(p_reason, 200)));
+  if exists (select 1 from public.goods_receipts where establishment_id = p_establishment and po_id = p_po) then raise exception 'BN:has_receipts' using errcode = 'P0001'; end if;
+  update public.purchase_orders set status = 'cancelled', closed_at = now() where establishment_id = p_establishment and id = p_po;
+  perform private.audit(p_establishment, 'po.cancelled', 'purchase_order', p_po::text, jsonb_build_object('no', po.no, 'reason', left(p_reason, 200)));
 end $$;
 
 -- Fèmen yon bon ki resevwa yon pati sèlman (sa ki rete a pa pral vini).
-create or replace function public.close_po(p_pharmacy uuid, p_po uuid, p_reason text default null) returns void
+create or replace function public.close_po(p_establishment uuid, p_po uuid, p_reason text default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare po public.purchase_orders%rowtype;
 begin
-  perform private.require_buy_write(p_pharmacy);
-  select * into po from public.purchase_orders where pharmacy_id = p_pharmacy and id = p_po for update;
+  perform private.require_buy_write(p_establishment);
+  select * into po from public.purchase_orders where establishment_id = p_establishment and id = p_po for update;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   if po.status <> 'partial' then raise exception 'BN:invalid_state' using errcode = 'P0001'; end if;
-  update public.purchase_orders set status = 'closed', closed_at = now() where pharmacy_id = p_pharmacy and id = p_po;
-  perform private.audit(p_pharmacy, 'po.closed', 'purchase_order', p_po::text, jsonb_build_object('no', po.no, 'reason', left(p_reason, 200)));
+  update public.purchase_orders set status = 'closed', closed_at = now() where establishment_id = p_establishment and id = p_po;
+  perform private.audit(p_establishment, 'po.closed', 'purchase_order', p_po::text, jsonb_build_object('no', po.no, 'reason', left(p_reason, 200)));
 end $$;
 
 -- ---------- RPC: resepsyon machandiz ----------
 -- id resepsyon an = p_op (aparèy la kreye l). Menm demann lan pa janm antre stock la de fwa.
-create or replace function public.receive_goods(p_pharmacy uuid, p_op uuid, p_receipt jsonb) returns jsonb
+create or replace function public.receive_goods(p_establishment uuid, p_op uuid, p_receipt jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','receive','x',p_receipt); done jsonb;
   sid uuid := (p_receipt ->> 'supplier_id')::uuid; poid uuid := (p_receipt ->> 'po_id')::uuid; cur public.currency_code;
@@ -2981,17 +2981,17 @@ declare request jsonb := jsonb_build_object('k','receive','x',p_receipt); done j
   qty bigint; cost bigint; pln int; inv text := private.text_or_null(p_receipt ->> 'invoice_no'); rno bigint; mid bigint; st text;
   lines jsonb := '[]'::jsonb; have bigint; got bigint; rid uuid := p_op; pol public.po_lines%rowtype; lv text; expd date; lotn text;
 begin
-  perform private.require_buy_write(p_pharmacy);
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_buy_write(p_establishment);
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
   if sid is null or arr is null or jsonb_typeof(arr) <> 'array' or jsonb_array_length(arr) < 1 or jsonb_array_length(arr) > 200 then
     raise exception 'BN:invalid_operation' using errcode = '22023';
   end if;
   if inv is not null and length(inv) > 60 then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
-  select * into sup from public.suppliers where pharmacy_id = p_pharmacy and id = sid for update;
+  select * into sup from public.suppliers where establishment_id = p_establishment and id = sid for update;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   if poid is not null then
-    select * into po from public.purchase_orders where pharmacy_id = p_pharmacy and id = poid for update;
+    select * into po from public.purchase_orders where establishment_id = p_establishment and id = poid for update;
     if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
     if po.status not in ('ordered','partial') then raise exception 'BN:invalid_state' using errcode = 'P0001'; end if;
     if po.supplier_id <> sid then raise exception 'BN:supplier_mismatch' using errcode = 'P0001'; end if;
@@ -3000,7 +3000,7 @@ begin
   else
     cur := private.valid_currency(p_receipt ->> 'currency');
   end if;
-  if inv is not null and exists (select 1 from public.goods_receipts g where g.pharmacy_id = p_pharmacy and g.supplier_id = sid and lower(btrim(g.invoice_no)) = lower(btrim(inv))) then
+  if inv is not null and exists (select 1 from public.goods_receipts g where g.establishment_id = p_establishment and g.supplier_id = sid and lower(btrim(g.invoice_no)) = lower(btrim(inv))) then
     raise exception 'BN:duplicate_invoice' using errcode = 'P0001';
   end if;
   -- Pas 1: verifye tout liy yo anvan nou ekri anyen.
@@ -3015,9 +3015,9 @@ begin
       if (l ->> 'po_line_no') is not null then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
     else
       pln := private.nat(l -> 'po_line_no', 1, 200, 'invalid_operation')::int;
-      select * into pol from public.po_lines where pharmacy_id = p_pharmacy and po_id = poid and line_no = pln;
+      select * into pol from public.po_lines where establishment_id = p_establishment and po_id = poid and line_no = pln;
       if not found or pol.product_id <> (l ->> 'product_id')::uuid or pol.level <> lv then raise exception 'BN:po_line_mismatch' using errcode = 'P0001'; end if;
-      have := private.po_received(p_pharmacy, poid, pln);
+      have := private.po_received(p_establishment, poid, pln);
       got := coalesce((select sum(private.nat(x -> 'quantity', 1, 1000000, 'invalid_quantity')) from jsonb_array_elements(arr) x where (x ->> 'po_line_no')::int = pln), 0);
       if have + got > pol.quantity then raise exception 'BN:over_receipt' using errcode = 'P0001'; end if;
     end if;
@@ -3025,142 +3025,142 @@ begin
       'lot', private.text_or_null(l ->> 'lot_number'), 'expiry', l ->> 'expiry'));
     pln := null;
   end loop;
-  rno := private.next_no(p_pharmacy, 'receipt');
-  insert into public.goods_receipts (pharmacy_id, id, no, supplier_id, po_id, invoice_no, currency, total_minor, note, actor_id)
-  values (p_pharmacy, rid, rno, sid, poid, inv, cur, total, private.text_or_null(p_receipt ->> 'note'), auth.uid());
+  rno := private.next_no(p_establishment, 'receipt');
+  insert into public.goods_receipts (establishment_id, id, no, supplier_id, po_id, invoice_no, currency, total_minor, note, actor_id)
+  values (p_establishment, rid, rno, sid, poid, inv, cur, total, private.text_or_null(p_receipt ->> 'note'), auth.uid());
   -- Pas 2: mete stock la (menm règ ak stock_in: lo, ekspirasyon, pwodui kontwole).
   for l in select * from jsonb_array_elements(lines) loop
-    mid := private.write_stock_in(p_pharmacy, md5(p_op::text || ':rcv:' || (l ->> 'line_no'))::uuid, jsonb_build_object(
+    mid := private.write_stock_in(p_establishment, md5(p_op::text || ':rcv:' || (l ->> 'line_no'))::uuid, jsonb_build_object(
       'product_id', l ->> 'product_id', 'level', l ->> 'level', 'quantity', (l ->> 'quantity')::bigint,
       'lot_number', l ->> 'lot', 'expiry', l ->> 'expiry', 'cost_minor', (l ->> 'cost')::bigint * (l ->> 'quantity')::bigint,
       'cost_currency', cur::text, 'supplier', sup.name, 'note', 'Resepsyon #' || rno));
     lotn := l ->> 'lot';
     expd := case when (l ->> 'expiry') is null then null else (l ->> 'expiry')::date end;
-    insert into public.receipt_lines (pharmacy_id, receipt_id, line_no, po_line_no, product_id, level, quantity, unit_cost_minor, lot_number, expiry_date, movement_id)
-    values (p_pharmacy, rid, (l ->> 'line_no')::int, (l ->> 'po_line_no')::int, (l ->> 'product_id')::uuid, l ->> 'level', (l ->> 'quantity')::bigint,
+    insert into public.receipt_lines (establishment_id, receipt_id, line_no, po_line_no, product_id, level, quantity, unit_cost_minor, lot_number, expiry_date, movement_id)
+    values (p_establishment, rid, (l ->> 'line_no')::int, (l ->> 'po_line_no')::int, (l ->> 'product_id')::uuid, l ->> 'level', (l ->> 'quantity')::bigint,
       (l ->> 'cost')::bigint, lotn, expd, mid);
   end loop;
   if total > 0 then
-    insert into public.supplier_entries (pharmacy_id, id, supplier_id, kind, currency, amount_minor, receipt_id, actor_id)
-    values (p_pharmacy, md5(p_op::text || ':inv')::uuid, sid, 'invoice', cur, total, rid, auth.uid());
+    insert into public.supplier_entries (establishment_id, id, supplier_id, kind, currency, amount_minor, receipt_id, actor_id)
+    values (p_establishment, md5(p_op::text || ':inv')::uuid, sid, 'invoice', cur, total, rid, auth.uid());
   end if;
   st := null;
   if poid is not null then
-    st := case when exists (select 1 from public.po_lines pl where pl.pharmacy_id = p_pharmacy and pl.po_id = poid and private.po_received(p_pharmacy, poid, pl.line_no) < pl.quantity)
+    st := case when exists (select 1 from public.po_lines pl where pl.establishment_id = p_establishment and pl.po_id = poid and private.po_received(p_establishment, poid, pl.line_no) < pl.quantity)
       then 'partial' else 'received' end;
-    update public.purchase_orders set status = st, closed_at = case when st = 'received' then now() else null end where pharmacy_id = p_pharmacy and id = poid;
+    update public.purchase_orders set status = st, closed_at = case when st = 'received' then now() else null end where establishment_id = p_establishment and id = poid;
   end if;
-  perform private.audit(p_pharmacy, 'purchase.received', 'goods_receipt', rid::text, jsonb_build_object('no', rno, 'supplier', sup.name, 'lines', n, 'po', po.no));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('receipt_id', rid, 'no', rno, 'total_minor', total, 'po_status', st));
+  perform private.audit(p_establishment, 'purchase.received', 'goods_receipt', rid::text, jsonb_build_object('no', rno, 'supplier', sup.name, 'lines', n, 'po', po.no));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('receipt_id', rid, 'no', rno, 'total_minor', total, 'po_status', st));
 end $$;
 
 -- ---------- RPC: peman founisè ----------
-create or replace function public.pay_supplier(p_pharmacy uuid, p_op uuid, p_payment jsonb) returns jsonb
+create or replace function public.pay_supplier(p_establishment uuid, p_op uuid, p_payment jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','supplier_pay','x',p_payment); done jsonb; sid uuid := (p_payment ->> 'supplier_id')::uuid; cur public.currency_code;
   amt bigint; bal bigint; meth text := coalesce(p_payment ->> 'method', 'cash');
 begin
-  perform private.require_buy_write(p_pharmacy);
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_buy_write(p_establishment);
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
   if sid is null or meth not in ('cash','moncash','natcash','bank','check','other') then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
   cur := private.valid_currency(p_payment ->> 'currency');
   amt := private.nat(p_payment -> 'amount_minor', 1, 100000000000000, 'invalid_amount');
-  perform 1 from public.suppliers where pharmacy_id = p_pharmacy and id = sid for update;
+  perform 1 from public.suppliers where establishment_id = p_establishment and id = sid for update;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
-  bal := private.supplier_balance(p_pharmacy, sid, cur);
+  bal := private.supplier_balance(p_establishment, sid, cur);
   if amt > bal then raise exception 'BN:overpay' using errcode = 'P0001'; end if;
-  insert into public.supplier_entries (pharmacy_id, id, supplier_id, kind, currency, amount_minor, method, reference, note, actor_id)
-  values (p_pharmacy, p_op, sid, 'payment', cur, -amt, meth, private.text_or_null(p_payment ->> 'reference'), private.text_or_null(p_payment ->> 'note'), auth.uid());
-  perform private.audit(p_pharmacy, 'supplier.paid', 'supplier', sid::text, jsonb_build_object('amount_minor', amt, 'currency', cur, 'method', meth));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('entry_id', p_op, 'balance_minor', bal - amt));
+  insert into public.supplier_entries (establishment_id, id, supplier_id, kind, currency, amount_minor, method, reference, note, actor_id)
+  values (p_establishment, p_op, sid, 'payment', cur, -amt, meth, private.text_or_null(p_payment ->> 'reference'), private.text_or_null(p_payment ->> 'note'), auth.uid());
+  perform private.audit(p_establishment, 'supplier.paid', 'supplier', sid::text, jsonb_build_object('amount_minor', amt, 'currency', cur, 'method', meth));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('entry_id', p_op, 'balance_minor', bal - amt));
 end $$;
 
 -- ---------- Lekti ----------
-create or replace function public.purchasing_snapshot(p_pharmacy uuid) returns jsonb
+create or replace function public.purchasing_snapshot(p_establishment uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  perform private.require_buy_read(p_pharmacy);
+  perform private.require_buy_read(p_establishment);
   return jsonb_build_object(
     'suppliers', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'phone', s.phone, 'email', s.email, 'address', s.address,
         'notes', s.notes, 'status', s.status,
         'balances', coalesce((select jsonb_object_agg(b.currency, b.bal) from (
             select e.currency::text as currency, sum(e.amount_minor)::bigint as bal from public.supplier_entries e
-            where e.pharmacy_id = p_pharmacy and e.supplier_id = s.id group by e.currency having sum(e.amount_minor) <> 0) b), '{}'::jsonb))
-        order by lower(s.name)) from public.suppliers s where s.pharmacy_id = p_pharmacy), '[]'::jsonb),
+            where e.establishment_id = p_establishment and e.supplier_id = s.id group by e.currency having sum(e.amount_minor) <> 0) b), '{}'::jsonb))
+        order by lower(s.name)) from public.suppliers s where s.establishment_id = p_establishment), '[]'::jsonb),
     'orders', coalesce((select jsonb_agg(o order by o.no desc) from (
         select po.id, po.no, po.supplier_id, po.status, po.currency, po.expected_date, po.created_at, po.ordered_at,
-          (select coalesce(sum(pl.quantity * pl.unit_cost_minor), 0)::bigint from public.po_lines pl where pl.pharmacy_id = po.pharmacy_id and pl.po_id = po.id) as total_minor,
-          (select count(*)::int from public.po_lines pl where pl.pharmacy_id = po.pharmacy_id and pl.po_id = po.id) as lines
-        from public.purchase_orders po where po.pharmacy_id = p_pharmacy order by po.no desc limit 200) o), '[]'::jsonb),
+          (select coalesce(sum(pl.quantity * pl.unit_cost_minor), 0)::bigint from public.po_lines pl where pl.establishment_id = po.establishment_id and pl.po_id = po.id) as total_minor,
+          (select count(*)::int from public.po_lines pl where pl.establishment_id = po.establishment_id and pl.po_id = po.id) as lines
+        from public.purchase_orders po where po.establishment_id = p_establishment order by po.no desc limit 200) o), '[]'::jsonb),
     'receipts', coalesce((select jsonb_agg(r order by r.no desc) from (
         select g.id, g.no, g.supplier_id, g.po_id, g.invoice_no, g.currency, g.total_minor, g.created_at
-        from public.goods_receipts g where g.pharmacy_id = p_pharmacy order by g.no desc limit 200) r), '[]'::jsonb));
+        from public.goods_receipts g where g.establishment_id = p_establishment order by g.no desc limit 200) r), '[]'::jsonb));
 end $$;
 
-create or replace function public.purchase_detail(p_pharmacy uuid, p_po uuid) returns jsonb
+create or replace function public.purchase_detail(p_establishment uuid, p_po uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare po public.purchase_orders%rowtype;
 begin
-  perform private.require_buy_read(p_pharmacy);
-  select * into po from public.purchase_orders where pharmacy_id = p_pharmacy and id = p_po;
+  perform private.require_buy_read(p_establishment);
+  select * into po from public.purchase_orders where establishment_id = p_establishment and id = p_po;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   return jsonb_build_object('id', po.id, 'no', po.no, 'supplier_id', po.supplier_id, 'status', po.status, 'currency', po.currency,
     'expected_date', po.expected_date, 'note', po.note, 'created_at', po.created_at, 'ordered_at', po.ordered_at,
     'lines', coalesce((select jsonb_agg(jsonb_build_object('line_no', pl.line_no, 'product_id', pl.product_id, 'level', pl.level, 'quantity', pl.quantity,
-        'unit_cost_minor', pl.unit_cost_minor, 'received', private.po_received(p_pharmacy, po.id, pl.line_no)) order by pl.line_no)
-      from public.po_lines pl where pl.pharmacy_id = p_pharmacy and pl.po_id = po.id), '[]'::jsonb),
+        'unit_cost_minor', pl.unit_cost_minor, 'received', private.po_received(p_establishment, po.id, pl.line_no)) order by pl.line_no)
+      from public.po_lines pl where pl.establishment_id = p_establishment and pl.po_id = po.id), '[]'::jsonb),
     'receipts', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'no', g.no, 'invoice_no', g.invoice_no, 'total_minor', g.total_minor, 'created_at', g.created_at) order by g.no)
-      from public.goods_receipts g where g.pharmacy_id = p_pharmacy and g.po_id = po.id), '[]'::jsonb));
+      from public.goods_receipts g where g.establishment_id = p_establishment and g.po_id = po.id), '[]'::jsonb));
 end $$;
 
-create or replace function public.receipt_detail(p_pharmacy uuid, p_receipt uuid) returns jsonb
+create or replace function public.receipt_detail(p_establishment uuid, p_receipt uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare g public.goods_receipts%rowtype;
 begin
-  perform private.require_buy_read(p_pharmacy);
-  select * into g from public.goods_receipts where pharmacy_id = p_pharmacy and id = p_receipt;
+  perform private.require_buy_read(p_establishment);
+  select * into g from public.goods_receipts where establishment_id = p_establishment and id = p_receipt;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   return jsonb_build_object('id', g.id, 'no', g.no, 'supplier_id', g.supplier_id, 'po_id', g.po_id, 'invoice_no', g.invoice_no, 'currency', g.currency,
     'total_minor', g.total_minor, 'note', g.note, 'created_at', g.created_at,
     'lines', coalesce((select jsonb_agg(jsonb_build_object('line_no', rl.line_no, 'product_id', rl.product_id, 'name', pr.name, 'level', rl.level,
         'quantity', rl.quantity, 'unit_cost_minor', rl.unit_cost_minor, 'lot_number', rl.lot_number, 'expiry', rl.expiry_date) order by rl.line_no)
-      from public.receipt_lines rl join public.products pr on pr.pharmacy_id = rl.pharmacy_id and pr.id = rl.product_id
-      where rl.pharmacy_id = p_pharmacy and rl.receipt_id = g.id), '[]'::jsonb));
+      from public.receipt_lines rl join public.products pr on pr.establishment_id = rl.establishment_id and pr.id = rl.product_id
+      where rl.establishment_id = p_establishment and rl.receipt_id = g.id), '[]'::jsonb));
 end $$;
 
-create or replace function public.supplier_ledger(p_pharmacy uuid, p_supplier uuid) returns jsonb
+create or replace function public.supplier_ledger(p_establishment uuid, p_supplier uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  perform private.require_buy_read(p_pharmacy);
-  if not exists (select 1 from public.suppliers where pharmacy_id = p_pharmacy and id = p_supplier) then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
+  perform private.require_buy_read(p_establishment);
+  if not exists (select 1 from public.suppliers where establishment_id = p_establishment and id = p_supplier) then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   return coalesce((select jsonb_agg(x order by x.at desc) from (
     select e.id, e.kind, e.currency, e.amount_minor, e.method, e.reference, e.note, e.receipt_id, e.created_at as at, g.no as receipt_no, g.invoice_no
-    from public.supplier_entries e left join public.goods_receipts g on g.pharmacy_id = e.pharmacy_id and g.id = e.receipt_id
-    where e.pharmacy_id = p_pharmacy and e.supplier_id = p_supplier order by e.created_at desc limit 200) x), '[]'::jsonb);
+    from public.supplier_entries e left join public.goods_receipts g on g.establishment_id = e.establishment_id and g.id = e.receipt_id
+    where e.establishment_id = p_establishment and e.supplier_id = p_supplier order by e.created_at desc limit 200) x), '[]'::jsonb);
 end $$;
 
 -- Istorik pri acha yon pwodui. Mwayèn nan se mwayèn pondere resepsyon yo, PA valè stock la.
-create or replace function public.product_cost_history(p_pharmacy uuid, p_product uuid) returns jsonb
+create or replace function public.product_cost_history(p_establishment uuid, p_product uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  perform private.require_buy_read(p_pharmacy);
-  if not exists (select 1 from public.products where pharmacy_id = p_pharmacy and id = p_product) then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
+  perform private.require_buy_read(p_establishment);
+  if not exists (select 1 from public.products where establishment_id = p_establishment and id = p_product) then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   return jsonb_build_object(
     'history', coalesce((select jsonb_agg(h order by h.at desc) from (
       select g.id as receipt_id, g.no as receipt_no, g.created_at as at, s.name as supplier, g.currency, rl.level, rl.quantity, rl.unit_cost_minor,
         (rc.cost_minor::numeric / rc.quantity)::numeric(20,4) as per_base_minor
       from public.receipt_lines rl
-      join public.goods_receipts g on g.pharmacy_id = rl.pharmacy_id and g.id = rl.receipt_id
-      join public.suppliers s on s.pharmacy_id = g.pharmacy_id and s.id = g.supplier_id
-      join public.stock_receipt_costs rc on rc.pharmacy_id = rl.pharmacy_id and rc.movement_id = rl.movement_id
-      where rl.pharmacy_id = p_pharmacy and rl.product_id = p_product order by g.created_at desc limit 50) h), '[]'::jsonb),
+      join public.goods_receipts g on g.establishment_id = rl.establishment_id and g.id = rl.receipt_id
+      join public.suppliers s on s.establishment_id = g.establishment_id and s.id = g.supplier_id
+      join public.stock_receipt_costs rc on rc.establishment_id = rl.establishment_id and rc.movement_id = rl.movement_id
+      where rl.establishment_id = p_establishment and rl.product_id = p_product order by g.created_at desc limit 50) h), '[]'::jsonb),
     'average', coalesce((select jsonb_object_agg(a.currency, a.avg_minor) from (
       select g.currency::text as currency, round(sum(rc.cost_minor)::numeric / sum(rc.quantity), 2) as avg_minor
       from public.receipt_lines rl
-      join public.goods_receipts g on g.pharmacy_id = rl.pharmacy_id and g.id = rl.receipt_id
-      join public.stock_receipt_costs rc on rc.pharmacy_id = rl.pharmacy_id and rc.movement_id = rl.movement_id
-      where rl.pharmacy_id = p_pharmacy and rl.product_id = p_product group by g.currency) a), '{}'::jsonb));
+      join public.goods_receipts g on g.establishment_id = rl.establishment_id and g.id = rl.receipt_id
+      join public.stock_receipt_costs rc on rc.establishment_id = rl.establishment_id and rc.movement_id = rl.movement_id
+      where rl.establishment_id = p_establishment and rl.product_id = p_product group by g.currency) a), '{}'::jsonb));
 end $$;
 
 do $do$
@@ -3187,7 +3187,7 @@ end $do$;
 --  * Dwa: reports.finance (+ costs.view pou rapò a). Pa gen aksè dirèk sou tablo yo.
 
 create table if not exists public.expenses (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   id uuid not null,
   no bigint not null,
   category text not null check (category in ('rent','salaries','utilities','transport','supplies','taxes','maintenance','other')),
@@ -3198,19 +3198,19 @@ create table if not exists public.expenses (
   note text check (length(note) <= 300),
   actor_id uuid not null,
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, id),
-  unique (pharmacy_id, no)
+  primary key (establishment_id, id),
+  unique (establishment_id, no)
 );
-create index if not exists expenses_day_idx on public.expenses (pharmacy_id, spent_on);
+create index if not exists expenses_day_idx on public.expenses (establishment_id, spent_on);
 
 create table if not exists public.expense_voids (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   expense_id uuid not null,
   reason text not null check (length(btrim(reason)) between 3 and 300),
   voided_by uuid not null,
   voided_at timestamptz not null default now(),
-  primary key (pharmacy_id, expense_id),
-  foreign key (pharmacy_id, expense_id) references public.expenses (pharmacy_id, id)
+  primary key (establishment_id, expense_id),
+  foreign key (establishment_id, expense_id) references public.expenses (establishment_id, id)
 );
 
 do $do$
@@ -3236,16 +3236,16 @@ create or replace function private.to_htg(p uuid, cur public.currency_code, amou
 language sql stable security definer set search_path = '' as $$
   select case when amount is null then null when cur = 'HTG' then amount
     else (select round(amount::numeric * case cur when 'USD' then s.usd_rate when 'DOP' then s.dop_rate end / 1000000)::bigint
-          from public.sales_settings s where s.pharmacy_id = p) end;
+          from public.sales_settings s where s.establishment_id = p) end;
 $$;
 
-create or replace function public.add_expense(p_pharmacy uuid, p_op uuid, p_expense jsonb) returns jsonb
+create or replace function public.add_expense(p_establishment uuid, p_op uuid, p_expense jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','expense','x',p_expense); done jsonb; cat text := p_expense ->> 'category'; amt bigint; cur public.currency_code;
   day date; meth text := p_expense ->> 'method'; n bigint;
 begin
-  perform private.require_write(p_pharmacy, 'reports.finance');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'reports.finance');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
   if cat is null or cat not in ('rent','salaries','utilities','transport','supplies','taxes','maintenance','other') then raise exception 'BN:invalid_category' using errcode = '22023'; end if;
   if meth is not null and meth not in ('cash','moncash','natcash','bank','check','other') then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
@@ -3253,80 +3253,80 @@ begin
   cur := private.valid_currency(p_expense ->> 'currency');
   day := (p_expense ->> 'spent_on')::date;
   if day is null or day > private.haiti_today() or day < private.haiti_today() - 400 then raise exception 'BN:invalid_date' using errcode = '22023'; end if;
-  n := private.next_no(p_pharmacy, 'expense');
-  insert into public.expenses (pharmacy_id, id, no, category, amount_minor, currency, spent_on, method, note, actor_id)
-  values (p_pharmacy, p_op, n, cat, amt, cur, day, meth, private.text_or_null(p_expense ->> 'note'), auth.uid());
-  perform private.audit(p_pharmacy, 'expense.added', 'expense', p_op::text, jsonb_build_object('no', n, 'category', cat, 'amount_minor', amt, 'currency', cur));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('id', p_op, 'no', n));
+  n := private.next_no(p_establishment, 'expense');
+  insert into public.expenses (establishment_id, id, no, category, amount_minor, currency, spent_on, method, note, actor_id)
+  values (p_establishment, p_op, n, cat, amt, cur, day, meth, private.text_or_null(p_expense ->> 'note'), auth.uid());
+  perform private.audit(p_establishment, 'expense.added', 'expense', p_op::text, jsonb_build_object('no', n, 'category', cat, 'amount_minor', amt, 'currency', cur));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('id', p_op, 'no', n));
 end $$;
 
-create or replace function public.void_expense(p_pharmacy uuid, p_op uuid, p_expense uuid, p_reason text) returns jsonb
+create or replace function public.void_expense(p_establishment uuid, p_op uuid, p_expense uuid, p_reason text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','expense_void','x',jsonb_build_object('e',p_expense,'r',p_reason)); done jsonb; e public.expenses%rowtype;
 begin
-  perform private.require_write(p_pharmacy, 'reports.finance');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'reports.finance');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
   if p_reason is null or length(btrim(p_reason)) < 3 or length(btrim(p_reason)) > 300 then raise exception 'BN:invalid_reason' using errcode = '22023'; end if;
-  select * into e from public.expenses where pharmacy_id = p_pharmacy and id = p_expense for update;
+  select * into e from public.expenses where establishment_id = p_establishment and id = p_expense for update;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
-  if exists (select 1 from public.expense_voids where pharmacy_id = p_pharmacy and expense_id = p_expense) then raise exception 'BN:already_voided' using errcode = 'P0001'; end if;
-  insert into public.expense_voids (pharmacy_id, expense_id, reason, voided_by) values (p_pharmacy, p_expense, btrim(p_reason), auth.uid());
-  perform private.audit(p_pharmacy, 'expense.voided', 'expense', p_expense::text, jsonb_build_object('no', e.no, 'reason', left(btrim(p_reason), 200)));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('id', p_expense));
+  if exists (select 1 from public.expense_voids where establishment_id = p_establishment and expense_id = p_expense) then raise exception 'BN:already_voided' using errcode = 'P0001'; end if;
+  insert into public.expense_voids (establishment_id, expense_id, reason, voided_by) values (p_establishment, p_expense, btrim(p_reason), auth.uid());
+  perform private.audit(p_establishment, 'expense.voided', 'expense', p_expense::text, jsonb_build_object('no', e.no, 'reason', left(btrim(p_reason), 200)));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('id', p_expense));
 end $$;
 
-create or replace function public.list_expenses(p_pharmacy uuid, p_from date, p_to date) returns jsonb
+create or replace function public.list_expenses(p_establishment uuid, p_from date, p_to date) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  perform private.require_fin_read(p_pharmacy);
+  perform private.require_fin_read(p_establishment);
   if p_from is null or p_to is null or p_from > p_to or p_to - p_from > 400 then raise exception 'BN:invalid_range' using errcode = '22023'; end if;
   return coalesce((select jsonb_agg(x order by x.spent_on desc, x.no desc) from (
     select e.id, e.no, e.category, e.amount_minor, e.currency, e.spent_on, e.method, e.note, e.created_at,
       (v.expense_id is not null) as voided, v.reason as void_reason
-    from public.expenses e left join public.expense_voids v on v.pharmacy_id = e.pharmacy_id and v.expense_id = e.id
-    where e.pharmacy_id = p_pharmacy and e.spent_on between p_from and p_to order by e.spent_on desc, e.no desc limit 500) x), '[]'::jsonb);
+    from public.expenses e left join public.expense_voids v on v.establishment_id = e.establishment_id and v.expense_id = e.id
+    where e.establishment_id = p_establishment and e.spent_on between p_from and p_to order by e.spent_on desc, e.no desc limit 500) x), '[]'::jsonb);
 end $$;
 
 -- Rapò finansye (ESTIMASYON). Jou yo se jou Ayiti.
-create or replace function public.finance_report(p_pharmacy uuid, p_from date, p_to date) returns jsonb
+create or replace function public.finance_report(p_establishment uuid, p_from date, p_to date) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare res jsonb; tz constant text := 'America/Port-au-Prince';
 begin
-  perform private.require_fin_read(p_pharmacy);
+  perform private.require_fin_read(p_establishment);
   if p_from is null or p_to is null or p_from > p_to or p_to - p_from > 400 then raise exception 'BN:invalid_range' using errcode = '22023'; end if;
   with
   sl as (
     select s.id, (s.created_at at time zone tz)::date as d, s.total_minor, s.tax_minor, s.discount_minor, s.credit_minor
     from public.sales s
-    where s.pharmacy_id = p_pharmacy and (s.created_at at time zone tz)::date between p_from and p_to
-      and not exists (select 1 from public.sale_voids v where v.pharmacy_id = s.pharmacy_id and v.sale_id = s.id)),
+    where s.establishment_id = p_establishment and (s.created_at at time zone tz)::date between p_from and p_to
+      and not exists (select 1 from public.sale_voids v where v.establishment_id = s.establishment_id and v.sale_id = s.id)),
   sc as (
-    select sl.d, c.currency, c.cost_minor from public.sale_costs c join sl on sl.id = c.sale_id where c.pharmacy_id = p_pharmacy),
+    select sl.d, c.currency, c.cost_minor from public.sale_costs c join sl on sl.id = c.sale_id where c.establishment_id = p_establishment),
   rt as (
     select (r.created_at at time zone tz)::date as d, r.id, r.refund_minor, s.total_minor, s.tax_minor
-    from public.sale_returns r join public.sales s on s.pharmacy_id = r.pharmacy_id and s.id = r.sale_id
-    where r.pharmacy_id = p_pharmacy and (r.created_at at time zone tz)::date between p_from and p_to),
+    from public.sale_returns r join public.sales s on s.establishment_id = r.establishment_id and s.id = r.sale_id
+    where r.establishment_id = p_establishment and (r.created_at at time zone tz)::date between p_from and p_to),
   lc as (
-    select sale_id, line_no, currency, sum(cost_minor) as cost_sum from public.sale_costs where pharmacy_id = p_pharmacy and cost_minor is not null group by 1, 2, 3),
+    select sale_id, line_no, currency, sum(cost_minor) as cost_sum from public.sale_costs where establishment_id = p_establishment and cost_minor is not null group by 1, 2, 3),
   rc as (
     select rt.d, lc.currency, round(lc.cost_sum * rl.quantity::numeric / sll.quantity)::bigint as cost_minor
     from rt
-    join public.return_lines rl on rl.pharmacy_id = p_pharmacy and rl.return_id = rt.id
-    join public.return_decisions dd on dd.pharmacy_id = p_pharmacy and dd.return_line_id = rl.id and dd.decision = 'restock'
-    join public.sale_lines sll on sll.pharmacy_id = p_pharmacy and sll.sale_id = rl.sale_id and sll.line_no = rl.line_no
+    join public.return_lines rl on rl.establishment_id = p_establishment and rl.return_id = rt.id
+    join public.return_decisions dd on dd.establishment_id = p_establishment and dd.return_line_id = rl.id and dd.decision = 'restock'
+    join public.sale_lines sll on sll.establishment_id = p_establishment and sll.sale_id = rl.sale_id and sll.line_no = rl.line_no
     join lc on lc.sale_id = rl.sale_id and lc.line_no = rl.line_no),
   ex as (
     select e.spent_on as d, e.category, e.currency, e.amount_minor from public.expenses e
-    where e.pharmacy_id = p_pharmacy and e.spent_on between p_from and p_to
-      and not exists (select 1 from public.expense_voids v where v.pharmacy_id = e.pharmacy_id and v.expense_id = e.id)),
+    where e.establishment_id = p_establishment and e.spent_on between p_from and p_to
+      and not exists (select 1 from public.expense_voids v where v.establishment_id = e.establishment_id and v.expense_id = e.id)),
   days as (select d::date as d from generate_series(p_from::timestamp, p_to::timestamp, interval '1 day') d),
   sd as (select d, count(*)::int as n, sum(total_minor - tax_minor)::bigint as rev from sl group by d),
   rd as (select d, sum(round(refund_minor * (total_minor - tax_minor)::numeric / nullif(total_minor, 0)))::bigint as ref from rt group by d),
   cd as (select d, sum(v)::bigint as cogs from (
-      select d, private.to_htg(p_pharmacy, currency, cost_minor) as v from sc where cost_minor is not null
-      union all select d, -private.to_htg(p_pharmacy, currency, cost_minor) from rc) q group by d),
-  ed as (select d, sum(private.to_htg(p_pharmacy, currency, amount_minor))::bigint as exp from ex group by d),
+      select d, private.to_htg(p_establishment, currency, cost_minor) as v from sc where cost_minor is not null
+      union all select d, -private.to_htg(p_establishment, currency, cost_minor) from rc) q group by d),
+  ed as (select d, sum(private.to_htg(p_establishment, currency, amount_minor))::bigint as exp from ex group by d),
   daily as (
     select days.d, coalesce(sd.n, 0) as n, coalesce(sd.rev, 0) as rev, coalesce(rd.ref, 0) as ref, coalesce(cd.cogs, 0) as cogs, coalesce(ed.exp, 0) as exp
     from days left join sd using (d) left join rd using (d) left join cd using (d) left join ed using (d))
@@ -3342,14 +3342,14 @@ begin
     'discount_minor', (select coalesce(sum(discount_minor), 0) from sl),
     'tax_minor', (select coalesce(sum(tax_minor), 0) from sl),
     'credit_minor', (select coalesce(sum(credit_minor), 0) from sl),
-    'unknown_cost_lines', (select count(*)::int from public.sale_costs c join sl on sl.id = c.sale_id where c.pharmacy_id = p_pharmacy and c.cost_minor is null),
+    'unknown_cost_lines', (select count(*)::int from public.sale_costs c join sl on sl.id = c.sale_id where c.establishment_id = p_establishment and c.cost_minor is null),
     'unconverted', jsonb_build_object(
-      'cogs', coalesce((select jsonb_object_agg(currency::text, v) from (select currency, sum(cost_minor)::bigint v from sc where cost_minor is not null and private.to_htg(p_pharmacy, currency, cost_minor) is null group by currency) q), '{}'::jsonb),
-      'expenses', coalesce((select jsonb_object_agg(currency::text, v) from (select currency, sum(amount_minor)::bigint v from ex where private.to_htg(p_pharmacy, currency, amount_minor) is null group by currency) q), '{}'::jsonb)),
-    'expenses_by_category', coalesce((select jsonb_object_agg(category, v) from (select category, sum(private.to_htg(p_pharmacy, currency, amount_minor))::bigint v from ex group by category having sum(private.to_htg(p_pharmacy, currency, amount_minor)) is not null) q), '{}'::jsonb),
+      'cogs', coalesce((select jsonb_object_agg(currency::text, v) from (select currency, sum(cost_minor)::bigint v from sc where cost_minor is not null and private.to_htg(p_establishment, currency, cost_minor) is null group by currency) q), '{}'::jsonb),
+      'expenses', coalesce((select jsonb_object_agg(currency::text, v) from (select currency, sum(amount_minor)::bigint v from ex where private.to_htg(p_establishment, currency, amount_minor) is null group by currency) q), '{}'::jsonb)),
+    'expenses_by_category', coalesce((select jsonb_object_agg(category, v) from (select category, sum(private.to_htg(p_establishment, currency, amount_minor))::bigint v from ex group by category having sum(private.to_htg(p_establishment, currency, amount_minor)) is not null) q), '{}'::jsonb),
     'collected', coalesce((select jsonb_object_agg(method, v) from (
         select m.method, sum(m.htg_minor)::bigint v from public.money_moves m
-        where m.pharmacy_id = p_pharmacy and (m.created_at at time zone tz)::date between p_from and p_to group by m.method) q), '{}'::jsonb),
+        where m.establishment_id = p_establishment and (m.created_at at time zone tz)::date between p_from and p_to group by m.method) q), '{}'::jsonb),
     'daily', coalesce((select jsonb_agg(jsonb_build_object('day', d, 'count', n, 'sales_minor', rev, 'refunds_minor', ref, 'cogs_minor', cogs, 'expenses_minor', exp) order by d) from daily), '[]'::jsonb)
   ) into res;
   return res;
@@ -3374,15 +3374,15 @@ end $do$;
 --  * Pa gen tablo nouvo. RPC a li sèlman: vant ki pa anile (an inite baz), retou, ak kantite ki deja kòmande men poko resevwa.
 --  * Pa gen pri, pa gen kliyan, pa gen done finansye nan repons lan.
 
-create or replace function public.demand_history(p_pharmacy uuid, p_days int default 90) returns jsonb
+create or replace function public.demand_history(p_establishment uuid, p_days int default 90) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare tz constant text := 'America/Port-au-Prince'; today date := private.haiti_today(); res jsonb;
 begin
   perform private.require_user();
-  if not (private.has_permission(p_pharmacy, 'catalog.view') and private.has_permission(p_pharmacy, 'stock.view')) then
+  if not (private.has_permission(p_establishment, 'catalog.view') and private.has_permission(p_establishment, 'stock.view')) then
     raise exception 'BN:forbidden' using errcode = '42501';
   end if;
-  if not coalesce((select (e.features ->> 'forecast') = 'true' from private.entitlement(p_pharmacy) e), false) then
+  if not coalesce((select (e.features ->> 'forecast') = 'true' from private.entitlement(p_establishment) e), false) then
     raise exception 'BN:plan_required' using errcode = '42501';
   end if;
   if p_days is null or p_days < 14 or p_days > 365 then raise exception 'BN:invalid_range' using errcode = '22023'; end if;
@@ -3390,28 +3390,28 @@ begin
   with
   s as (
     select sl.product_id, (today - (sa.created_at at time zone tz)::date) as ago, sum(sl.quantity * sl.unit_factor)::bigint as qty
-    from public.sales sa join public.sale_lines sl on sl.pharmacy_id = sa.pharmacy_id and sl.sale_id = sa.id
-    where sa.pharmacy_id = p_pharmacy
+    from public.sales sa join public.sale_lines sl on sl.establishment_id = sa.establishment_id and sl.sale_id = sa.id
+    where sa.establishment_id = p_establishment
       and (sa.created_at at time zone tz)::date between today - (p_days - 1) and today
-      and not exists (select 1 from public.sale_voids v where v.pharmacy_id = sa.pharmacy_id and v.sale_id = sa.id)
+      and not exists (select 1 from public.sale_voids v where v.establishment_id = sa.establishment_id and v.sale_id = sa.id)
     group by 1, 2),
   r as (
     select sl.product_id, sum(rl.quantity * sl.unit_factor)::bigint as qty
     from public.sale_returns rt
-    join public.return_lines rl on rl.pharmacy_id = rt.pharmacy_id and rl.return_id = rt.id
-    join public.sale_lines sl on sl.pharmacy_id = rl.pharmacy_id and sl.sale_id = rl.sale_id and sl.line_no = rl.line_no
-    where rt.pharmacy_id = p_pharmacy and (rt.created_at at time zone tz)::date between today - (p_days - 1) and today
+    join public.return_lines rl on rl.establishment_id = rt.establishment_id and rl.return_id = rt.id
+    join public.sale_lines sl on sl.establishment_id = rl.establishment_id and sl.sale_id = rl.sale_id and sl.line_no = rl.line_no
+    where rt.establishment_id = p_establishment and (rt.created_at at time zone tz)::date between today - (p_days - 1) and today
     group by 1),
   inc as (
     select pl.product_id,
-      sum(greatest(pl.quantity - private.po_received(p_pharmacy, pl.po_id, pl.line_no), 0)
-          * coalesce((select u.factor from public.product_units u where u.pharmacy_id = pl.pharmacy_id and u.product_id = pl.product_id and u.level = pl.level), 1))::bigint as qty
-    from public.po_lines pl join public.purchase_orders po on po.pharmacy_id = pl.pharmacy_id and po.id = pl.po_id
-    where pl.pharmacy_id = p_pharmacy and po.status in ('ordered', 'partial')
+      sum(greatest(pl.quantity - private.po_received(p_establishment, pl.po_id, pl.line_no), 0)
+          * coalesce((select u.factor from public.product_units u where u.establishment_id = pl.establishment_id and u.product_id = pl.product_id and u.level = pl.level), 1))::bigint as qty
+    from public.po_lines pl join public.purchase_orders po on po.establishment_id = pl.establishment_id and po.id = pl.po_id
+    where pl.establishment_id = p_establishment and po.status in ('ordered', 'partial')
     group by 1)
   select jsonb_build_object(
     'today', today, 'days', p_days,
-    'first_sale_day', (select min((created_at at time zone tz)::date) from public.sales where pharmacy_id = p_pharmacy),
+    'first_sale_day', (select min((created_at at time zone tz)::date) from public.sales where establishment_id = p_establishment),
     'products', coalesce((select jsonb_agg(jsonb_build_object('id', x.product_id, 'daily', x.daily, 'returned', coalesce(r.qty, 0)) order by x.product_id)
       from (select product_id, jsonb_agg(jsonb_build_array(ago, qty) order by ago) daily from s group by product_id) x
       left join r on r.product_id = x.product_id), '[]'::jsonb),
@@ -3445,28 +3445,28 @@ end $do$;
 alter table public.sales add column if not exists offline_at timestamptz;
 alter table public.sales add column if not exists offline_ref text check (length(offline_ref) between 3 and 40);
 alter table public.sales add column if not exists synced_at timestamptz;
-create unique index if not exists sales_offline_ref_once on public.sales (pharmacy_id, offline_ref) where offline_ref is not null;
+create unique index if not exists sales_offline_ref_once on public.sales (establishment_id, offline_ref) where offline_ref is not null;
 
 create table if not exists public.sync_conflicts (
-  pharmacy_id uuid not null references public.pharmacies(id) on delete restrict,
+  establishment_id uuid not null references public.establishments(id) on delete restrict,
   id uuid not null default gen_random_uuid(),
   sale_id uuid not null,
   kind text not null check (kind in ('stock_short','price_changed','payment_short')),
   detail jsonb not null default '{}',
   created_at timestamptz not null default now(),
-  primary key (pharmacy_id, id),
-  foreign key (pharmacy_id, sale_id) references public.sales (pharmacy_id, id)
+  primary key (establishment_id, id),
+  foreign key (establishment_id, sale_id) references public.sales (establishment_id, id)
 );
-create index if not exists sync_conflicts_sale_idx on public.sync_conflicts (pharmacy_id, sale_id);
+create index if not exists sync_conflicts_sale_idx on public.sync_conflicts (establishment_id, sale_id);
 
 create table if not exists public.sync_conflict_resolutions (
-  pharmacy_id uuid not null,
+  establishment_id uuid not null,
   conflict_id uuid not null,
   note text not null check (length(btrim(note)) between 3 and 300),
   resolved_by uuid not null,
   resolved_at timestamptz not null default now(),
-  primary key (pharmacy_id, conflict_id),
-  foreign key (pharmacy_id, conflict_id) references public.sync_conflicts (pharmacy_id, id)
+  primary key (establishment_id, conflict_id),
+  foreign key (establishment_id, conflict_id) references public.sync_conflicts (establishment_id, id)
 );
 
 do $do$
@@ -3481,7 +3481,7 @@ begin
 end $do$;
 
 -- p_sale = {lines, discount_bp, expected_total_minor, offline_at, offline_ref, payments:[{method, currency, amount_minor, reference}]}
-create or replace function public.sync_offline_sale(p_pharmacy uuid, p_op uuid, p_sale jsonb) returns jsonb
+create or replace function public.sync_offline_sale(p_establishment uuid, p_op uuid, p_sale jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','offline_sale','x',p_sale); done jsonb; sid uuid; ses record; q jsonb; needs text[];
   when_at timestamptz; ref text; pay jsonb; method text; cur text; amount bigint; rate bigint; htg bigint; r text;
@@ -3489,8 +3489,8 @@ declare request jsonb := jsonb_build_object('k','offline_sale','x',p_sale); done
   sale uuid := gen_random_uuid(); no bigint; line jsonb; need_qty bigint; take bigint; lot record; mop uuid; unit_cost record;
   conflicts jsonb := '[]'; c jsonb;
 begin
-  perform private.require_write(p_pharmacy, 'sales.create');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'sales.create');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
   if jsonb_typeof(p_sale) is distinct from 'object' then raise exception 'BN:invalid_operation' using errcode = '22023'; end if;
   begin when_at := (p_sale ->> 'offline_at')::timestamptz; exception when others then when_at := null; end;
@@ -3505,12 +3505,12 @@ begin
   client_total := (p_sale ->> 'expected_total_minor')::bigint;
   if client_total is null or client_total < 0 then raise exception 'BN:invalid_amount' using errcode = '22023'; end if;
 
-  sid := private.my_open_cash(p_pharmacy);
-  select * into ses from public.cash_sessions where pharmacy_id = p_pharmacy and id = sid;
-  perform 1 from public.lots l where l.pharmacy_id = p_pharmacy
+  sid := private.my_open_cash(p_establishment);
+  select * into ses from public.cash_sessions where establishment_id = p_establishment and id = sid;
+  perform 1 from public.lots l where l.establishment_id = p_establishment
     and l.product_id in (select (e ->> 'product_id')::uuid from jsonb_array_elements(case when jsonb_typeof(p_sale -> 'lines') = 'array' then p_sale -> 'lines' else '[]'::jsonb end) e)
     order by l.id for update;
-  q := private.quote_sale(p_pharmacy, p_sale);
+  q := private.quote_sale(p_establishment, p_sale);
   total := (q ->> 'total_minor')::bigint;
   needs := array(select jsonb_array_elements_text(q -> 'needs'));
   if cardinality(needs) > 0 then raise exception 'BN:approval_required' using errcode = '42501'; end if;
@@ -3526,7 +3526,7 @@ begin
       if cur <> 'HTG' then raise exception 'BN:invalid_payment' using errcode = '22023'; end if;
       if length(coalesce(btrim(pay ->> 'reference'), '')) < 3 then raise exception 'BN:reference_required' using errcode = '22023'; end if;
     end if;
-    htg := private.to_htg(amount, private.rate_of(p_pharmacy, cur));
+    htg := private.to_htg(amount, private.rate_of(p_establishment, cur));
     tendered := tendered + htg;
     if method = 'cash' then cash_htg := cash_htg + htg; else mobile_htg := mobile_htg + htg; end if;
   end loop;
@@ -3539,48 +3539,48 @@ begin
     conflicts := conflicts || jsonb_build_object('kind', 'price_changed', 'detail', jsonb_build_object('phone_total_minor', client_total, 'server_total_minor', total));
   end if;
 
-  no := private.next_no(p_pharmacy, 'receipt');
-  insert into public.sales (pharmacy_id, id, receipt_no, session_id, cashier_id, customer_id, subtotal_minor, discount_bp, discount_minor,
+  no := private.next_no(p_establishment, 'receipt');
+  insert into public.sales (establishment_id, id, receipt_no, session_id, cashier_id, customer_id, subtotal_minor, discount_bp, discount_minor,
     tax_minor, tax_rate_bp, tax_included, total_minor, paid_minor, credit_minor, change_minor, created_at, offline_at, offline_ref, synced_at)
-  values (p_pharmacy, sale, no, sid, auth.uid(), null, (q ->> 'subtotal_minor')::bigint, (q ->> 'discount_bp')::int, (q ->> 'discount_minor')::bigint,
+  values (p_establishment, sale, no, sid, auth.uid(), null, (q ->> 'subtotal_minor')::bigint, (q ->> 'discount_bp')::int, (q ->> 'discount_minor')::bigint,
     (q ->> 'tax_minor')::bigint, (q ->> 'tax_rate_bp')::int, (q ->> 'tax_included')::boolean, total, total, 0, change,
     greatest(when_at, ses.opened_at), when_at, ref, clock_timestamp());
 
   for pay in select * from jsonb_array_elements(coalesce(p_sale -> 'payments', '[]'::jsonb)) loop
     method := pay ->> 'method'; cur := coalesce(pay ->> 'currency', 'HTG'); amount := (pay ->> 'amount_minor')::bigint;
-    rate := private.rate_of(p_pharmacy, cur);
+    rate := private.rate_of(p_establishment, cur);
     r := case when method <> 'cash' then btrim(pay ->> 'reference') end;
-    insert into public.money_moves (pharmacy_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, reference, sale_id, customer_id, actor_id)
-    values (p_pharmacy, sid, 'sale', method, cur::public.currency_code, amount, private.to_htg(amount, rate), rate, r, sale, null, auth.uid());
+    insert into public.money_moves (establishment_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, reference, sale_id, customer_id, actor_id)
+    values (p_establishment, sid, 'sale', method, cur::public.currency_code, amount, private.to_htg(amount, rate), rate, r, sale, null, auth.uid());
   end loop;
   if change > 0 then
-    insert into public.money_moves (pharmacy_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, sale_id, actor_id)
-    values (p_pharmacy, sid, 'change', 'cash', 'HTG', -change, -change, 1000000, sale, auth.uid());
+    insert into public.money_moves (establishment_id, session_id, kind, method, currency, amount_minor, htg_minor, rate, sale_id, actor_id)
+    values (p_establishment, sid, 'change', 'cash', 'HTG', -change, -change, 1000000, sale, auth.uid());
   end if;
 
   for line in select * from jsonb_array_elements(q -> 'lines') loop
-    insert into public.sale_lines (pharmacy_id, sale_id, line_no, product_id, product_name, unit_level, unit_label, unit_factor, quantity,
+    insert into public.sale_lines (establishment_id, sale_id, line_no, product_id, product_name, unit_level, unit_label, unit_factor, quantity,
       unit_price_minor, gross_minor, discount_minor, tax_minor, total_minor, is_regulated)
-    values (p_pharmacy, sale, (line ->> 'line_no')::int, (line ->> 'product_id')::uuid, line ->> 'name', line ->> 'level', line ->> 'base_unit',
+    values (p_establishment, sale, (line ->> 'line_no')::int, (line ->> 'product_id')::uuid, line ->> 'name', line ->> 'level', line ->> 'base_unit',
       (line ->> 'factor')::int, (line ->> 'quantity')::bigint, (line ->> 'unit_price_minor')::bigint, (line ->> 'gross_minor')::bigint,
       (line ->> 'discount_minor')::bigint, (line ->> 'tax_minor')::bigint, (line ->> 'total_minor')::bigint, (line ->> 'regulated')::boolean);
     need_qty := (line ->> 'quantity')::bigint * (line ->> 'factor')::int;
     mop := md5(p_op::text || ':sale:' || (line ->> 'line_no'))::uuid;
     for lot in
-      select id, on_hand from public.lots where pharmacy_id = p_pharmacy and product_id = (line ->> 'product_id')::uuid and on_hand > 0
+      select id, on_hand from public.lots where establishment_id = p_establishment and product_id = (line ->> 'product_id')::uuid and on_hand > 0
         and (expiry_date is null or expiry_date >= private.haiti_today())
       order by expiry_date nulls last, created_at, id
     loop
       exit when need_qty = 0;
       take := least(need_qty, lot.on_hand);
-      insert into public.stock_movements (pharmacy_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
-      values (p_pharmacy, (line ->> 'product_id')::uuid, lot.id, mop, 'sale', -take, line ->> 'level', (line ->> 'factor')::int, '#' || no, auth.uid());
-      insert into public.sale_allocations (pharmacy_id, sale_id, line_no, lot_id, base_qty)
-      values (p_pharmacy, sale, (line ->> 'line_no')::int, lot.id, take);
+      insert into public.stock_movements (establishment_id, product_id, lot_id, op_id, kind, delta, unit_level, unit_factor, note, actor_id)
+      values (p_establishment, (line ->> 'product_id')::uuid, lot.id, mop, 'sale', -take, line ->> 'level', (line ->> 'factor')::int, '#' || no, auth.uid());
+      insert into public.sale_allocations (establishment_id, sale_id, line_no, lot_id, base_qty)
+      values (p_establishment, sale, (line ->> 'line_no')::int, lot.id, take);
       select currency, sum(cost_minor)::numeric c, sum(quantity)::numeric n into unit_cost from public.stock_receipt_costs
-        where pharmacy_id = p_pharmacy and lot_id = lot.id group by currency limit 1;
-      insert into public.sale_costs (pharmacy_id, sale_id, line_no, lot_id, cost_minor, currency)
-      values (p_pharmacy, sale, (line ->> 'line_no')::int, lot.id, round(unit_cost.c * take / unit_cost.n)::bigint, unit_cost.currency);
+        where establishment_id = p_establishment and lot_id = lot.id group by currency limit 1;
+      insert into public.sale_costs (establishment_id, sale_id, line_no, lot_id, cost_minor, currency)
+      values (p_establishment, sale, (line ->> 'line_no')::int, lot.id, round(unit_cost.c * take / unit_cost.n)::bigint, unit_cost.currency);
       need_qty := need_qty - take;
     end loop;
     if need_qty > 0 then
@@ -3590,46 +3590,46 @@ begin
   end loop;
 
   for c in select * from jsonb_array_elements(conflicts) loop
-    insert into public.sync_conflicts (pharmacy_id, sale_id, kind, detail) values (p_pharmacy, sale, c ->> 'kind', c -> 'detail');
+    insert into public.sync_conflicts (establishment_id, sale_id, kind, detail) values (p_establishment, sale, c ->> 'kind', c -> 'detail');
   end loop;
-  perform private.audit(p_pharmacy, 'sale.offline_synced', 'sale', sale::text,
+  perform private.audit(p_establishment, 'sale.offline_synced', 'sale', sale::text,
     jsonb_build_object('receipt', no, 'total', total, 'offline_at', when_at, 'offline_ref', ref, 'conflicts', jsonb_array_length(conflicts)));
-  return private.remember(p_pharmacy, p_op, request,
+  return private.remember(p_establishment, p_op, request,
     jsonb_build_object('sale_id', sale, 'receipt_no', no, 'change_minor', change, 'conflicts', jsonb_array_length(conflicts)));
 end $$;
 
 -- Lis konfli yo (ouvè avan). Sèlman moun ki gen sales.approve.
-create or replace function public.list_sync_conflicts(p_pharmacy uuid, p_open_only boolean default true) returns jsonb
+create or replace function public.list_sync_conflicts(p_establishment uuid, p_open_only boolean default true) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.require_user();
-  if not private.has_permission(p_pharmacy, 'sales.approve') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
+  if not private.has_permission(p_establishment, 'sales.approve') then raise exception 'BN:forbidden' using errcode = '42501'; end if;
   return coalesce((select jsonb_agg(x order by x.created_at desc) from (
     select c.id, c.kind, c.detail, c.created_at, s.receipt_no, s.total_minor, s.offline_at,
       (r.conflict_id is not null) as resolved, r.note as resolution, r.resolved_at
     from public.sync_conflicts c
-    join public.sales s on s.pharmacy_id = c.pharmacy_id and s.id = c.sale_id
-    left join public.sync_conflict_resolutions r on r.pharmacy_id = c.pharmacy_id and r.conflict_id = c.id
-    where c.pharmacy_id = p_pharmacy and (not p_open_only or r.conflict_id is null)
+    join public.sales s on s.establishment_id = c.establishment_id and s.id = c.sale_id
+    left join public.sync_conflict_resolutions r on r.establishment_id = c.establishment_id and r.conflict_id = c.id
+    where c.establishment_id = p_establishment and (not p_open_only or r.conflict_id is null)
     order by c.created_at desc limit 100) x), '[]'::jsonb);
 end $$;
 
-create or replace function public.resolve_sync_conflict(p_pharmacy uuid, p_op uuid, p_conflict uuid, p_note text) returns jsonb
+create or replace function public.resolve_sync_conflict(p_establishment uuid, p_op uuid, p_conflict uuid, p_note text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare request jsonb := jsonb_build_object('k','resolve_conflict','c',p_conflict,'n',p_note); done jsonb; cf record;
 begin
-  perform private.require_write(p_pharmacy, 'sales.approve');
-  done := private.replay(p_pharmacy, p_op, request);
+  perform private.require_write(p_establishment, 'sales.approve');
+  done := private.replay(p_establishment, p_op, request);
   if done is not null then return done; end if;
-  select * into cf from public.sync_conflicts where pharmacy_id = p_pharmacy and id = p_conflict;
+  select * into cf from public.sync_conflicts where establishment_id = p_establishment and id = p_conflict;
   if not found then raise exception 'BN:not_found' using errcode = 'P0002'; end if;
   if length(btrim(coalesce(p_note, ''))) < 3 then raise exception 'BN:reason_required' using errcode = '22023'; end if;
-  if exists (select 1 from public.sync_conflict_resolutions where pharmacy_id = p_pharmacy and conflict_id = p_conflict) then
+  if exists (select 1 from public.sync_conflict_resolutions where establishment_id = p_establishment and conflict_id = p_conflict) then
     raise exception 'BN:already_resolved' using errcode = 'P0001';
   end if;
-  insert into public.sync_conflict_resolutions (pharmacy_id, conflict_id, note, resolved_by) values (p_pharmacy, p_conflict, btrim(p_note), auth.uid());
-  perform private.audit(p_pharmacy, 'sync.conflict_resolved', 'sync_conflict', p_conflict::text, jsonb_build_object('kind', cf.kind, 'note', btrim(p_note)));
-  return private.remember(p_pharmacy, p_op, request, jsonb_build_object('ok', true));
+  insert into public.sync_conflict_resolutions (establishment_id, conflict_id, note, resolved_by) values (p_establishment, p_conflict, btrim(p_note), auth.uid());
+  perform private.audit(p_establishment, 'sync.conflict_resolved', 'sync_conflict', p_conflict::text, jsonb_build_object('kind', cf.kind, 'note', btrim(p_note)));
+  return private.remember(p_establishment, p_op, request, jsonb_build_object('ok', true));
 end $$;
 
 revoke all on function public.sync_offline_sale(uuid, uuid, jsonb), public.list_sync_conflicts(uuid, boolean), public.resolve_sync_conflict(uuid, uuid, uuid, text) from public, anon;
@@ -3638,7 +3638,7 @@ grant execute on function public.sync_offline_sale(uuid, uuid, jsonb), public.li
 commit;
 
 notify pgrst, 'reload schema';
-select 'BN Pharma pare' as rezilta,
+select 'BN Santé pare' as rezilta,
   (select count(*) from public.cities) as komin_ak_zon,
   (select count(*) from public.plans) as plan,
-  (select count(*) from public.pharmacies) as famasi;
+  (select count(*) from public.establishments) as famasi;

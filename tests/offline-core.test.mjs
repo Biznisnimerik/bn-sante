@@ -43,14 +43,14 @@ test('règ offline: kès fèmen, kredi, reglemante, rabè, stòk (sèlman lo ki 
 test('vant offline: payload sèvè pa gen done lokal, peman kout refize, referans inik', () => {
   const products = mk();
   const q = localQuote({ products, settings, payload: cart([['p1', 2]]) });
-  const a = buildOfflineSale({ quote: q, payload: cart([['p1', 2]]), payments: [{ method: 'cash', currency: 'HTG', amount_minor: 2000 }], settings, ref: 'OFF-ABC123', pharmacy: { name: 'F' }, cashier: 'k' });
+  const a = buildOfflineSale({ quote: q, payload: cart([['p1', 2]]), payments: [{ method: 'cash', currency: 'HTG', amount_minor: 2000 }], settings, ref: 'OFF-ABC123', establishment: { name: 'F' }, cashier: 'k' });
   assert.equal(a.change_minor, 1000);
   assert.equal(a.server.offline_ref, 'OFF-ABC123');
   assert.equal(a.server.expected_total_minor, 1000);
-  assert.ok(!('local' in a.server) && !('pharmacy' in a.server));
+  assert.ok(!('local' in a.server) && !('establishment' in a.server));
   assert.equal(a.local.receipt_no, 'OFF-ABC123');
-  assert.throws(() => buildOfflineSale({ quote: q, payload: cart([['p1', 2]]), payments: [{ method: 'cash', currency: 'HTG', amount_minor: 500 }], settings, ref: 'OFF-X', pharmacy: {}, cashier: '' }), /payment_short/);
-  assert.throws(() => buildOfflineSale({ quote: q, payload: cart([['p1', 2]]), payments: [{ method: 'moncash', currency: 'HTG', amount_minor: 1000 }], settings, ref: 'OFF-X', pharmacy: {}, cashier: '' }), /reference_required/);
+  assert.throws(() => buildOfflineSale({ quote: q, payload: cart([['p1', 2]]), payments: [{ method: 'cash', currency: 'HTG', amount_minor: 500 }], settings, ref: 'OFF-X', establishment: {}, cashier: '' }), /payment_short/);
+  assert.throws(() => buildOfflineSale({ quote: q, payload: cart([['p1', 2]]), payments: [{ method: 'moncash', currency: 'HTG', amount_minor: 1000 }], settings, ref: 'OFF-X', establishment: {}, cashier: '' }), /reference_required/);
   assert.match(refOf(), /^OFF-[A-Z2-9]{6}$/);
 });
 

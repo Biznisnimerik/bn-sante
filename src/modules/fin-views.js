@@ -21,7 +21,7 @@ const G = (m) => formatMoney(m, 'HTG');
 const select = (name, label, options, current = '') =>
   html`<label class="field">${label}<select name="${name}">${options.map(([v, text]) => html`<option value="${v}" ${raw(v === current ? 'selected' : '')}>${text}</option>`)}</select></label>`;
 
-const page = (s, title, body, back = '#/more') => html`${appbar(s, title, s.account?.pharmacy.name || t('demo.badge'), back)}<div class="content">
+const page = (s, title, body, back = '#/more') => html`${appbar(s, title, s.account?.establishment.name || t('demo.badge'), back)}<div class="content">
   ${statusline(s)}
   ${s.fin.readOnly ? html`<p class="notice">${t(s.online ? 'inv.readOnly' : 'sale.needOnline')}</p>` : ''}
   ${s.fin.error ? html`<p class="notice danger" role="alert">${t(s.fin.error)}</p>` : ''}

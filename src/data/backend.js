@@ -6,8 +6,8 @@ export class BackendError extends Error {
 export function errorKey(error) {
   const m = `${error?.code || ''} ${error?.message || ''}`.toLowerCase();
   const has = (...w) => w.some((x) => m.includes(x));
-  if (has('unit_barcode_per_pharmacy')) return 'inv.err.barcode_taken';
-  if (has('products_name_per_pharmacy')) return 'inv.err.duplicate_name';
+  if (has('unit_barcode_per_establishment')) return 'inv.err.barcode_taken';
+  if (has('products_name_per_establishment')) return 'inv.err.duplicate_name';
   if (has('mobile_reference_once')) return 'inv.err.reference_used';
   if (has('sales_offline_ref_once')) return 'inv.err.duplicate_offline';
   const bn = /bn:([a-z_]+)/.exec(m)?.[1];
@@ -25,7 +25,7 @@ export function errorKey(error) {
   if (has('deja nan ekip')) return 'error.alreadyMember';
   if (has('pa valab ankò')) return 'error.invitation';
   if (has('yon pwopriyetè')) return 'error.lastOwner';
-  if (has('limit kantite famasi')) return 'error.pharmacyLimit';
+  if (has('limit kantite famasi')) return 'error.establishmentLimit';
   if (has('pgrst202', 'pgrst205', '42p01', 'could not find the')) return 'error.notInstalled';
   if (has('42501')) return 'error.denied';
   return 'error.generic';
@@ -61,81 +61,81 @@ export function createBackend(client) {
     updatePassword: (password) => auth(client.auth.updateUser({ password })),
     signOut: () => auth(client.auth.signOut({ scope: 'local' })),
     async memberships(userId) {
-      return check(await client.from('memberships').select('role, pharmacy:pharmacies(id,name,verification)')
+      return check(await client.from('memberships').select('role, establishment:establishments(id,name,verification)')
         .eq('user_id', userId).eq('is_active', true));
     },
     inventory: {
-      snapshot: (id) => rpc('inventory_snapshot', { p_pharmacy: id }),
-      saveProduct: (id, product) => rpc('save_product', { p_pharmacy: id, p_product: product }),
-      stockIn: (id, op, entry) => rpc('stock_in', { p_pharmacy: id, p_op: op, p_entry: entry }),
-      stockOut: (id, op, x) => rpc('stock_out', { p_pharmacy: id, p_op: op, p_lot: x.lot, p_level: x.level, p_quantity: x.quantity, p_reason: x.reason, p_note: x.note || null }),
-      stockAdjust: (id, op, x) => rpc('stock_adjust', { p_pharmacy: id, p_op: op, p_lot: x.lot, p_expected: x.expected, p_new: x.next, p_note: x.note }),
-      importProducts: (id, op, rows) => rpc('import_products', { p_pharmacy: id, p_op: op, p_rows: rows }),
-      countStart: (id) => rpc('count_start', { p_pharmacy: id }),
-      countSet: (id, session, lot, counted) => rpc('count_set', { p_pharmacy: id, p_session: session, p_lot: lot, p_counted: counted }),
-      countClose: (id, session, approve) => rpc('count_close', { p_pharmacy: id, p_session: session, p_approve: approve }),
-      history: (id, product, before) => rpc('stock_history', { p_pharmacy: id, p_product: product, p_before: before || null }),
+      snapshot: (id) => rpc('inventory_snapshot', { p_establishment: id }),
+      saveProduct: (id, product) => rpc('save_product', { p_establishment: id, p_product: product }),
+      stockIn: (id, op, entry) => rpc('stock_in', { p_establishment: id, p_op: op, p_entry: entry }),
+      stockOut: (id, op, x) => rpc('stock_out', { p_establishment: id, p_op: op, p_lot: x.lot, p_level: x.level, p_quantity: x.quantity, p_reason: x.reason, p_note: x.note || null }),
+      stockAdjust: (id, op, x) => rpc('stock_adjust', { p_establishment: id, p_op: op, p_lot: x.lot, p_expected: x.expected, p_new: x.next, p_note: x.note }),
+      importProducts: (id, op, rows) => rpc('import_products', { p_establishment: id, p_op: op, p_rows: rows }),
+      countStart: (id) => rpc('count_start', { p_establishment: id }),
+      countSet: (id, session, lot, counted) => rpc('count_set', { p_establishment: id, p_session: session, p_lot: lot, p_counted: counted }),
+      countClose: (id, session, approve) => rpc('count_close', { p_establishment: id, p_session: session, p_approve: approve }),
+      history: (id, product, before) => rpc('stock_history', { p_establishment: id, p_product: product, p_before: before || null }),
     },
     sales: {
-      snapshot: (id) => rpc('sales_snapshot', { p_pharmacy: id }),
-      saveSettings: (id, settings) => rpc('save_sales_settings', { p_pharmacy: id, p_settings: settings }),
-      setProductTax: (id, product, exempt) => rpc('set_product_tax', { p_pharmacy: id, p_product: product, p_exempt: exempt }),
-      saveCustomer: (id, customer) => rpc('save_customer', { p_pharmacy: id, p_customer: customer }),
-      openCash: (id, op, opening) => rpc('open_cash', { p_pharmacy: id, p_op: op, p_opening: opening }),
-      closeCash: (id, op, session, counted, note) => rpc('close_cash', { p_pharmacy: id, p_op: op, p_session: session, p_counted: counted, p_note: note || null }),
-      quote: (id, sale) => rpc('quote_sale', { p_pharmacy: id, p_sale: sale }),
-      requestApproval: (id, request, sale) => rpc('request_approval', { p_pharmacy: id, p_id: request, p_sale: sale }),
-      decideApproval: (id, request, approve) => rpc('decide_approval', { p_pharmacy: id, p_id: request, p_approve: approve }),
-      create: (id, op, sale) => rpc('create_sale', { p_pharmacy: id, p_op: op, p_sale: sale }),
-      syncOffline: (id, op, sale) => rpc('sync_offline_sale', { p_pharmacy: id, p_op: op, p_sale: sale }),
-      conflicts: (id, openOnly = true) => rpc('list_sync_conflicts', { p_pharmacy: id, p_open_only: openOnly }),
-      resolveConflict: (id, op, conflict, note) => rpc('resolve_sync_conflict', { p_pharmacy: id, p_op: op, p_conflict: conflict, p_note: note }),
-      voidSale: (id, op, sale, reason) => rpc('void_sale', { p_pharmacy: id, p_op: op, p_sale: sale, p_reason: reason }),
-      returnSale: (id, op, x) => rpc('return_sale', { p_pharmacy: id, p_op: op, p_sale: x.sale, p_lines: x.lines, p_reason: x.reason, p_method: x.method || null }),
-      decideReturn: (id, op, line, decision, note) => rpc('decide_return', { p_pharmacy: id, p_op: op, p_return_line: line, p_decision: decision, p_note: note || null }),
-      debtPayment: (id, op, customer, payment) => rpc('record_debt_payment', { p_pharmacy: id, p_op: op, p_customer: customer, p_payment: payment }),
-      list: (id, before, receipt) => rpc('sales_list', { p_pharmacy: id, p_before: before || null, p_receipt: receipt || null }),
-      detail: (id, sale) => rpc('sale_detail', { p_pharmacy: id, p_sale: sale }),
+      snapshot: (id) => rpc('sales_snapshot', { p_establishment: id }),
+      saveSettings: (id, settings) => rpc('save_sales_settings', { p_establishment: id, p_settings: settings }),
+      setProductTax: (id, product, exempt) => rpc('set_product_tax', { p_establishment: id, p_product: product, p_exempt: exempt }),
+      saveCustomer: (id, customer) => rpc('save_customer', { p_establishment: id, p_customer: customer }),
+      openCash: (id, op, opening) => rpc('open_cash', { p_establishment: id, p_op: op, p_opening: opening }),
+      closeCash: (id, op, session, counted, note) => rpc('close_cash', { p_establishment: id, p_op: op, p_session: session, p_counted: counted, p_note: note || null }),
+      quote: (id, sale) => rpc('quote_sale', { p_establishment: id, p_sale: sale }),
+      requestApproval: (id, request, sale) => rpc('request_approval', { p_establishment: id, p_id: request, p_sale: sale }),
+      decideApproval: (id, request, approve) => rpc('decide_approval', { p_establishment: id, p_id: request, p_approve: approve }),
+      create: (id, op, sale) => rpc('create_sale', { p_establishment: id, p_op: op, p_sale: sale }),
+      syncOffline: (id, op, sale) => rpc('sync_offline_sale', { p_establishment: id, p_op: op, p_sale: sale }),
+      conflicts: (id, openOnly = true) => rpc('list_sync_conflicts', { p_establishment: id, p_open_only: openOnly }),
+      resolveConflict: (id, op, conflict, note) => rpc('resolve_sync_conflict', { p_establishment: id, p_op: op, p_conflict: conflict, p_note: note }),
+      voidSale: (id, op, sale, reason) => rpc('void_sale', { p_establishment: id, p_op: op, p_sale: sale, p_reason: reason }),
+      returnSale: (id, op, x) => rpc('return_sale', { p_establishment: id, p_op: op, p_sale: x.sale, p_lines: x.lines, p_reason: x.reason, p_method: x.method || null }),
+      decideReturn: (id, op, line, decision, note) => rpc('decide_return', { p_establishment: id, p_op: op, p_return_line: line, p_decision: decision, p_note: note || null }),
+      debtPayment: (id, op, customer, payment) => rpc('record_debt_payment', { p_establishment: id, p_op: op, p_customer: customer, p_payment: payment }),
+      list: (id, before, receipt) => rpc('sales_list', { p_establishment: id, p_before: before || null, p_receipt: receipt || null }),
+      detail: (id, sale) => rpc('sale_detail', { p_establishment: id, p_sale: sale }),
     },
     purchasing: {
-      snapshot: (id) => rpc('purchasing_snapshot', { p_pharmacy: id }),
-      saveSupplier: (id, supplier) => rpc('save_supplier', { p_pharmacy: id, p_supplier: supplier }),
-      savePo: (id, po) => rpc('save_po', { p_pharmacy: id, p_po: po }),
-      orderPo: (id, po) => rpc('order_po', { p_pharmacy: id, p_po: po }),
-      cancelPo: (id, po, reason) => rpc('cancel_po', { p_pharmacy: id, p_po: po, p_reason: reason || null }),
-      closePo: (id, po, reason) => rpc('close_po', { p_pharmacy: id, p_po: po, p_reason: reason || null }),
-      receive: (id, op, receipt) => rpc('receive_goods', { p_pharmacy: id, p_op: op, p_receipt: receipt }),
-      paySupplier: (id, op, payment) => rpc('pay_supplier', { p_pharmacy: id, p_op: op, p_payment: payment }),
-      poDetail: (id, po) => rpc('purchase_detail', { p_pharmacy: id, p_po: po }),
-      receiptDetail: (id, receipt) => rpc('receipt_detail', { p_pharmacy: id, p_receipt: receipt }),
-      ledger: (id, supplier) => rpc('supplier_ledger', { p_pharmacy: id, p_supplier: supplier }),
-      costHistory: (id, product) => rpc('product_cost_history', { p_pharmacy: id, p_product: product }),
+      snapshot: (id) => rpc('purchasing_snapshot', { p_establishment: id }),
+      saveSupplier: (id, supplier) => rpc('save_supplier', { p_establishment: id, p_supplier: supplier }),
+      savePo: (id, po) => rpc('save_po', { p_establishment: id, p_po: po }),
+      orderPo: (id, po) => rpc('order_po', { p_establishment: id, p_po: po }),
+      cancelPo: (id, po, reason) => rpc('cancel_po', { p_establishment: id, p_po: po, p_reason: reason || null }),
+      closePo: (id, po, reason) => rpc('close_po', { p_establishment: id, p_po: po, p_reason: reason || null }),
+      receive: (id, op, receipt) => rpc('receive_goods', { p_establishment: id, p_op: op, p_receipt: receipt }),
+      paySupplier: (id, op, payment) => rpc('pay_supplier', { p_establishment: id, p_op: op, p_payment: payment }),
+      poDetail: (id, po) => rpc('purchase_detail', { p_establishment: id, p_po: po }),
+      receiptDetail: (id, receipt) => rpc('receipt_detail', { p_establishment: id, p_receipt: receipt }),
+      ledger: (id, supplier) => rpc('supplier_ledger', { p_establishment: id, p_supplier: supplier }),
+      costHistory: (id, product) => rpc('product_cost_history', { p_establishment: id, p_product: product }),
     },
     finance: {
-      addExpense: (id, op, expense) => rpc('add_expense', { p_pharmacy: id, p_op: op, p_expense: expense }),
-      voidExpense: (id, op, expense, reason) => rpc('void_expense', { p_pharmacy: id, p_op: op, p_expense: expense, p_reason: reason }),
-      listExpenses: (id, from, to) => rpc('list_expenses', { p_pharmacy: id, p_from: from, p_to: to }),
-      report: (id, from, to) => rpc('finance_report', { p_pharmacy: id, p_from: from, p_to: to }),
+      addExpense: (id, op, expense) => rpc('add_expense', { p_establishment: id, p_op: op, p_expense: expense }),
+      voidExpense: (id, op, expense, reason) => rpc('void_expense', { p_establishment: id, p_op: op, p_expense: expense, p_reason: reason }),
+      listExpenses: (id, from, to) => rpc('list_expenses', { p_establishment: id, p_from: from, p_to: to }),
+      report: (id, from, to) => rpc('finance_report', { p_establishment: id, p_from: from, p_to: to }),
     },
     intelligence: {
-      history: (id, days) => rpc('demand_history', { p_pharmacy: id, p_days: days }),
+      history: (id, days) => rpc('demand_history', { p_establishment: id, p_days: days }),
     },
     isAdmin: () => rpc('am_i_admin'),
-    adminList: (filter, search, offset) => rpc('admin_list_pharmacies', { p_filter: filter, p_search: search, p_offset: offset }),
-    adminPayments: (id) => rpc('admin_payments', { p_pharmacy: id }),
-    adminSetVerification: (id, value) => rpc('admin_set_verification', { p_pharmacy: id, p_state: value }),
-    adminQuote: (x) => rpc('admin_quote_payment', { p_pharmacy: x.id, p_plan_code: x.plan, p_cycle: x.cycle, p_amount_minor: x.amount, p_method: x.method, p_reference: x.reference }),
-    adminRecord: (x) => rpc('admin_record_payment', { p_pharmacy: x.id, p_plan_code: x.plan, p_cycle: x.cycle, p_amount_minor: x.amount, p_method: x.method, p_reference: x.reference }),
+    adminList: (filter, search, offset) => rpc('admin_list_establishments', { p_filter: filter, p_search: search, p_offset: offset }),
+    adminPayments: (id) => rpc('admin_payments', { p_establishment: id }),
+    adminSetVerification: (id, value) => rpc('admin_set_verification', { p_establishment: id, p_state: value }),
+    adminQuote: (x) => rpc('admin_quote_payment', { p_establishment: x.id, p_plan_code: x.plan, p_cycle: x.cycle, p_amount_minor: x.amount, p_method: x.method, p_reference: x.reference }),
+    adminRecord: (x) => rpc('admin_record_payment', { p_establishment: x.id, p_plan_code: x.plan, p_cycle: x.cycle, p_amount_minor: x.amount, p_method: x.method, p_reference: x.reference }),
     cities: async () => check(await client.from('cities').select('id,department,name,is_other').order('department').order('name').limit(1000)),
-    createPharmacy: (name, cityId, locality) => rpc('create_pharmacy', { p_name: name, p_city_id: cityId, p_locality: locality || null }),
-    entitlement: (id) => rpc('my_entitlement', { p_pharmacy: id }),
-    team: (id) => rpc('list_team', { p_pharmacy: id }),
+    createEstablishment: (name, cityId, locality) => rpc('create_establishment', { p_name: name, p_city_id: cityId, p_locality: locality || null }),
+    entitlement: (id) => rpc('my_entitlement', { p_establishment: id }),
+    team: (id) => rpc('list_team', { p_establishment: id }),
     invitations: async (id) => check(await client.from('member_invitations').select('id,email,role,expires_at')
-      .eq('pharmacy_id', id).is('accepted_at', null).is('revoked_at', null).gt('expires_at', new Date().toISOString())),
-    invite: (id, email, role) => rpc('invite_member', { p_pharmacy: id, p_email: email, p_role: role }),
+      .eq('establishment_id', id).is('accepted_at', null).is('revoked_at', null).gt('expires_at', new Date().toISOString())),
+    invite: (id, email, role) => rpc('invite_member', { p_establishment: id, p_email: email, p_role: role }),
     revoke: (id) => rpc('revoke_invitation', { p_invitation: id }),
     myInvitations: () => rpc('my_invitations'),
     accept: (id) => rpc('accept_invitation', { p_invitation: id }),
-    setMember: (id, userId, role, active) => rpc('set_member', { p_pharmacy: id, p_user: userId, p_role: role, p_active: active }),
+    setMember: (id, userId, role, active) => rpc('set_member', { p_establishment: id, p_user: userId, p_role: role, p_active: active }),
   };
 }

@@ -9,7 +9,7 @@ export function createIntelController({ state, getBackend, stock, sales, render 
   let demo = null, request = 0;
   state.intel = fresh();
   const account = () => state.account;
-  const pid = () => account()?.pharmacy.id || 'demo';
+  const pid = () => account()?.establishment.id || 'demo';
   const repo = () => (account() ? getBackend().intelligence : (demo ||= createMemoryIntelligence(sales.repo(), stock.repo())));
   const onIntel = () => !state.auth && !state.admin && location.hash.startsWith('#/intel');
   // Plan Plus (fonksyon forecast) oswa mòd demo.

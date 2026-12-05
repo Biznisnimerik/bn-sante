@@ -27,8 +27,8 @@ const rpc = async (who, fn, ...args) =>
   (await as(who, `select ${fn}(${args.map((_, i) => `$${i + 1}`)}) r`, args.map((a) => (a && typeof a === 'object' ? JSON.stringify(a) : a))))[0].r;
 const fails = (promise, pattern) => assert.rejects(promise, pattern);
 const city = (await db.query('select id from public.cities where not is_other limit 1')).rows[0].id;
-const A = await rpc('alice', 'create_pharmacy', 'Famasi A', city);
-const B = await rpc('bob', 'create_pharmacy', 'Famasi B', city);
+const A = await rpc('alice', 'create_establishment', 'Famasi A', city);
+const B = await rpc('bob', 'create_establishment', 'Famasi B', city);
 await as('admin', `select admin_record_payment($1,'plus','month',100000,'cash','INV-A')`, [A]);
 for (const [n, role] of [['cash', 'cashier'], ['stk', 'stock'], ['phar', 'pharmacist'], ['buyer', 'purchaser']]) {
   const inv = await rpc('alice', 'invite_member', A, `${n}@test.ht`, role);
@@ -104,7 +104,7 @@ test('kesye a: li wè stock, li pa wè pri acha, li pa ka ekri', async () => {
   assert.ok((await rpc('alice', 'inventory_snapshot', A)).products.some((x) => x.lots.some((l) => l.cost)));
 });
 test('ekriti dirèk sou tablo yo entèdi, jounal la pa ka chanje', async () => {
-  for (const sql of ['update lots set on_hand = 999', 'delete from stock_movements', 'insert into products (pharmacy_id,name,base_unit) values (gen_random_uuid(),\'x y\',\'u\')',
+  for (const sql of ['update lots set on_hand = 999', 'delete from stock_movements', 'insert into products (establishment_id,name,base_unit) values (gen_random_uuid(),\'x y\',\'u\')',
     'update stock_receipt_costs set cost_minor = 0', 'select * from count_lines', 'select * from private.stock_ops']) await fails(as('alice', sql), (e) => e.code === '42501');
   await fails(db.exec('update stock_movements set delta = 1'), /ajoute sèlman/);
   await fails(as(null, 'select * from products', [], 'anon'), (e) => e.code === '42501');
@@ -125,7 +125,7 @@ test('izolasyon ant famasi: pa gen lekti ni ekriti, menm ak id la', async () => 
   await rpc('bob', 'count_close', B, sid, false);
 });
 test('kòd ba inik pa famasi, men de famasi ka gen menm kòd la', async () => {
-  await fails(rpc('alice', 'save_product', A, product('Lòt', { units: [{ level: 'base', factor: 1, barcode: 'BOX-001' }] })), /unit_barcode_per_pharmacy/);
+  await fails(rpc('alice', 'save_product', A, product('Lòt', { units: [{ level: 'base', factor: 1, barcode: 'BOX-001' }] })), /unit_barcode_per_establishment/);
   await rpc('bob', 'save_product', B, product('Paracetamol B', { units: [{ level: 'base', factor: 1, barcode: 'BOX-001' }] }));
 });
 test('modifye pwodwi: vèsyon an pwoteje, inite baz bloke apre mouvman', async () => {
@@ -183,7 +183,7 @@ test('istorik: imèl yo vizib sèlman pou moun ki gen audit.view', async () => {
 });
 test('plan lekti sèlman: lekti mache, tout ekriti bloke', async () => {
   const pid = await rpc('bob', 'save_product', B, product('Pou B'));
-  await db.query(`update public.pharmacies set trial_ends_at = now() - interval '1 day' where id = $1`, [B]);
+  await db.query(`update public.establishments set trial_ends_at = now() - interval '1 day' where id = $1`, [B]);
   assert.ok((await snap('bob', B)).products.length);
   await fails(rpc('bob', 'save_product', B, product('Nouvo')), /BN:read_only/);
   await fails(rpc('bob', 'stock_in', B, randomUUID(), entry(pid)), /BN:read_only/);
@@ -239,5 +239,5 @@ test('envantè: moun k ap konte a pa ka bloke apwobasyon an ak id sesyon an', as
 test('chanje non yon pwodwi pa ka kreye yon doub', async () => {
   const id = await rpc('alice', 'save_product', A, product('Non Inik', { units: [{ level: 'base', factor: 1 }] }));
   const p = await find(id);
-  await fails(rpc('alice', 'save_product', A, { ...product(' paracetamol 500 ', { units: [{ level: 'base', factor: 1 }] }), id, updated_at: p.updated_at, status: 'active' }), /products_name_per_pharmacy/);
+  await fails(rpc('alice', 'save_product', A, { ...product(' paracetamol 500 ', { units: [{ level: 'base', factor: 1 }] }), id, updated_at: p.updated_at, status: 'active' }), /products_name_per_establishment/);
 });

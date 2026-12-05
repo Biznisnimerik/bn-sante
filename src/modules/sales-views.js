@@ -20,8 +20,8 @@ export const salePerms = (s) => {
     cash: open && can(r, 'cash.own'),
     approve: can(r, 'sales.approve'),
     decide: open && can(r, 'returns.decide'),
-    settings: open && can(r, 'pharmacy.manage'),
-    rates: open && can(r, 'pharmacy.manage'),
+    settings: open && can(r, 'establishment.manage'),
+    rates: open && can(r, 'establishment.manage'),
     write: open,
     see: can(r, 'sales.create') || can(r, 'returns.decide'),
   };
@@ -36,7 +36,7 @@ const dis = (flag) => raw(flag ? 'disabled' : '');
 const money = 'inputmode="decimal" autocomplete="off"';
 const amountText = (minor) => (minor ? (minor / 100).toString() : '');
 
-const page = (s, title, body, back = '#/sell') => html`${appbar(s, title, s.account?.pharmacy.name || t('demo.badge'), back)}<div class="content">
+const page = (s, title, body, back = '#/sell') => html`${appbar(s, title, s.account?.establishment.name || t('demo.badge'), back)}<div class="content">
   ${statusline(s)}
   ${s.sales.readOnly ? html`<p class="notice">${t(s.online ? 'inv.readOnly' : 'sale.needOnline')}</p>` : s.sales.offline ? html`<p class="notice">${t('sale.offlineMode')}</p>` : ''}
   ${s.sales.error ? html`<p class="notice danger" role="alert">${t(s.sales.error)}</p>` : ''}

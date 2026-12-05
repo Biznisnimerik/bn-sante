@@ -26,7 +26,7 @@ export function createBuyController({ state, getBackend, stock, render, toast })
   state.buy = fresh();
 
   const account = () => state.account;
-  const pid = () => account()?.pharmacy.id || 'demo';
+  const pid = () => account()?.establishment.id || 'demo';
   const repo = () => (account() ? getBackend().purchasing : (demo ||= createMemoryPurchasing(stock.repo())));
   const operation = (key) => { if (!ops.has(key)) ops.set(key, crypto.randomUUID()); return ops.get(key); };
   const writable = () => !account() || (navigator.onLine && !account().offline && account().entitlement.can_write);

@@ -67,7 +67,7 @@ export function consumeLocal(products, quote, today) {
  * Konstwi vant offline la: payload sèvè (sa ki voye) + `local` (resi, sèlman pou aparèy sa a).
  * payments: [{method, currency, amount_minor, reference}]
  */
-export function buildOfflineSale({ quote, payload, payments, settings, ref, now = new Date(), pharmacy, cashier }) {
+export function buildOfflineSale({ quote, payload, payments, settings, ref, now = new Date(), establishment, cashier }) {
   const result = tender(payments, quote.total_minor, ratesOf(settings));
   if (result.error) fail(result.error);
   const server = {
@@ -77,7 +77,7 @@ export function buildOfflineSale({ quote, payload, payments, settings, ref, now 
     payments: payments.map((p) => ({ method: p.method, currency: p.currency, amount_minor: p.amount_minor, ...(p.method !== 'cash' ? { reference: String(p.reference || '').trim() } : {}) })),
   };
   const local = { ...quote, id: `off-${ref}`, offline: true, receipt_no: ref, created_at: now.toISOString(), change_minor: result.change,
-    paid_minor: quote.total_minor, void: null, returns: [], pharmacy, cashier, approved: false, tax_number: settings.tax_number, footer: settings.receipt_footer,
+    paid_minor: quote.total_minor, void: null, returns: [], establishment, cashier, approved: false, tax_number: settings.tax_number, footer: settings.receipt_footer,
     customer_name: null, session_open: true, payments: server.payments.map((p) => ({ ...p, reference: p.reference || null })) };
   for (const l of local.lines) l.returned = 0;
   return { server, local, change_minor: result.change };

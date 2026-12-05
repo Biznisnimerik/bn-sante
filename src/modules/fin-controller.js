@@ -13,7 +13,7 @@ export function createFinController({ state, getBackend, stock, sales, render, t
   const ops = new Map();
   state.fin = fresh();
   const account = () => state.account;
-  const pid = () => account()?.pharmacy.id || 'demo';
+  const pid = () => account()?.establishment.id || 'demo';
   const repo = () => (account() ? getBackend().finance : (demo ||= createMemoryFinance(sales.repo(), stock.repo())));
   const operation = (key) => { if (!ops.has(key)) ops.set(key, crypto.randomUUID()); return ops.get(key); };
   const writable = () => !account() || (navigator.onLine && !account().offline && account().entitlement.can_write);

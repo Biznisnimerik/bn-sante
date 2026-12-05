@@ -45,7 +45,7 @@ test('total: rabè a pataje san pèt, taks andedan oswa deyò', () => {
 
 async function demoSale() {
   const inventory = createMemoryInventory({ products: demoInventory(TODAY), today: () => TODAY });
-  const repo = createMemorySales(inventory, { pharmacy: () => ({ name: 'Famasi Egzanp ki gen yon non trè long anpil', city: 'Cap-Haïtien', phone: '+509 0000', address: null }) });
+  const repo = createMemorySales(inventory, { establishment: () => ({ name: 'Famasi Egzanp ki gen yon non trè long anpil', city: 'Cap-Haïtien', phone: '+509 0000', address: null }) });
   const stock = async (id) => (await inventory.snapshot()).products.find((p) => p.id === id).lots.reduce((n, l) => n + l.on_hand, 0);
   const cart = { lines: [{ product_id: 'p1', level: 'blister', quantity: 2 }, { product_id: 'p2', level: 'base', quantity: 3 }], discount_bp: 0, credit_minor: 0 };
   return { repo, stock, cart };

@@ -1,53 +1,53 @@
--- Gad sekirite: si pwojè a gen tablo ki pote menm non men ki PA pou BN Pharma,
+-- Gad sekirite: si pwojè a gen tablo ki pote menm non men ki PA pou BN Santé,
 -- nou kanpe anvan nou chanje anyen.
 do $preflight$
 declare spec record; found_any boolean := false; bad text[] := '{}';
 begin
   for spec in select * from (values
-    ('public','pharmacies','id,city_id,base_currency,verification,network_opt_in,created_by'),
+    ('public','establishments','id,city_id,base_currency,verification,network_opt_in,created_by'),
     ('public','cities','id,department,name'),
-    ('public','branches','id,pharmacy_id,is_active'),
-    ('public','memberships','pharmacy_id,user_id,role,is_active'),
+    ('public','branches','id,establishment_id,is_active'),
+    ('public','memberships','establishment_id,user_id,role,is_active'),
     ('public','role_permissions','role,permission'),
-    ('public','devices','pharmacy_id,is_offline_register,revoked_at'),
+    ('public','devices','establishment_id,is_offline_register,revoked_at'),
     ('public','plans','code,prices,max_members,features,is_active'),
-    ('public','subscription_payments','pharmacy_id,plan_id,amount_minor,method,reference,period_start,period_end,recorded_by'),
-    ('public','audit_log','pharmacy_id,actor_id,action,entity,entity_id,details'),
-    ('public','custom_contracts','pharmacy_id,max_members,features'),
-    ('public','member_invitations','pharmacy_id,email,role,invited_by,expires_at,accepted_at,revoked_at'),
-    ('public','subscription_credits','source_payment_id,applied_to_payment_id,pharmacy_id,credit_minor'),
+    ('public','subscription_payments','establishment_id,plan_id,amount_minor,method,reference,period_start,period_end,recorded_by'),
+    ('public','audit_log','establishment_id,actor_id,action,entity,entity_id,details'),
+    ('public','custom_contracts','establishment_id,max_members,features'),
+    ('public','member_invitations','establishment_id,email,role,invited_by,expires_at,accepted_at,revoked_at'),
+    ('public','subscription_credits','source_payment_id,applied_to_payment_id,establishment_id,credit_minor'),
     ('private','platform_admins','user_id'),
-    ('public','products','pharmacy_id,id,name,base_unit,is_regulated,tracks_expiry'),
-    ('public','product_units','pharmacy_id,product_id,level,factor,price_minor,barcode'),
-    ('public','lots','pharmacy_id,id,product_id,lot_number,expiry_date,on_hand'),
-    ('public','stock_movements','pharmacy_id,product_id,lot_id,op_id,kind,delta,unit_factor,actor_id'),
-    ('public','stock_receipt_costs','pharmacy_id,movement_id,lot_id,cost_minor,quantity'),
-    ('public','count_sessions','pharmacy_id,id,status,created_by'),
-    ('public','count_lines','pharmacy_id,session_id,lot_id,counted,expected,move_mark'),
-    ('private','stock_ops','pharmacy_id,op_id,fingerprint,result'),
-    ('private','counters','pharmacy_id,name,value'),
-    ('public','sales_settings','pharmacy_id,max_discount_bp,tax_enabled,usd_rate'),
-    ('public','customers','pharmacy_id,id,name,credit_limit_minor'),
-    ('public','cash_sessions','pharmacy_id,id,opened_by,opening,closed_at,expected'),
-    ('public','approval_requests','pharmacy_id,id,requested_by,needs,fingerprint,status'),
-    ('public','sales','pharmacy_id,id,receipt_no,session_id,total_minor,credit_minor'),
-    ('public','sale_lines','pharmacy_id,sale_id,line_no,product_id,unit_factor,total_minor'),
-    ('public','sale_allocations','pharmacy_id,sale_id,line_no,lot_id,base_qty'),
-    ('public','sale_costs','pharmacy_id,sale_id,line_no,lot_id,cost_minor'),
-    ('public','sale_voids','pharmacy_id,sale_id,reason,voided_by'),
-    ('public','sale_returns','pharmacy_id,id,sale_id,refund_minor,debt_part_minor'),
-    ('public','return_lines','pharmacy_id,id,return_id,sale_id,line_no,quantity'),
-    ('public','return_decisions','pharmacy_id,return_line_id,decision,decided_by'),
-    ('public','money_moves','pharmacy_id,session_id,kind,method,amount_minor,htg_minor,reference'),
-    ('public','customer_entries','pharmacy_id,customer_id,kind,amount_minor'),
-    ('public','suppliers','pharmacy_id,id,name,status'),
-    ('public','purchase_orders','pharmacy_id,id,no,supplier_id,status,currency'),
-    ('public','po_lines','pharmacy_id,po_id,line_no,product_id,quantity,unit_cost_minor'),
-    ('public','goods_receipts','pharmacy_id,id,no,supplier_id,po_id,invoice_no,total_minor'),
-    ('public','receipt_lines','pharmacy_id,receipt_id,line_no,product_id,movement_id'),
-    ('public','supplier_entries','pharmacy_id,id,supplier_id,kind,currency,amount_minor'),
-    ('public','expenses','pharmacy_id,id,no,category,amount_minor,currency,spent_on'),
-    ('public','expense_voids','pharmacy_id,expense_id,reason')
+    ('public','products','establishment_id,id,name,base_unit,is_regulated,tracks_expiry'),
+    ('public','product_units','establishment_id,product_id,level,factor,price_minor,barcode'),
+    ('public','lots','establishment_id,id,product_id,lot_number,expiry_date,on_hand'),
+    ('public','stock_movements','establishment_id,product_id,lot_id,op_id,kind,delta,unit_factor,actor_id'),
+    ('public','stock_receipt_costs','establishment_id,movement_id,lot_id,cost_minor,quantity'),
+    ('public','count_sessions','establishment_id,id,status,created_by'),
+    ('public','count_lines','establishment_id,session_id,lot_id,counted,expected,move_mark'),
+    ('private','stock_ops','establishment_id,op_id,fingerprint,result'),
+    ('private','counters','establishment_id,name,value'),
+    ('public','sales_settings','establishment_id,max_discount_bp,tax_enabled,usd_rate'),
+    ('public','customers','establishment_id,id,name,credit_limit_minor'),
+    ('public','cash_sessions','establishment_id,id,opened_by,opening,closed_at,expected'),
+    ('public','approval_requests','establishment_id,id,requested_by,needs,fingerprint,status'),
+    ('public','sales','establishment_id,id,receipt_no,session_id,total_minor,credit_minor'),
+    ('public','sale_lines','establishment_id,sale_id,line_no,product_id,unit_factor,total_minor'),
+    ('public','sale_allocations','establishment_id,sale_id,line_no,lot_id,base_qty'),
+    ('public','sale_costs','establishment_id,sale_id,line_no,lot_id,cost_minor'),
+    ('public','sale_voids','establishment_id,sale_id,reason,voided_by'),
+    ('public','sale_returns','establishment_id,id,sale_id,refund_minor,debt_part_minor'),
+    ('public','return_lines','establishment_id,id,return_id,sale_id,line_no,quantity'),
+    ('public','return_decisions','establishment_id,return_line_id,decision,decided_by'),
+    ('public','money_moves','establishment_id,session_id,kind,method,amount_minor,htg_minor,reference'),
+    ('public','customer_entries','establishment_id,customer_id,kind,amount_minor'),
+    ('public','suppliers','establishment_id,id,name,status'),
+    ('public','purchase_orders','establishment_id,id,no,supplier_id,status,currency'),
+    ('public','po_lines','establishment_id,po_id,line_no,product_id,quantity,unit_cost_minor'),
+    ('public','goods_receipts','establishment_id,id,no,supplier_id,po_id,invoice_no,total_minor'),
+    ('public','receipt_lines','establishment_id,receipt_id,line_no,product_id,movement_id'),
+    ('public','supplier_entries','establishment_id,id,supplier_id,kind,currency,amount_minor'),
+    ('public','expenses','establishment_id,id,no,category,amount_minor,currency,spent_on'),
+    ('public','expense_voids','establishment_id,expense_id,reason')
   ) s(sch, tbl, cols) loop
     if to_regclass(format('%I.%I', spec.sch, spec.tbl)) is not null then
       found_any := true;
@@ -58,9 +58,9 @@ begin
       end if;
     end if;
   end loop;
-  -- BN Pharma enstale nan yon sèl tranzaksyon: si gen youn nan tablo yo, "pharmacies" dwe la tou.
-  if found_any and to_regclass('public.pharmacies') is null then
-    bad := bad || 'public.pharmacies (li manke)'::text;
+  -- BN Santé enstale nan yon sèl tranzaksyon: si gen youn nan tablo yo, "establishments" dwe la tou.
+  if found_any and to_regclass('public.establishments') is null then
+    bad := bad || 'public.establishments (li manke)'::text;
   end if;
   if to_regclass('public.role_permissions') is not null and not exists (
        select 1 from pg_catalog.pg_attribute a join pg_catalog.pg_type ty on ty.oid = a.atttypid
@@ -68,6 +68,6 @@ begin
     bad := bad || 'public.role_permissions (lòt kalite wòl)'::text;
   end if;
   if cardinality(bad) > 0 then
-    raise exception 'BN Pharma KANPE, anyen pa chanje. Pwojè sa a gen tablo yon lòt app oswa yon enstalasyon enkonplè: %', array_to_string(bad, ', ');
+    raise exception 'BN Santé KANPE, anyen pa chanje. Pwojè sa a gen tablo yon lòt app oswa yon enstalasyon enkonplè: %', array_to_string(bad, ', ');
   end if;
 end $preflight$;

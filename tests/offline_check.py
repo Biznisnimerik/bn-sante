@@ -1,7 +1,7 @@
 # Tès navigatè: vant san entènèt → fil → sinkwonizasyon (apèsi a ak sèvè simile). Bezwen "npm run preview" anvan.
 import re, sys
 from playwright.sync_api import sync_playwright
-doc = open('preview/out/bn-pharma-apercu.html', encoding='utf-8').read()
+doc = open('preview/out/bn-sante-apercu.html', encoding='utf-8').read()
 nb = lambda pg, sel: pg.inner_text(sel).replace('\xa0', ' ')
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 780}); pg = c.new_page()
@@ -11,8 +11,8 @@ with sync_playwright() as p:
     c.route('https://preview.test/**', lambda r: r.fulfill(body=doc, content_type='text/html; charset=utf-8'))
     pg.goto('https://preview.test/?offline'); pg.wait_for_selector('[data-form=login]'); pg.wait_for_timeout(1500)
     pg.fill('[name=email]', 'kesye@egzanp.ht'); pg.fill('[name=password]', 'egzanp-12345'); pg.click('[data-form=login] button')
-    pg.wait_for_selector('[data-form=pharmacy]'); pg.fill('[name=name]', 'Famasi Offline'); pg.select_option('[name=department]', 'Nord'); pg.select_option('[name=city]', label='Cap-Haïtien')
-    pg.click('[data-form=pharmacy] button'); pg.wait_for_selector('.rail-scroll')
+    pg.wait_for_selector('[data-form=establishment]'); pg.fill('[name=name]', 'Famasi Offline'); pg.select_option('[name=department]', 'Nord'); pg.select_option('[name=city]', label='Cap-Haïtien')
+    pg.click('[data-form=establishment] button'); pg.wait_for_selector('.rail-scroll')
     # kès ouvè ak entènèt
     pg.evaluate("location.hash='#/sell/cash'"); pg.wait_for_selector('[data-form="sale:openCash"]'); pg.fill('[name=HTG]', '1000'); pg.click('[data-form="sale:openCash"] button.block'); pg.wait_for_selector('#saleResults', timeout=8000) if False else pg.wait_for_timeout(800)
     pg.evaluate("location.hash='#/sell'"); pg.wait_for_selector('#saleResults'); pg.wait_for_timeout(500)

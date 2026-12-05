@@ -8,7 +8,7 @@ import { createMemoryPurchasing } from './memory-purchasing.js';
 import { createMemoryFinance } from './memory-finance.js';
 import { createMemoryIntelligence } from './memory-intelligence.js';
 export function createPreviewBackend() {
-  let user = null, pharmacy = null, seq = 0;
+  let user = null, establishment = null, seq = 0;
   let team = [], invites = [];
   // ?offline dans l'URL: apèsi a montre vant san entènèt (sèlman pou tès yo)
   const FEATURES = { offline: typeof location !== 'undefined' && /[?&]offline/.test(location.search), network: false, patients: 'none', multi_branch: false };
@@ -22,7 +22,7 @@ export function createPreviewBackend() {
   const quote = (x) => ({ amount_minor: x.amount, period_start: later(0), period_end: later(x.cycle === 'year' ? 365 : 30), credit_minor: 0 });
   const login = async (email) => { user = { id: 'preview-user', email }; return { session: {} }; };
   const inventory = createMemoryInventory(FEATURES.offline ? { products: demoInventory() } : {});   // ?offline = tès: katalòg demo deja ladan
-  const sales = createMemorySales(inventory, { pharmacy: () => ({ name: pharmacy?.name || 'Famasi' }) });
+  const sales = createMemorySales(inventory, { establishment: () => ({ name: establishment?.name || 'Famasi' }) });
   const purchasing = createMemoryPurchasing(inventory);
   const finance = createMemoryFinance(sales, inventory);
   const intelligence = createMemoryIntelligence(sales, inventory);
@@ -54,12 +54,12 @@ export function createPreviewBackend() {
       (history[x.id] ||= []).unshift({ ...q, plan_code: x.plan, cycle: x.cycle, method: x.method, reference: x.reference.toUpperCase(), converted: false });
       Object.assign(shops.find((s) => s.id === x.id), { plan_code: x.plan, status: 'active', valid_until: q.period_end });
     },
-    memberships: async () => (pharmacy ? [{ role: 'owner', pharmacy }] : []),
+    memberships: async () => (establishment ? [{ role: 'owner', establishment }] : []),
     cities: async () => CITIES,
-    createPharmacy: async (name) => {
-      pharmacy = { id: 'preview-pharmacy', name, verification: 'pending' };
+    createEstablishment: async (name) => {
+      establishment = { id: 'preview-establishment', name, verification: 'pending' };
       team = [{ user_id: 'preview-user', email: user.email, role: 'owner', is_active: true }]; invites = [];
-      return pharmacy.id;
+      return establishment.id;
     },
     entitlement: async () => ({ plan_code: 'free', status: 'trial', max_members: 2, features: FEATURES, can_write: true,
       active_members: 1, offline_max_days: 7, valid_until: new Date(Date.now() + 30 * 864e5).toISOString() }),

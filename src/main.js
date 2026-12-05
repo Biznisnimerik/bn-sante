@@ -26,7 +26,7 @@ import { loadContext, clearContext } from './data/session.js';
 
 const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', network: 'network', more: 'more', team: 'team', plans: 'plans' };
 const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans };
-const freshAuth = (view, extra = {}) => ({ view, error: '', info: '', busy: false, email: '', cities: [], invitations: [], pharmacyName: '', user: null, ...extra });
+const freshAuth = (view, extra = {}) => ({ view, error: '', info: '', busy: false, email: '', cities: [], invitations: [], establishmentName: '', user: null, ...extra });
 const NAV = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['network', 'network'], ['more', 'more']];
 const $ = (sel) => document.querySelector(sel);
 const state = {
@@ -56,7 +56,7 @@ function toast(message, action, kind) {
 function renderNav() {
   const current = route();
   $('#nav').setAttribute('aria-label', t('nav.main'));
-  $('#nav').innerHTML = String(html`<span class="brand"><img src="public/icons/icon-64.png" alt="">BN Pharma</span>
+  $('#nav').innerHTML = String(html`<span class="brand"><img src="public/icons/icon-64.png" alt="">BN Santé</span>
     ${NAV.map(([r, i]) => html`<a href="#/${r}" class="${r === 'sell' ? 'sell' : ''}" ${r === current ? html`aria-current="page"` : ''}>
       ${r === current && r !== 'sell' ? html`<i class="navpill" aria-hidden="true"></i>` : ''}${r === 'sell' ? html`<span class="orb">${icon(i)}</span>` : icon(i)}<span>${t(`nav.${r}`)}</span></a>`)}`);
 }
@@ -73,14 +73,14 @@ function render() {
     $('#nav').innerHTML = '';
     if (selector) $(selector)?.focus({ preventScroll: true });
     $('.skip').textContent = t('skip');
-    document.title = `BN Pharma: ${t('admin.title')}`;
+    document.title = `BN Santé: ${t('admin.title')}`;
     return;
   }
   if (state.auth) {
     $('#main').innerHTML = String(authScreen(state.auth, backend.preview));
     $('#nav').innerHTML = '';
     if (selector) $(selector)?.focus({ preventScroll: true });
-    document.title = 'BN Pharma';
+    document.title = 'BN Santé';
     return;
   }
   const wasLoading = Boolean($('#main .skeleton'));
@@ -90,7 +90,7 @@ function render() {
   if (selector) $(selector)?.focus({ preventScroll: true });
   renderNav();
   $('.skip').textContent = t('skip');
-  document.title = `BN Pharma: ${t(`nav.${route()}`)}`;
+  document.title = `BN Santé: ${t(`nav.${route()}`)}`;
 }
 let backend = null;
 let shownHash = location.hash;
@@ -146,14 +146,14 @@ async function refreshTeam() {
   const a = state.account;
   if (!a || a.role !== 'owner' || a.offline) return;
   try {
-    [state.team, state.pending, a.entitlement] = await Promise.all([backend.team(a.pharmacy.id), backend.invitations(a.pharmacy.id), backend.entitlement(a.pharmacy.id)]);
+    [state.team, state.pending, a.entitlement] = await Promise.all([backend.team(a.establishment.id), backend.invitations(a.establishment.id), backend.entitlement(a.establishment.id)]);
   } catch (err) { state.teamError = err.key || 'error.generic'; }
   if (!state.auth && route() === 'team') render();
 }
 
 async function teamAction(work, done) {
   state.teamError = '';
-  try { await work(state.account.pharmacy.id); if (done) toast(t(done)); }
+  try { await work(state.account.establishment.id); if (done) toast(t(done)); }
   catch (err) { state.teamError = err.key || 'error.generic'; render(); }
   await refreshTeam();
 }
@@ -165,7 +165,7 @@ async function authAction(action) {
     // Nou pa efase baz famasi a: li ka gen operasyon ki poko senkronize.
     try { await backend.signOut(); } catch (err) { console.warn(err); }
     await clearContext().catch(() => {});
-    if (state.account && state.user) await stock.forget(state.account.pharmacy.id, state.user.id);
+    if (state.account && state.user) await stock.forget(state.account.establishment.id, state.user.id);
     closeScanner(); sales.forget(); stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset();
     state.user = null; state.account = null; state.cart.clear(); state.team = []; state.pending = [];
     location.hash = '#/home';
@@ -182,7 +182,7 @@ const FORMS = {
   },
   forgot: async (d) => { await backend.resetPassword(d.email.trim()); await showAuth('login', { info: 'auth.resetSent', email: d.email }); },
   password: async (d) => { await backend.updatePassword(d.password); await enter(); toast(t('auth.passwordSaved')); },
-  pharmacy: async (d) => { await backend.createPharmacy(d.name.trim(), Number(d.city), d.locality?.trim()); await enter(); },
+  establishment: async (d) => { await backend.createEstablishment(d.name.trim(), Number(d.city), d.locality?.trim()); await enter(); },
 };
 
 async function submitForm(form, submitter) {
@@ -294,7 +294,7 @@ document.addEventListener('change', (e) => {
   sales.change(e.target);
   buy.change(e.target);
   scan.change(e.target);
-  const form = e.target.closest?.('[data-form=pharmacy]');
+  const form = e.target.closest?.('[data-form=establishment]');
   if (!form) return;
   const { department, city, locality } = form.elements;
   if (e.target === department) {

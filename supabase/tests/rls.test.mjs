@@ -28,8 +28,8 @@ async function as(user, sql, params = [], role = 'authenticated') {
   finally { await db.exec('reset role'); }
 }
 const denied = (promise) => assert.rejects(promise, (e) => e.code === '42501');
-const A = (await as('alice', `select create_pharmacy('Famasi A', 1) id`))[0].id;
-const B = (await as('bob', `select create_pharmacy('Famasi B', 1) id`))[0].id;
+const A = (await as('alice', `select create_establishment('Famasi A', 1) id`))[0].id;
+const B = (await as('bob', `select create_establishment('Famasi B', 1) id`))[0].id;
 // A sou plan Plus pou tès izolasyon yo
 await as('admin', `select admin_record_payment($1,'plus','month',100000,'cash','SETUP-A')`, [A]);
 const join = async (owner, pid, name, role) => {
@@ -40,23 +40,23 @@ await join('alice', A, 'cash', 'cashier');
 await join('alice', A, 'mgr', 'manager');
 
 test('chak famasi wè sèlman pwòp done li', async () => {
-  for (const table of ['pharmacies', 'branches', 'memberships', 'audit_log', 'devices', 'custom_contracts', 'subscription_payments']) {
-    const col = table === 'pharmacies' ? 'id' : 'pharmacy_id';
+  for (const table of ['establishments', 'branches', 'memberships', 'audit_log', 'devices', 'custom_contracts', 'subscription_payments']) {
+    const col = table === 'establishments' ? 'id' : 'establishment_id';
     assert.equal((await as('alice', `select * from ${table} where ${col} = $1`, [B])).length, 0, table);
   }
-  assert.deepEqual((await as('alice', 'select id from pharmacies')).map((r) => r.id), [A]);
+  assert.deepEqual((await as('alice', 'select id from establishments')).map((r) => r.id), [A]);
 });
 test('yon vizitè pa konekte pa gen aksè', async () => {
-  await denied(as(null, 'select * from pharmacies', [], 'anon'));
-  await denied(as(null, `select create_pharmacy('X Famasi', 1)`, [], 'anon'));
+  await denied(as(null, 'select * from establishments', [], 'anon'));
+  await denied(as(null, `select create_establishment('X Famasi', 1)`, [], 'anon'));
 });
 test('pèsonn pa ka modifye yon lòt famasi', async () => {
-  assert.equal((await as('alice', `update pharmacies set name='Vòlè' where id=$1 returning id`, [B])).length, 0);
-  await denied(as('alice', `insert into branches (pharmacy_id,name) values ($1,'Fo')`, [B]));
+  assert.equal((await as('alice', `update establishments set name='Vòlè' where id=$1 returning id`, [B])).length, 0);
+  await denied(as('alice', `insert into branches (establishment_id,name) values ($1,'Fo')`, [B]));
   await denied(as('alice', `select set_member($1,$2,'owner')`, [B, U.alice]));
 });
 test('moun pa ka bay tèt yo dwa oswa verifikasyon', async () => {
-  await denied(as('alice', `update pharmacies set verification='verified' where id=$1`, [A]));
+  await denied(as('alice', `update establishments set verification='verified' where id=$1`, [A]));
   await denied(as('alice', `insert into memberships values ($1,$2,'owner')`, [B, U.alice]));
   await denied(as('cash', `update memberships set role='owner' where user_id=$1`, [U.cash]));
   await denied(as('alice', 'select * from private.platform_admins'));
@@ -67,41 +67,41 @@ test('moun pa ka bay tèt yo dwa oswa verifikasyon', async () => {
 test('kesye a limite', async () => {
   assert.equal((await as('cash', 'select * from audit_log')).length, 0);
   assert.equal((await as('cash', 'select * from memberships')).length, 1);
-  assert.equal((await as('cash', `update pharmacies set name='Lòt' returning id`)).length, 0);
+  assert.equal((await as('cash', `update establishments set name='Lòt' returning id`)).length, 0);
 });
 test('anplwaye dezaktive pèdi aksè touswit', async () => {
   await as('alice', `select set_member($1,$2,'cashier',false)`, [A, U.cash]);
-  assert.equal((await as('cash', 'select * from pharmacies')).length, 0);
+  assert.equal((await as('cash', 'select * from establishments')).length, 0);
   assert.equal((await as('cash', 'select * from memberships')).length, 0);
 });
 test('dènye pwopriyetè a pa ka retire', async () => {
   await assert.rejects(as('alice', `select set_member($1,$2,'manager')`, [A, U.alice]), /pwopriyetè/);
 });
 test('Rézo: fòk verifye; chanje vil retire verifikasyon an', async () => {
-  await denied(as('alice', 'update pharmacies set network_opt_in=true where id=$1', [A]));
+  await denied(as('alice', 'update establishments set network_opt_in=true where id=$1', [A]));
   await as('admin', `select admin_set_verification($1,'verified')`, [A]);
-  await as('alice', 'update pharmacies set network_opt_in=true where id=$1', [A]);
-  await as('alice', 'update pharmacies set city_id=2 where id=$1', [A]);
-  const [row] = await as('alice', 'select verification, network_opt_in from pharmacies');
+  await as('alice', 'update establishments set network_opt_in=true where id=$1', [A]);
+  await as('alice', 'update establishments set city_id=2 where id=$1', [A]);
+  const [row] = await as('alice', 'select verification, network_opt_in from establishments');
   assert.deepEqual(row, { verification: 'pending', network_opt_in: false });
 });
 test('yon sèl kès san entènèt pa famasi', async () => {
   await as('alice', `select set_offline_register($1,'Kès 1')`, [A]);
   await as('alice', `select set_offline_register($1,'Kès 2')`, [A]);
   assert.deepEqual((await as('alice', 'select label from devices where is_offline_register')).map((r) => r.label), ['Kès 2']);
-  await assert.rejects(db.query(`insert into devices (pharmacy_id,label,is_offline_register) values ($1,'Kès 3',true)`, [A]), (e) => e.code === '23505');
+  await assert.rejects(db.query(`insert into devices (establishment_id,label,is_offline_register) values ($1,'Kès 3',true)`, [A]), (e) => e.code === '23505');
 });
 test('yon aparèy pa ka lye ak siksisal yon lòt famasi', async () => {
-  const { rows } = await db.query('select id from branches where pharmacy_id=$1', [B]);
-  await assert.rejects(db.query(`insert into devices (pharmacy_id,branch_id,label) values ($1,$2,'x')`, [A, rows[0].id]), (e) => e.code === '23503');
+  const { rows } = await db.query('select id from branches where establishment_id=$1', [B]);
+  await assert.rejects(db.query(`insert into devices (establishment_id,branch_id,label) values ($1,$2,'x')`, [A, rows[0].id]), (e) => e.code === '23503');
 });
 test('odit ak peman pa ka efase, menm pa mèt baz la', async () => {
   for (const sql of ['delete from audit_log', `update audit_log set action='x'`, 'delete from subscription_payments', 'truncate audit_log'])
     await denied(db.query(sql));
 });
 test('limit 5 famasi pa itilizatè', async () => {
-  for (let i = 0; i < 4; i++) await as('bob', `select create_pharmacy('Famasi plis', 1)`);
-  await assert.rejects(as('bob', `select create_pharmacy('Twòp', 1)`), /Limit/);
+  for (let i = 0; i < 4; i++) await as('bob', `select create_establishment('Famasi plis', 1)`);
+  await assert.rejects(as('bob', `select create_establishment('Twòp', 1)`), /Limit/);
 });
 test('dwa yo nan SQL ak JavaScript yo menm', async () => {
   const { rows } = await db.query('select role::text, permission from role_permissions');
@@ -123,7 +123,7 @@ const user = async (name) => {
 };
 const shop = async () => {
   const owner = await user(`o${seq}`);
-  return { owner, id: (await as(owner, `select create_pharmacy('Famasi Plan', 1) id`))[0].id };
+  return { owner, id: (await as(owner, `select create_establishment('Famasi Plan', 1) id`))[0].id };
 };
 const add = async (s, role = 'cashier') => {
   const n = await user(`e${seq}`);
@@ -134,11 +134,11 @@ const ent = async (s) => (await as(s.owner, 'select my_entitlement($1) e', [s.id
 const PRICE = { basic: 50000, plus: 100000 };
 const pay = (s, plan, cycle = 'month', amount = PRICE[plan] * (cycle === 'year' ? 10 : 1), who = 'admin') =>
   as(who, `select admin_record_payment($1,$2,$3,$4,'moncash',$5)`, [s.id, plan, cycle, amount, `R-${++seq}`]);
-const expire = (s) => db.query(`update pharmacies set trial_ends_at = now() - interval '1 day' where id=$1`, [s.id]);
+const expire = (s) => db.query(`update establishments set trial_ends_at = now() - interval '1 day' where id=$1`, [s.id]);
 // simile tan ki pase: sèlman nan tès, nou retire pwoteksyon an pou yon ti moman
 const shift = async (s, interval) => {
   await db.exec('alter table subscription_payments disable trigger payments_append_only');
-  await db.query(`update subscription_payments set period_start = period_start - $2::interval, period_end = period_end - $2::interval where pharmacy_id=$1`, [s.id, interval]);
+  await db.query(`update subscription_payments set period_start = period_start - $2::interval, period_end = period_end - $2::interval where establishment_id=$1`, [s.id, interval]);
   await db.exec('alter table subscription_payments enable trigger payments_append_only');
 };
 
@@ -151,14 +151,14 @@ test('Free: 30 jou, 2 kont, pa gen san entènèt, Rézo oswa 2yèm siksisal', as
   await assert.rejects(add(s), /Limit itilizatè/);
   await assert.rejects(as(s.owner, `select set_offline_register($1,'Kès')`, [s.id]), /san entènèt/);
   await as('admin', `select admin_set_verification($1,'verified')`, [s.id]);
-  await denied(as(s.owner, 'update pharmacies set network_opt_in=true where id=$1', [s.id]));
-  await denied(as(s.owner, `insert into branches (pharmacy_id,name) values ($1,'De')`, [s.id]));
+  await denied(as(s.owner, 'update establishments set network_opt_in=true where id=$1', [s.id]));
+  await denied(as(s.owner, `insert into branches (establishment_id,name) values ($1,'De')`, [s.id]));
 });
 test('Free fini: lekti wi, chanjman non; men ou ka toujou bloke yon kont', async () => {
   const s = await shop(); const emp = await add(s); await expire(s);
   assert.equal((await ent(s)).status, 'read_only');
-  assert.equal((await as(s.owner, 'select * from pharmacies')).length, 1);
-  assert.equal((await as(s.owner, `update pharmacies set name='Nouvo' returning id`)).length, 0);
+  assert.equal((await as(s.owner, 'select * from establishments')).length, 1);
+  assert.equal((await as(s.owner, `update establishments set name='Nouvo' returning id`)).length, 0);
   assert.equal((await as(s.owner, `update branches set name='Nouvo' returning id`)).length, 0);
   await assert.rejects(as(s.owner, `select set_member($1,$2,'manager')`, [s.id, U[emp]]), /lekti sèlman/);
   await as(s.owner, `select set_member($1,$2,'owner',false)`, [s.id, U[emp]]);
@@ -167,7 +167,7 @@ test('Free fini: lekti wi, chanjman non; men ou ka toujou bloke yon kont', async
 });
 test('yon sèl esè gratis pa kont', async () => {
   const s = await shop();
-  const id = (await as(s.owner, `select create_pharmacy('Dezyèm', 1) id`))[0].id;
+  const id = (await as(s.owner, `select create_establishment('Dezyèm', 1) id`))[0].id;
   assert.equal((await ent({ ...s, id })).status, 'read_only');
 });
 test('Basic: 5 kont, san entènèt ak Rézo, yon sèl siksisal', async () => {
@@ -176,14 +176,14 @@ test('Basic: 5 kont, san entènèt ak Rézo, yon sèl siksisal', async () => {
   await assert.rejects(add(s), /Limit itilizatè/);
   await as(s.owner, `select set_offline_register($1,'Kès')`, [s.id]);
   await as('admin', `select admin_set_verification($1,'verified')`, [s.id]);
-  assert.equal((await as(s.owner, 'update pharmacies set network_opt_in=true where id=$1 returning id', [s.id])).length, 1);
-  await denied(as(s.owner, `insert into branches (pharmacy_id,name) values ($1,'De')`, [s.id]));
+  assert.equal((await as(s.owner, 'update establishments set network_opt_in=true where id=$1 returning id', [s.id])).length, 1);
+  await denied(as(s.owner, `insert into branches (establishment_id,name) values ($1,'De')`, [s.id]));
 });
 test('Plus: egzakteman 20 kont ak plizyè siksisal', async () => {
   const s = await shop(); await pay(s, 'plus');
   for (let i = 0; i < 19; i++) await add(s);
   await assert.rejects(add(s), /Limit itilizatè/);
-  await as(s.owner, `insert into branches (pharmacy_id,name) values ($1,'De')`, [s.id]);
+  await as(s.owner, `insert into branches (establishment_id,name) values ($1,'De')`, [s.id]);
 });
 test('desann plan: ekriti bloke jiskaske pwopriyetè a chwazi kont yo', async () => {
   const s = await shop(); await pay(s, 'plus');
@@ -211,7 +211,7 @@ test('peman: admin sèlman, pri egzak, referans inik', async () => {
 test('renouvèlman davans ajoute tan; monte touswit; desann apre', async () => {
   const s = await shop();
   const months = async () => (await db.query(`select p.code, round(extract(epoch from (sp.period_start - now()))/86400/30)::int m
-    from subscription_payments sp join plans p on p.id=sp.plan_id where pharmacy_id=$1 order by recorded_at`, [s.id])).rows;
+    from subscription_payments sp join plans p on p.id=sp.plan_id where establishment_id=$1 order by recorded_at`, [s.id])).rows;
   await pay(s, 'basic'); await pay(s, 'basic');
   assert.deepEqual((await months()).map((r) => r.m), [0, 1]);
   await pay(s, 'plus'); assert.equal((await ent(s)).plan_code, 'plus');
@@ -259,7 +259,7 @@ test('envitasyon: rezève plas, anile, ekspire, pa gen pwopriyetè', async () =>
   const next = (await invite(`${x}@test.ht`))[0].id;
   await db.query(`update member_invitations set expires_at = now() - interval '1 minute' where id=$1`, [next]);
   await assert.rejects(as(x, 'select accept_invitation($1)', [next]), /pa valab/);
-  assert.equal((await as('bob', 'select * from member_invitations where pharmacy_id=$1', [s.id])).length, 0);
+  assert.equal((await as('bob', 'select * from member_invitations where establishment_id=$1', [s.id])).length, 0);
 });
 
 const days = async (s) => (Date.parse((await ent(s)).valid_until) - Date.now()) / 864e5;
@@ -272,7 +272,7 @@ test('kredi: valè Basic ki rete a tounen jou Plus', async () => {
   await pay(s, 'plus');
   const m = await monthDays();
   near(await days(s), m + m * (50000 * (left / total)) / 100000, 1.5);
-  assert.equal((await db.query('select count(*)::int n from subscription_credits where pharmacy_id=$1', [s.id])).rows[0].n, 1);
+  assert.equal((await db.query('select count(*)::int n from subscription_credits where establishment_id=$1', [s.id])).rows[0].n, 1);
 });
 test('kredi: Basic anyèl + peman davans; pa gen doub benefis', async () => {
   const s = await shop(); await pay(s, 'basic', 'year');
@@ -284,7 +284,7 @@ test('kredi: Basic anyèl + peman davans; pa gen doub benefis', async () => {
 });
 test('kredi: anchèn, pa gen kredi pou desann oswa pandan esè', async () => {
   const s = await shop(); await pay(s, 'plus');
-  const credits = async () => (await db.query('select count(*)::int n from subscription_credits where pharmacy_id=$1', [s.id])).rows[0].n;
+  const credits = async () => (await db.query('select count(*)::int n from subscription_credits where establishment_id=$1', [s.id])).rows[0].n;
   assert.equal(await credits(), 0);
   await pay(s, 'basic'); assert.equal(await credits(), 0);
   await pay(s, 'plus');  assert.equal(await credits(), 0);   // menm plan: tan ajoute
@@ -300,22 +300,22 @@ test('Lòt zòn mande non lokalite a; chanje l retire verifikasyon an', async ()
   const owner = await user(`z${seq}`);
   const id = async (name, other) => (await db.query('select id from cities where department=$1 and is_other=$2 order by id limit 1', [name, other])).rows[0].id;
   const other = await id('Nord', true), town = await id('Nord', false);
-  await assert.rejects(as(owner, `select create_pharmacy('Famasi Andeyò', $1)`, [other]), /non zòn nan/);
-  await assert.rejects(as(owner, `select create_pharmacy('Famasi Andeyò', $1, '  ')`, [other]), /non zòn nan/);
-  const pid = (await as(owner, `select create_pharmacy('Famasi Andeyò', $1, ' Milot ') id`, [other]))[0].id;
-  const read = async () => (await db.query('select locality, verification from pharmacies where id=$1', [pid])).rows[0];
+  await assert.rejects(as(owner, `select create_establishment('Famasi Andeyò', $1)`, [other]), /non zòn nan/);
+  await assert.rejects(as(owner, `select create_establishment('Famasi Andeyò', $1, '  ')`, [other]), /non zòn nan/);
+  const pid = (await as(owner, `select create_establishment('Famasi Andeyò', $1, ' Milot ') id`, [other]))[0].id;
+  const read = async () => (await db.query('select locality, verification from establishments where id=$1', [pid])).rows[0];
   await as('admin', `select admin_set_verification($1,'verified')`, [pid]);
-  await as(owner, `update pharmacies set locality='Milot' where id=$1`, [pid]);
+  await as(owner, `update establishments set locality='Milot' where id=$1`, [pid]);
   assert.equal((await read()).verification, 'verified');
-  await as(owner, `update pharmacies set locality='Dondon' where id=$1`, [pid]);
+  await as(owner, `update establishments set locality='Dondon' where id=$1`, [pid]);
   assert.deepEqual(await read(), { locality: 'Dondon', verification: 'pending' });
-  await as(owner, 'update pharmacies set city_id=$2 where id=$1', [pid, town]);
+  await as(owner, 'update establishments set city_id=$2 where id=$1', [pid, town]);
   assert.equal((await read()).locality, null);
 });
 
 // ---------- Panèl admin ----------
 const listShops = (who, filter = 'all', search = '', offset = 0) =>
-  as(who, 'select * from admin_list_pharmacies($1,$2,$3)', [filter, search, offset]);
+  as(who, 'select * from admin_list_establishments($1,$2,$3)', [filter, search, offset]);
 const quoteSql = `select admin_quote_payment($1,$2,'month',$3,'moncash',$4) q`;
 
 test('panèl admin: yon pwopriyetè pa gen okenn aksè', async () => {

@@ -16,6 +16,6 @@ for (const n of [64, 192]) {
   js = `var BN_ICON_${n}="${data}";` + js.replaceAll(`public/icons/icon-${n}.png`, `\${BN_ICON_${n}}`);
 }
 await mkdir(new URL('preview/out/', root), { recursive: true });
-await writeFile(new URL('preview/out/bn-pharma-apercu.html', root),
-  `<title>BN Pharma Apèsi</title>\n<style>${css}</style>\n${body}\n<script>${js.replaceAll('</script', '<\\/script')}</script>\n`);
+await writeFile(new URL('preview/out/bn-sante-apercu.html', root),
+  `<title>BN Santé Apèsi</title>\n<style>${css}</style>\n${body}\n<script>${js.replaceAll('</script', '<\\/script')}</script>\n`);
 console.log('apèsi prè');

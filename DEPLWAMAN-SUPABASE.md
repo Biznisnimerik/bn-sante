@@ -1,4 +1,4 @@
-# Mete BN Pharma sou pwojè Supabase ofisyèl la
+# Mete BN Santé sou pwojè Supabase ofisyèl la
 
 Pwojè: `umbjsbocwyvvsniterdg`. App la deja konfigire ak URL la ak kle **publishable** la.
 Ou PA bezwen modpas baz done a, ni `supabase login / init / link`, pou etap sa yo.
@@ -6,7 +6,7 @@ Ou PA bezwen modpas baz done a, ni `supabase login / init / link`, pou etap sa y
 1. **Baz done.** Dashboard > SQL Editor > New query. Kole tout `supabase/setup.sql`, peze Run.
    - Si Supabase montre "destructive operations": sa soti nan `drop policy` / `drop function` (yo rekreye touswit)
      ak netwayaj lis komin yo (premye fwa sèlman).
-   - Rezilta ki bon an: `BN Pharma pare`. Si gen yon erè, anyen pa anrejistre: kopye mesaj la voye ban mwen.
+   - Rezilta ki bon an: `BN Santé pare`. Si gen yon erè, anyen pa anrejistre: kopye mesaj la voye ban mwen.
 2. **Email.** Authentication > Sign In / Providers > Email: aktive l, KITE "Confirm email" aktive,
    epi mete longè minimòm modpas la sou 8 oswa plis.
 3. **Adrès app la.** Authentication > URL Configuration: Site URL = adrès app a sou Vercel (oswa lòt HTTPS),

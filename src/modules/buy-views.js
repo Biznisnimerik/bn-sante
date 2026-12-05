@@ -26,7 +26,7 @@ const balances = (b) => Object.entries(b || {}).filter(([, v]) => v !== 0);
 const supplierName = (s, id) => s.buy.data.suppliers.find((x) => x.id === id)?.name || '';
 const products = (s) => (s.inv.data?.products || []).filter((p) => p.status === 'active');
 
-const page = (s, title, body, back = '#/buy') => html`${appbar(s, title, s.account?.pharmacy.name || t('demo.badge'), back)}<div class="content">
+const page = (s, title, body, back = '#/buy') => html`${appbar(s, title, s.account?.establishment.name || t('demo.badge'), back)}<div class="content">
   ${statusline(s)}
   ${s.buy.readOnly ? html`<p class="notice">${t(s.online ? 'inv.readOnly' : 'sale.needOnline')}</p>` : ''}
   ${s.buy.error ? html`<p class="notice danger" role="alert">${t(s.buy.error)}</p>` : ''}

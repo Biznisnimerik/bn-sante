@@ -28,7 +28,7 @@ export function createStockController({ state, getBackend, render, toast }) {
   state.inv = fresh();
 
   const account = () => state.account;
-  const pid = () => account()?.pharmacy.id || 'demo';
+  const pid = () => account()?.establishment.id || 'demo';
   const repo = () => (account() ? getBackend().inventory : (demo ||= createMemoryInventory({ products: demoInventory() })));
   const operation = (key) => {
     if (!ops.has(key)) ops.set(key, crypto.randomUUID());
@@ -61,10 +61,10 @@ export function createStockController({ state, getBackend, render, toast }) {
       if (mine !== request) return;
       inv.staleAt = null; inv.readOnly = !writable();
       apply(data);
-      if (a?.entitlement.features?.offline) saveSnapshot(a.pharmacy.id, state.user.id, data).catch((e) => console.warn(e));
+      if (a?.entitlement.features?.offline) saveSnapshot(a.establishment.id, state.user.id, data).catch((e) => console.warn(e));
     } catch (err) {
       if (mine !== request) return;
-      const cached = a && err.key === 'error.network' ? await readSnapshot(a.pharmacy.id, state.user.id).catch(() => null) : null;
+      const cached = a && err.key === 'error.network' ? await readSnapshot(a.establishment.id, state.user.id).catch(() => null) : null;
       if (mine !== request) return;
       if (cached) { inv.staleAt = cached.savedAt; inv.readOnly = true; apply(cached.data); }
       else if (!inv.data) { inv.error = err.key || 'error.generic'; state.products = []; }
@@ -76,7 +76,7 @@ export function createStockController({ state, getBackend, render, toast }) {
   function commitLocal() {
     const a = account();
     apply(state.inv.data);
-    if (a?.entitlement.features?.offline) saveSnapshot(a.pharmacy.id, state.user.id, state.inv.data).catch((e) => console.warn(e));
+    if (a?.entitlement.features?.offline) saveSnapshot(a.establishment.id, state.user.id, state.inv.data).catch((e) => console.warn(e));
   }
   async function loadHistory(productId, older = false) {
     let h = state.inv.history;
@@ -157,7 +157,7 @@ export function createStockController({ state, getBackend, render, toast }) {
 
   function download() {
     const url = URL.createObjectURL(new Blob([`﻿${TEMPLATE_HEADERS.join(';')}\r\n`], { type: 'text/csv;charset=utf-8' }));
-    const link = Object.assign(document.createElement('a'), { href: url, download: 'bn-pharma-model.csv' });
+    const link = Object.assign(document.createElement('a'), { href: url, download: 'bn-sante-model.csv' });
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
@@ -240,7 +240,7 @@ export function createStockController({ state, getBackend, render, toast }) {
     submit,
     commitLocal,
     reset() { request++; state.inv = fresh(); state.products = []; ops.clear(); countChain = Promise.resolve(); },
-    async forget(pharmacyId, userId) { await clearSnapshot(pharmacyId, userId).catch(() => {}); },
+    async forget(establishmentId, userId) { await clearSnapshot(establishmentId, userId).catch(() => {}); },
     entered() {
       if (state.sub[0] === 'p') loadHistory(state.sub[1]);
       state.inv.error = state.inv.data ? '' : state.inv.error;

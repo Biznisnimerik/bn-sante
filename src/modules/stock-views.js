@@ -38,7 +38,7 @@ const select = (name, label, options, current, attrs = '') =>
   html`<label class="field">${label}<select name="${name}" ${raw(attrs)}>${options.map(([v, text]) => html`<option value="${v}" ${raw(v === current ? 'selected' : '')}>${text}</option>`)}</select></label>`;
 const check = (name, label, on, disabled = false) =>
   html`<label class="check"><input type="checkbox" name="${name}" value="1" ${raw(`${on ? 'checked' : ''} ${disabled ? 'disabled' : ''}`)}>${label}</label>`;
-const page = (s, title, body, back) => html`${appbar(s, title, s.account?.pharmacy.name || t('demo.badge'), back)}<div class="content">
+const page = (s, title, body, back) => html`${appbar(s, title, s.account?.establishment.name || t('demo.badge'), back)}<div class="content">
   ${statusline(s)}
   ${s.inv.staleAt ? html`<p class="notice">${t('inv.stale', { d: new Date(s.inv.staleAt).toLocaleString() })}</p>` : ''}
   ${s.inv.readOnly && !s.inv.staleAt ? html`<p class="notice">${t(s.online ? 'inv.readOnly' : 'inv.needOnline')}</p>` : ''}

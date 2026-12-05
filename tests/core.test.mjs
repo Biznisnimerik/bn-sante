@@ -103,7 +103,7 @@ test('sesyon: kopi lokal sèlman si rezo a koupe, ak plan ki pèmèt li', async 
   const { loadContext } = await import('../src/data/session.js');
   const { BackendError } = await import('../src/data/backend.js');
   const ent = (offline) => ({ features: { offline }, status: 'active', can_write: true, offline_max_days: 7, valid_until: new Date(Date.now() + 864e6).toISOString() });
-  const online = (offline) => ({ memberships: async () => [{ role: 'owner', pharmacy: { id: 'p1', name: 'A' } }], entitlement: async () => ent(offline) });
+  const online = (offline) => ({ memberships: async () => [{ role: 'owner', establishment: { id: 'p1', name: 'A' } }], entitlement: async () => ent(offline) });
   const failing = (key) => ({ memberships: async () => { throw new BackendError(key); } });
   const me = { id: 'u1' };
   assert.equal((await loadContext(online(true), me)).screen, 'app');

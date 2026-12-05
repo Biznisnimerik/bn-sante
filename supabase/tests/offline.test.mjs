@@ -29,8 +29,8 @@ const rpc = async (who, fn, ...args) =>
 const fails = (promise, pattern) => assert.rejects(promise, pattern);
 const one = async (sql, p = []) => (await db.query(sql, p)).rows[0];
 const city = (await one('select id from public.cities where not is_other limit 1')).id;
-const A = await rpc('alice', 'create_pharmacy', 'Famasi A', city);
-const B = await rpc('bob', 'create_pharmacy', 'Famasi B', city);
+const A = await rpc('alice', 'create_establishment', 'Famasi A', city);
+const B = await rpc('bob', 'create_establishment', 'Famasi B', city);
 await as('admin', `select admin_record_payment($1,'plus','month',100000,'cash','INV-A')`, [A]);
 await as('admin', `select admin_record_payment($1,'basic','month',50000,'cash','INV-B')`, [B]);
 for (const [n, role] of [['cash', 'cashier'], ['cash2', 'cashier'], ['mgr', 'manager'], ['phar', 'pharmacist'], ['stk', 'stock']]) {

@@ -1,4 +1,4 @@
-// Ilistrasyon orijinal BN Pharma (SVG): yo lejè, epi yo mache san entènèt.
+// Ilistrasyon orijinal BN Santé (SVG): yo lejè, epi yo mache san entènèt.
 import { raw } from '../core/html.js';
 const TONES = { teal: ['#6aa6b3', '#34707f'], navy: ['#4c7699', '#1f3f63'] };
 const cross = (x, y, s, c) => `<path fill="${c}" d="M${x - s / 6} ${y - s / 2}h${s / 3}v${s / 3}h${s / 3}v${s / 3}h-${s / 3}v${s / 3}h-${s / 3}v-${s / 3}h-${s / 3}v-${s / 3}h${s / 3}Z"/>`;

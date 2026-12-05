@@ -7,11 +7,11 @@
 -- Netwayaj ansyen lis la yon SÈL fwa: anvan kolòn is_other la genyen okenn "Lòt zòn".
 alter table public.cities add column if not exists is_other boolean not null default false;
 create unique index if not exists one_other_zone_per_department on public.cities (department) where is_other;
-alter table public.pharmacies add column if not exists locality text check (length(btrim(locality)) between 2 and 80);
+alter table public.establishments add column if not exists locality text check (length(btrim(locality)) between 2 and 80);
 
 do $$ begin
   if not exists (select 1 from public.cities where is_other) then
-    delete from public.cities c where not exists (select 1 from public.pharmacies p where p.city_id = c.id);
+    delete from public.cities c where not exists (select 1 from public.establishments p where p.city_id = c.id);
   end if;
 end $$;
 
@@ -101,7 +101,7 @@ begin
   return new;
 end $$;
 revoke all on function private.check_locality() from public;
-create or replace trigger pharmacies_b_locality before insert or update of city_id, locality on public.pharmacies
+create or replace trigger establishments_b_locality before insert or update of city_id, locality on public.establishments
   for each row execute function private.check_locality();
 
 -- Chanje komin oswa lokalite retire verifikasyon an.
@@ -112,23 +112,23 @@ begin
   end if;
   return new;
 end $$;
-grant update (locality) on public.pharmacies to authenticated;
+grant update (locality) on public.establishments to authenticated;
 
-drop function if exists public.create_pharmacy(text, bigint);
-create or replace function public.create_pharmacy(p_name text, p_city_id bigint, p_locality text default null) returns uuid
+drop function if exists public.create_establishment(text, bigint);
+create or replace function public.create_establishment(p_name text, p_city_id bigint, p_locality text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := private.require_user(); pid uuid; n int;
 begin
   perform pg_advisory_xact_lock(hashtextextended(u::text, 0));
-  select count(*) into n from public.pharmacies where created_by = u;
+  select count(*) into n from public.establishments where created_by = u;
   if n >= 5 then raise exception 'Limit kantite famasi rive' using errcode = 'P0001'; end if;
-  insert into public.pharmacies (name, city_id, locality, created_by, trial_ends_at)
+  insert into public.establishments (name, city_id, locality, created_by, trial_ends_at)
   values (btrim(p_name), p_city_id, nullif(btrim(p_locality), ''), u, case when n = 0 then now() + interval '30 days' else now() end)
   returning id into pid;
-  insert into public.memberships (pharmacy_id, user_id, role) values (pid, u, 'owner');
-  insert into public.branches (pharmacy_id, name) values (pid, 'Prensipal');
-  perform private.audit(pid, 'pharmacy.created', 'pharmacy', pid::text);
+  insert into public.memberships (establishment_id, user_id, role) values (pid, u, 'owner');
+  insert into public.branches (establishment_id, name) values (pid, 'Prensipal');
+  perform private.audit(pid, 'establishment.created', 'establishment', pid::text);
   return pid;
 end $$;
-revoke all on function public.create_pharmacy(text, bigint, text) from public, anon;
-grant execute on function public.create_pharmacy(text, bigint, text) to authenticated;
+revoke all on function public.create_establishment(text, bigint, text) from public, anon;
+grant execute on function public.create_establishment(text, bigint, text) to authenticated;

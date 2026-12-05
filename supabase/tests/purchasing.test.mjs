@@ -29,8 +29,8 @@ const rpc = async (who, fn, ...args) =>
 const fails = (promise, pattern) => assert.rejects(promise, pattern);
 const one = async (sql, p = []) => (await db.query(sql, p)).rows[0];
 const city = (await one('select id from public.cities where not is_other limit 1')).id;
-const A = await rpc('alice', 'create_pharmacy', 'Famasi A', city);
-const B = await rpc('bob', 'create_pharmacy', 'Famasi B', city);
+const A = await rpc('alice', 'create_establishment', 'Famasi A', city);
+const B = await rpc('bob', 'create_establishment', 'Famasi B', city);
 await as('admin', `select admin_record_payment($1,'plus','month',100000,'cash','INV-A')`, [A]);
 await as('admin', `select admin_record_payment($1,'basic','month',50000,'cash','INV-B')`, [B]);
 for (const [n, role] of [['buyer', 'purchaser'], ['mgr', 'manager'], ['phar', 'pharmacist'], ['cash', 'cashier']]) {
@@ -117,7 +117,7 @@ test('resepsyon total: stock antre, lo ak pri acha anrejistre, dèt founisè kre
   assert.equal(await onHand(P), before + 100);
   assert.equal(await onHand(Q), 30);   // 3 bwat x 10
   assert.equal(await bal(sid), 5000);
-  const c = await one(`select cost_minor, quantity, currency from stock_receipt_costs c join stock_movements m on m.pharmacy_id=c.pharmacy_id and m.id=c.movement_id where m.product_id=$1`, [Q]);
+  const c = await one(`select cost_minor, quantity, currency from stock_receipt_costs c join stock_movements m on m.establishment_id=c.establishment_id and m.id=c.movement_id where m.product_id=$1`, [Q]);
   assert.deepEqual([Number(c.cost_minor), Number(c.quantity), c.currency], [3000, 30, 'HTG']);
   const d = await rpc('buyer', 'receipt_detail', A, op);
   assert.equal(d.lines.length, 2); assert.equal(d.lines[0].lot_number, 'LOT-P1');
@@ -235,7 +235,7 @@ test('izolasyon: famasi B pa wè ni modifye anyen nan A', async () => {
 });
 
 test('plan li sèlman: pa gen ekriti', async () => {
-  await db.query(`update subscriptions set status='expired', current_period_end = now() - interval '60 days' where pharmacy_id=$1`, [B]).catch(() => {});
+  await db.query(`update subscriptions set status='expired', current_period_end = now() - interval '60 days' where establishment_id=$1`, [B]).catch(() => {});
   const rows = (await db.query(`select p.proname from pg_proc p where p.pronamespace='public'::regnamespace and p.proname in ('save_supplier','save_po','order_po','cancel_po','close_po','receive_goods','pay_supplier')`)).rows;
   assert.equal(rows.length, 7);
 });

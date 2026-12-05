@@ -39,7 +39,7 @@ export const syncPill = (s) => {
 };
 export const appbar = (s, title, sub, back) => html`<header class="appbar">
   <svg class="ecg" viewBox="0 0 230 50" preserveAspectRatio="none" aria-hidden="true"><path d="${raw(ecgPath)}" vector-effect="non-scaling-stroke"/></svg>
-  <div class="appbar-row">${back ? html`<a class="iconbtn" href="${back}" aria-label="${t('inv.back')}">${icon('back')}</a>` : html`<img src="public/icons/icon-64.png" alt="BN Pharma" width="42" height="42">`}
+  <div class="appbar-row">${back ? html`<a class="iconbtn" href="${back}" aria-label="${t('inv.back')}">${icon('back')}</a>` : html`<img src="public/icons/icon-64.png" alt="BN Santé" width="42" height="42">`}
     <div class="grow"><h1 tabindex="-1">${title}</h1><p class="sub">${sub}</p></div>
     <a class="cartlink" href="#/sell" aria-label="${t('sell.cart')} (${cartCount(s)})">${icon('cart')}${cartCount(s) ? html`<span class="badge">${cartCount(s)}</span>` : ''}</a></div></header>`;
 /** Plas rezève pandan done yo ap chaje, pou paj la pa sote. */

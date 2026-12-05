@@ -16,10 +16,10 @@ export const wrap = (req) => new Promise((resolve, reject) => {
   req.onsuccess = () => resolve(req.result);
   req.onerror = () => reject(req.error);
 });
-export function openDatabase(pharmacyId, idb = globalThis.indexedDB) {
-  if (!/^[A-Za-z0-9-]{1,64}$/.test(pharmacyId)) return Promise.reject(new Error('pharmacyId pa valid'));
+export function openDatabase(establishmentId, idb = globalThis.indexedDB) {
+  if (!/^[A-Za-z0-9-]{1,64}$/.test(establishmentId)) return Promise.reject(new Error('establishmentId pa valid'));
   return new Promise((resolve, reject) => {
-    const req = idb.open(`bnpharma:${pharmacyId}`, SCHEMA_VERSION);
+    const req = idb.open(`bnpharma:${establishmentId}`, SCHEMA_VERSION);
     req.onupgradeneeded = (e) => {
       for (let v = e.oldVersion; v < SCHEMA_VERSION; v++) UPGRADES[v](req.result, req.transaction);
     };

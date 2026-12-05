@@ -1,4 +1,4 @@
-# Design system BN Pharma
+# Design system BN Santé
 
 Otorite: imaj referans pwojè a (ble pal, ble marin, teal, kat awondi, meni anba ak panye nan mitan).
 
@@ -22,7 +22,7 @@ Nouvo konpozan yo dwe sèvi ak nivo 2 oswa 3. Gen kèk ansyen règ nan app.css k
 | Eleman antre youn apre lòt | nouvo kontni (sèlman lè paj la chanje) | 360 ms |
 | Boul ki vole nan panye | pwodwi a ajoute | 520 ms |
 | Ba stock | nivo parapò ak minimòm nan | 700 ms |
-| Liy batman kè nan antèt | idantite BN Pharma | 1.1 s, yon fwa |
+| Liy batman kè nan antèt | idantite BN Santé | 1.1 s, yon fwa |
 | Skeleton | done yo ap chaje | pandan chajman |
 | Sekous mesaj erè | gen yon bagay pou korije | 320 ms |
 `prefers-reduced-motion` koupe mouvman yo (tests/motion_check.py verifye sa).

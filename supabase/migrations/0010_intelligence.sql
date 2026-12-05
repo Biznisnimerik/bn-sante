@@ -3,15 +3,15 @@
 --  * Pa gen tablo nouvo. RPC a li sèlman: vant ki pa anile (an inite baz), retou, ak kantite ki deja kòmande men poko resevwa.
 --  * Pa gen pri, pa gen kliyan, pa gen done finansye nan repons lan.
 
-create or replace function public.demand_history(p_pharmacy uuid, p_days int default 90) returns jsonb
+create or replace function public.demand_history(p_establishment uuid, p_days int default 90) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare tz constant text := 'America/Port-au-Prince'; today date := private.haiti_today(); res jsonb;
 begin
   perform private.require_user();
-  if not (private.has_permission(p_pharmacy, 'catalog.view') and private.has_permission(p_pharmacy, 'stock.view')) then
+  if not (private.has_permission(p_establishment, 'catalog.view') and private.has_permission(p_establishment, 'stock.view')) then
     raise exception 'BN:forbidden' using errcode = '42501';
   end if;
-  if not coalesce((select (e.features ->> 'forecast') = 'true' from private.entitlement(p_pharmacy) e), false) then
+  if not coalesce((select (e.features ->> 'forecast') = 'true' from private.entitlement(p_establishment) e), false) then
     raise exception 'BN:plan_required' using errcode = '42501';
   end if;
   if p_days is null or p_days < 14 or p_days > 365 then raise exception 'BN:invalid_range' using errcode = '22023'; end if;
@@ -19,28 +19,28 @@ begin
   with
   s as (
     select sl.product_id, (today - (sa.created_at at time zone tz)::date) as ago, sum(sl.quantity * sl.unit_factor)::bigint as qty
-    from public.sales sa join public.sale_lines sl on sl.pharmacy_id = sa.pharmacy_id and sl.sale_id = sa.id
-    where sa.pharmacy_id = p_pharmacy
+    from public.sales sa join public.sale_lines sl on sl.establishment_id = sa.establishment_id and sl.sale_id = sa.id
+    where sa.establishment_id = p_establishment
       and (sa.created_at at time zone tz)::date between today - (p_days - 1) and today
-      and not exists (select 1 from public.sale_voids v where v.pharmacy_id = sa.pharmacy_id and v.sale_id = sa.id)
+      and not exists (select 1 from public.sale_voids v where v.establishment_id = sa.establishment_id and v.sale_id = sa.id)
     group by 1, 2),
   r as (
     select sl.product_id, sum(rl.quantity * sl.unit_factor)::bigint as qty
     from public.sale_returns rt
-    join public.return_lines rl on rl.pharmacy_id = rt.pharmacy_id and rl.return_id = rt.id
-    join public.sale_lines sl on sl.pharmacy_id = rl.pharmacy_id and sl.sale_id = rl.sale_id and sl.line_no = rl.line_no
-    where rt.pharmacy_id = p_pharmacy and (rt.created_at at time zone tz)::date between today - (p_days - 1) and today
+    join public.return_lines rl on rl.establishment_id = rt.establishment_id and rl.return_id = rt.id
+    join public.sale_lines sl on sl.establishment_id = rl.establishment_id and sl.sale_id = rl.sale_id and sl.line_no = rl.line_no
+    where rt.establishment_id = p_establishment and (rt.created_at at time zone tz)::date between today - (p_days - 1) and today
     group by 1),
   inc as (
     select pl.product_id,
-      sum(greatest(pl.quantity - private.po_received(p_pharmacy, pl.po_id, pl.line_no), 0)
-          * coalesce((select u.factor from public.product_units u where u.pharmacy_id = pl.pharmacy_id and u.product_id = pl.product_id and u.level = pl.level), 1))::bigint as qty
-    from public.po_lines pl join public.purchase_orders po on po.pharmacy_id = pl.pharmacy_id and po.id = pl.po_id
-    where pl.pharmacy_id = p_pharmacy and po.status in ('ordered', 'partial')
+      sum(greatest(pl.quantity - private.po_received(p_establishment, pl.po_id, pl.line_no), 0)
+          * coalesce((select u.factor from public.product_units u where u.establishment_id = pl.establishment_id and u.product_id = pl.product_id and u.level = pl.level), 1))::bigint as qty
+    from public.po_lines pl join public.purchase_orders po on po.establishment_id = pl.establishment_id and po.id = pl.po_id
+    where pl.establishment_id = p_establishment and po.status in ('ordered', 'partial')
     group by 1)
   select jsonb_build_object(
     'today', today, 'days', p_days,
-    'first_sale_day', (select min((created_at at time zone tz)::date) from public.sales where pharmacy_id = p_pharmacy),
+    'first_sale_day', (select min((created_at at time zone tz)::date) from public.sales where establishment_id = p_establishment),
     'products', coalesce((select jsonb_agg(jsonb_build_object('id', x.product_id, 'daily', x.daily, 'returned', coalesce(r.qty, 0)) order by x.product_id)
       from (select product_id, jsonb_agg(jsonb_build_array(ago, qty) order by ago) daily from s group by product_id) x
       left join r on r.product_id = x.product_id), '[]'::jsonb),

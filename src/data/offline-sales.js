@@ -16,20 +16,20 @@ export const clearOfflineCaches = async (scope, userId) => {
   await setSetting(db, `sales:${userId}`, null);
 };
 
-export async function queueSale(pharmacyId, { server, local }) {
-  const db = await openDatabase(pharmacyId);
+export async function queueSale(establishmentId, { server, local }) {
+  const db = await openDatabase(establishmentId);
   return enqueue(db, { type: 'sale', payload: { sale: server, local } });
 }
-export const listQueue = async (pharmacyId) => listOperations(await openDatabase(pharmacyId));
-export const queueSummary = async (pharmacyId) => summarize(await listQueue(pharmacyId));
-export const reopenOp = async (pharmacyId, seq) => reopen(await openDatabase(pharmacyId), seq);
-export const discardOp = async (pharmacyId, seq, reason) => discard(await openDatabase(pharmacyId), seq, reason);
+export const listQueue = async (establishmentId) => listOperations(await openDatabase(establishmentId));
+export const queueSummary = async (establishmentId) => summarize(await listQueue(establishmentId));
+export const reopenOp = async (establishmentId, seq) => reopen(await openDatabase(establishmentId), seq);
+export const discardOp = async (establishmentId, seq, reason) => discard(await openDatabase(establishmentId), seq, reason);
 
-export function makeSend(remote, pharmacyId, onApplied = () => {}) {   // pharmacyId = vrè id famasi a (pou sèvè a)
+export function makeSend(remote, establishmentId, onApplied = () => {}) {   // establishmentId = vrè id famasi a (pou sèvè a)
   return async (op) => {
     if (op.type !== 'sale') return { status: 'rejected', reason: 'inv.err.invalid_operation' };
     try {
-      const result = await remote.syncOffline(pharmacyId, op.opId, op.payload.sale);
+      const result = await remote.syncOffline(establishmentId, op.opId, op.payload.sale);
       onApplied(op, result);
       return { status: 'applied', result };
     } catch (err) {
@@ -39,7 +39,7 @@ export function makeSend(remote, pharmacyId, onApplied = () => {}) {   // pharma
   };
 }
 // scope = non baz lokal la (famasi + itilizatè): yon kesye pa janm voye vant yon lòt kesye
-export async function syncNow(remote, scope, onApplied, pharmacyId = scope) {
+export async function syncNow(remote, scope, onApplied, establishmentId = scope) {
   const db = await openDatabase(scope);
-  return flush(db, makeSend(remote, pharmacyId, onApplied), { independent: true });
+  return flush(db, makeSend(remote, establishmentId, onApplied), { independent: true });
 }

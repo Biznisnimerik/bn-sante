@@ -19,7 +19,7 @@ export function home(s) {
   const expiring = new Set(alerts.map((a) => a.product.id));
   const exp = s.products.filter((p) => expiring.has(p.id));
   const watch = [...new Set([...low, ...exp, ...s.products])].slice(0, 6);
-  return html`${appbar(s, s.account?.pharmacy.name || t('home.pharmacy'), t('home.greeting'))}<div class="content">
+  return html`${appbar(s, s.account?.establishment.name || t('home.establishment'), t('home.greeting'))}<div class="content">
     <section aria-labelledby="h-watch"><div class="section-head"><h2 id="h-watch" class="sr-only">${t('home.watch')}</h2></div>
       <div class="rail-scroll">${watch.length ? watch.map((p) => productCard(s, p)) : s.inv.data ? html`<div class="card panel emptycard"><p>${t('inv.emptyCatalog')}</p><a class="btn" href="#/stock">${t('nav.stock')}</a></div>` : skeleton(1)}</div></section>
     ${statusline(s)}
@@ -40,12 +40,12 @@ export const network = (s) => html`${appbar(s, t('network.title'), t('network.le
   <p class="notice">${t('network.soon')}</p></section></div>`;
 
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
-export const more = (s) => html`${appbar(s, t('more.title'), 'BN Pharma, Biznis Nimerik')}<div class="content">
+export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, Biznis Nimerik')}<div class="content">
   ${statusline(s)}<div class="two">
   ${can(s.account?.role || 'owner', 'stock.view') ? html`<section class="card panel"><h2 class="h2">${t('mod.intel')}</h2><p class="meta">${t('more.intelHelp')}</p><a class="btn" href="#/intel">${t('intel.title')}</a></section>` : ''}
   ${can(s.account?.role || 'owner', 'reports.finance') && can(s.account?.role || 'owner', 'costs.view') ? html`<section class="card panel"><h2 class="h2">${t('mod.fin')}</h2><p class="meta">${t('more.finHelp')}</p><a class="btn" href="#/fin">${t('fin.title')}</a></section>` : ''}
   ${can(s.account?.role || 'owner', 'purchasing.manage') && can(s.account?.role || 'owner', 'costs.view') ? html`<section class="card panel"><h2 class="h2">${t('mod.buy')}</h2><p class="meta">${t('more.buyHelp')}</p><a class="btn" href="#/buy">${t('buy.title')}</a></section>` : ''}
-  <section class="card panel"><h2 class="h2">${t('more.account')}</h2>${s.account ? html`<p><b>${s.account.pharmacy.name}</b></p><p class="meta wrapword">${s.user.email}, ${t(`role.${s.account.role}`)}</p>${planBadge(s)}` : ''}
+  <section class="card panel"><h2 class="h2">${t('more.account')}</h2>${s.account ? html`<p><b>${s.account.establishment.name}</b></p><p class="meta wrapword">${s.user.email}, ${t(`role.${s.account.role}`)}</p>${planBadge(s)}` : ''}
     <a class="btn" href="#/team">${t('more.team')}</a><a class="btn ghost" href="#/plans">${t('more.plans')}</a>
     <button class="btn ghost" data-auth="${s.account ? 'logout' : 'login'}">${t(s.account ? 'auth.logout' : 'auth.login')}</button></section>
   <section class="card panel"><h2 class="h2">${t('more.language')}</h2><div class="segment">${LANGS.map(([c, n]) => html`<button data-lang="${c}" lang="${c}" aria-pressed="${String(getLang() === c)}">${n}</button>`)}</div>
@@ -55,6 +55,6 @@ export const more = (s) => html`${appbar(s, t('more.title'), 'BN Pharma, Biznis 
     ${can(s.account?.role || 'owner', 'sales.approve') ? html`<a class="btn" href="#/sell/settings">${t('sale.settings')}</a>` : ''}</section>
   <section class="card panel"><h2 class="h2">${t('more.device')}</h2><p class="meta">${t('more.installHelp')}</p>
     ${s.canInstall ? html`<button class="btn" data-install>${t('more.install')}</button>` : ''}<p class="meta">${t('sync.local')}</p></section>
-  <section class="card panel about"><img src="public/icons/icon-64.png" alt="" width="48" height="48"><h2 class="h2">BN Pharma</h2>
+  <section class="card panel about"><img src="public/icons/icon-64.png" alt="" width="48" height="48"><h2 class="h2">BN Santé</h2>
     <p>${t('more.developedBy')}</p><a class="btn ghost" href="https://biznimerik.com" target="_blank" rel="noopener noreferrer">biznimerik.com</a></section>
   </div></div>`;

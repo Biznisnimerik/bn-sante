@@ -27,8 +27,8 @@ export function receiptLines(sale, t, paper = 80, when = (iso) => new Date(iso).
   const cols = PAPER[paper].cols;
   const money = (v) => formatMoney(v, 'HTG').replace('−', '-');
   const rule = '-'.repeat(cols);
-  const out = [...center(sale.pharmacy.name, cols)];
-  for (const x of [sale.pharmacy.address, sale.pharmacy.city, sale.pharmacy.phone]) if (x) out.push(...center(x, cols));
+  const out = [...center(sale.establishment.name, cols)];
+  for (const x of [sale.establishment.address, sale.establishment.city, sale.establishment.phone]) if (x) out.push(...center(x, cols));
   if (sale.tax_number) out.push(...center(`NIF: ${sale.tax_number}`, cols));
   out.push(rule, ...pair(t('receipt.no', { n: sale.receipt_no }), '', cols).map((l) => l.trimEnd()), ...wrap(when(sale.created_at), cols),
     ...wrap(`${t('receipt.cashier')}: ${sale.cashier}`, cols));
@@ -57,7 +57,7 @@ export function receiptLines(sale, t, paper = 80, when = (iso) => new Date(iso).
   for (const r of sale.returns || []) out.push(rule, ...pair(t('receipt.refund'), money(r.refund_minor), cols));
   out.push(rule);
   if (sale.footer) out.push(...center(sale.footer, cols));
-  out.push(...center(t('receipt.thanks'), cols), ...center('BN Pharma - Biznis Nimerik', cols));
+  out.push(...center(t('receipt.thanks'), cols), ...center('BN Santé - Biznis Nimerik', cols));
   return out;
 }
 

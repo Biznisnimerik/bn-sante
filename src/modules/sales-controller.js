@@ -34,7 +34,7 @@ export function createSalesController({ state, getBackend, stock, render, toast 
   state.sales = fresh();
 
   const account = () => state.account;
-  const pid = () => account()?.pharmacy.id || 'demo';
+  const pid = () => account()?.establishment.id || 'demo';
   const repo = () => (account() ? getBackend().sales : (demo ||= createMemorySales(stock.repo())));
   const operation = (key) => { if (!ops.has(key)) ops.set(key, crypto.randomUUID()); return ops.get(key); };
   // Vant san entènèt ap vini nan Faz 8: pou kounye a, fòk gen koneksyon
@@ -146,7 +146,7 @@ export function createSalesController({ state, getBackend, stock, render, toast 
     let built;
     try {
       built = buildOfflineSale({ quote: q, payload: payload(), payments: readPayments(sales.draft), settings: sales.data.settings, ref: refOf(),
-        pharmacy: { name: account().pharmacy.name }, cashier: state.user.email });
+        establishment: { name: account().establishment.name }, cashier: state.user.email });
     } catch (err) { if (err instanceof OfflineError) throw formError(`inv.err.${err.code}`); throw err; }
     // 1) sove nan fil la (dire sou disk) 2) SÈLMAN APRE bese stòk lokal la
     await queueSale(scope(), { ...built, userId: state.user.id });

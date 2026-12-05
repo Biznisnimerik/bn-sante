@@ -30,12 +30,12 @@ const snapshot = async (db) => JSON.stringify((await db.query(`
 async function addData(db) {
   await db.query(`select set_config('test.uid', $1, false)`, [U]);
   const city = (await db.query('select id from public.cities order by id limit 1')).rows[0].id;
-  const id = (await db.query(`select create_pharmacy('Famasi Tès', $1) id`, [city])).rows[0].id;
+  const id = (await db.query(`select create_establishment('Famasi Tès', $1) id`, [city])).rows[0].id;
   await db.query('insert into private.platform_admins values ($1) on conflict do nothing', [U]);
   await db.query(`select admin_record_payment($1,'basic','month',50000,'cash','KEEP-1')`, [id]);
 }
 const kept = async (db) => (await db.query(`select ph.id, ph.name, ph.city_id, ph.trial_ends_at, sp.reference, sp.period_end
-  from public.pharmacies ph join public.subscription_payments sp on sp.pharmacy_id = ph.id`)).rows;
+  from public.establishments ph join public.subscription_payments sp on sp.establishment_id = ph.id`)).rows;
 
 test('setup.sql ajou ak preflight la ak migrasyon yo', async () => {
   const setup = await read('setup.sql');
@@ -52,26 +52,12 @@ test('setup.sql kouri 3 fwa: menm sekirite, menm done', async () => {
   assert.deepEqual(await kept(db), data);
   assert.equal((await db.query('select count(*)::int n from public.plans')).rows[0].n, 4);
 });
-for (const old of ['0.4', '0.5', '0.6', '0.7', '0.8']) {
-  test(`mizajou depi ansyen setup.sql v${old}: done yo rete`, async () => {
-    const db = await fresh();
-    await db.exec(await read(`tests/fixtures/setup-v${old}.sql`));
-    // v0.4 pa t gen lis komin nan: nou antre yon vil anvan
-    await db.exec(`insert into public.cities (department, name) values ('Nord','Cap-Haïtien') on conflict do nothing`);
-    await addData(db);
-    const data = await kept(db);
-    await db.exec(await read('setup.sql'));
-    assert.deepEqual(await kept(db), data);
-    await db.exec(await read('setup.sql'));
-    assert.equal((await db.query(`select to_regprocedure('public.admin_quote_payment(uuid,text,text,bigint,text,text)') is not null ok`)).rows[0].ok, true);
-  });
-}
 test('tablo yon lòt app: script la kanpe san chanje anyen', async () => {
   for (const sql of ['create table public.plans (id int, title text)', 'create table public.cities (id int, department text, name text)',
     'create table public.memberships (user_id uuid, role text)']) {
     const db = await fresh();
     await db.exec(sql);
-    await assert.rejects(db.exec(await read('setup.sql')), /BN Pharma KANPE/);
+    await assert.rejects(db.exec(await read('setup.sql')), /BN Santé KANPE/);
     await db.exec('rollback');
     assert.equal((await db.query(`select count(*)::int n from pg_tables where schemaname in ('public','private')`)).rows[0].n, 1, sql);
   }

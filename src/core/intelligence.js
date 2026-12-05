@@ -1,4 +1,4 @@
-// BN Stock Intelligence: estimasyon ki baze SÈLMAN sou istwa vant pharmacy a. Pa gen konsèy medikal ni dòz.
+// BN Stock Intelligence: estimasyon ki baze SÈLMAN sou istwa vant establishment a. Pa gen konsèy medikal ni dòz.
 // Fonksyon pi (san DOM, san rezo): menm done a bay menm repons lan toujou.
 import { bucket, usableQty, breakdown } from './inventory.js';
 
