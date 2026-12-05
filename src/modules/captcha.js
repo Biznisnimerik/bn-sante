@@ -9,7 +9,8 @@ const load = () => loading ??= new Promise((resolve, reject) => {
   document.head.append(s);
 });
 
-export const captchaOn = () => Boolean(TURNSTILE_SITE_KEY);
+// Pa sou fichye lokal (apèsi a): Turnstile refize domèn ki pa nan lis li (erè 110200)
+export const captchaOn = () => Boolean(TURNSTILE_SITE_KEY) && typeof location !== 'undefined' && location.protocol === 'https:';
 
 // Mete widget la nan chak [data-captcha] ki poko genyen l (apre chak render ekran kont yo)
 export async function mountCaptcha(root = document) {

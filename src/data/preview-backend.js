@@ -39,7 +39,7 @@ export function createPreviewBackend() {
     clinic,
     currentUser: async () => user,
     onAuth: () => {},
-    signUp: login, signIn: login,
+    signUp: login, signIn: login, signInGoogle: () => login('google@egzanp.ht'),
     resetPassword: async () => ({}), updatePassword: async () => ({}),
     signOut: async () => { user = null; },
     isAdmin: async () => Boolean(user?.email.startsWith('admin@')),

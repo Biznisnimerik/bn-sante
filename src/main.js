@@ -84,6 +84,7 @@ function render() {
   }
   if (state.auth) {
     $('#main').innerHTML = String(authScreen(state.auth, backend.preview));
+    mountCaptcha($('#main'));
     $('#nav').innerHTML = '';
     if (selector) $(selector)?.focus({ preventScroll: true });
     document.title = 'BN Santé';
@@ -195,6 +196,7 @@ async function authAction(action) {
 }
 
 const FORMS = {
+  google: async () => { await backend.signInGoogle(); },
   login: async (d, f) => { await backend.signIn(d.email.trim(), d.password, captchaToken(f)); await enter(); },
   signup: async (d, f) => {
     const result = await backend.signUp(d.email.trim(), d.password, captchaToken(f));

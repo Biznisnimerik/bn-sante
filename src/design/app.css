@@ -562,3 +562,43 @@ label.radio { display: inline-flex; align-items: center; gap: 6px; padding: 8px 
 [data-theme=dark] .appbar{background:linear-gradient(150deg,#16324d,#1d4f5a)}
 [data-theme=dark] .nav{background:#111d2a;border-color:var(--line)}
 [data-theme=dark] input,[data-theme=dark] select,[data-theme=dark] textarea{color:var(--text)}
+
+/* Bouton nan antèt la: koulè blan (yon <button> pa eritye koulè a) */
+.appbar .iconbtn,.admin-head .iconbtn{color:#fff;border:0;cursor:pointer}
+.appbar .iconbtn svg,.auth-hero .iconbtn svg{stroke:currentColor}
+.auth-hero .iconbtn{border:0;cursor:pointer;color:#fff}
+/* Lang ak bouton mòd yo: byen santre sou telefòn */
+@media (max-width:600px){
+  .auth-top{flex-direction:column;align-items:center;gap:14px}
+  .auth-tools{justify-content:center}
+  .hero-title,.hero-lead{text-align:center;margin-left:auto;margin-right:auto}
+}
+/* Google */
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--surface);color:var(--text);border:1px solid var(--line);font-weight:600}
+.gbtn:hover{background:var(--surface-soft)}
+
+/* ===== Anbyans medikal ===== */
+/* Modèl kwa medikal dous sou fon aplikasyon an */
+body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M33 27h6v6h6v6h-6v6h-6v-6h-6v-6h6z' fill='%2334707f' fill-opacity='.05'/%3E%3C/svg%3E"),linear-gradient(180deg,var(--mist-100),var(--mist-50) 45%,var(--teal-100));background-attachment:fixed}
+[data-theme=dark] body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M33 27h6v6h6v6h-6v6h-6v-6h-6v-6h6z' fill='%236aa6b3' fill-opacity='.06'/%3E%3C/svg%3E"),linear-gradient(180deg,#0b1622,#0e1a27 45%,#0c1d24)}
+/* Batman kè sou liy ECG antèt la */
+.appbar .ecg path{stroke-dasharray:60 400;animation:pulse-run 3.2s linear infinite}
+@keyframes pulse-run{from{stroke-dashoffset:460}to{stroke-dashoffset:0}}
+/* Dekor panèl mak la: kwa, kapsil, kè, wonn ki flote dousman */
+.hero-deco{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hero-deco i{position:absolute;display:block;opacity:.16;animation:float 9s ease-in-out infinite alternate}
+.d-cross{width:58px;height:58px;right:9%;top:16%;background:
+  linear-gradient(#fff,#fff) center/34% 100% no-repeat,linear-gradient(#fff,#fff) center/100% 34% no-repeat;border-radius:6px}
+.d-cross.s{width:30px;height:30px;left:62%;top:58%;animation-delay:-3s;animation-duration:11s}
+.d-capsule{width:84px;height:30px;right:24%;bottom:22%;border-radius:999px;background:linear-gradient(90deg,#fff 50%,var(--teal-200) 50%);transform:rotate(-28deg);animation-delay:-5s}
+.d-heart{width:34px;height:34px;left:72%;top:34%;background:#fff;transform:rotate(45deg);animation-name:beat;animation-duration:1.6s;animation-direction:normal;opacity:.12}
+.d-heart::before,.d-heart::after{content:"";position:absolute;width:34px;height:34px;border-radius:50%;background:#fff}
+.d-heart::before{left:-17px}.d-heart::after{top:-17px}
+.d-ring{width:220px;height:220px;right:-60px;top:-60px;border-radius:50%;border:26px solid #fff;opacity:.06;animation-duration:18s}
+@keyframes float{from{translate:0 0}to{translate:0 -18px}}
+@keyframes beat{0%,100%{scale:1}15%{scale:1.15}30%{scale:1}45%{scale:1.1}}
+.auth-hero>*:not(.hero-deco):not(.hero-ecg){position:relative;z-index:1}
+/* Kat yo parèt ak yon ti mouvman */
+.card{transition:transform var(--dur-ui) var(--ease),box-shadow var(--dur-ui) var(--ease)}
+@media (hover:hover){a.card:hover,.card.product:hover{transform:translateY(-2px);box-shadow:var(--shadow-raised)}}
+@media (prefers-reduced-motion:reduce){.hero-deco i,.appbar .ecg path{animation:none}}

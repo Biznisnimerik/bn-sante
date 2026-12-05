@@ -60,6 +60,8 @@ export function createBackend(client) {
       });
     },
     signUp: (email, password, captchaToken) => auth(client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, captchaToken } })),
+    // Google: Supabase voye moun nan sou Google epi l retounen isit (detectSessionInUrl)
+    signInGoogle: () => auth(client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } })),
     signIn: (email, password, captchaToken) => auth(client.auth.signInWithPassword({ email, password, options: { captchaToken } })),
     resetPassword: (email, captchaToken) => auth(client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname, captchaToken })),
     updatePassword: (password) => auth(client.auth.updateUser({ password })),

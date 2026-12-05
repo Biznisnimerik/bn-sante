@@ -999,4 +999,5 @@ export default {
   "mode.directOn": "Mòd vann dirèk aktive.",
   "mode.registerOn": "Mòd kès aktive.",
   "theme.toggle": "Mòd nwa / mòd klè",
+  "auth.google": "Kontinye ak Google",
 };

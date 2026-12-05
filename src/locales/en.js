@@ -999,4 +999,5 @@ export default {
   "mode.directOn": "Direct sale is on.",
   "mode.registerOn": "Cash register mode is on.",
   "theme.toggle": "Dark / light mode",
+  "auth.google": "Continue with Google",
 };

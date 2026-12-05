@@ -999,4 +999,5 @@ export default {
   "mode.directOn": "Vente directe activée.",
   "mode.registerOn": "Mode caisse activé.",
   "theme.toggle": "Mode sombre / clair",
+  "auth.google": "Continuer avec Google",
 };
