@@ -5,6 +5,7 @@ import { formatMoney } from '../core/money.js';
 import { ecgPath } from '../design/art.js';
 import { icon } from '../design/icons.js';
 import { appbar, formatDate } from './ui.js';
+import { captchaOn } from './captcha.js';
 import { KINDS, CYCLES, planAmount, monthPrice, tierOf, plansFor, DEFAULT_PLANS } from '../core/plans.js';
 
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
@@ -13,6 +14,7 @@ const messages = (a) => html`${a.error ? html`<p class="notice danger" role="ale
 const field = (name, label, attrs, value = '') => html`<label class="field">${label}<input name="${name}" ${raw(attrs)} value="${value}"></label>`;
 const emailField = (a) => field('email', t('auth.email'), 'type="email" autocomplete="email" inputmode="email" required maxlength="254"', a.email);
 const submit = (a, label) => html`<button class="btn block" ${raw(a.busy ? 'disabled aria-busy="true"' : '')}>${a.busy ? t('auth.wait') : label}</button>`;
+const captcha = () => (captchaOn() ? html`<div class="captcha" data-captcha></div>` : '');
 const link = (view, label) => html`<button type="button" class="link" data-auth="${view}">${label}</button>`;
 
 const shell = (title, lead, body) => html`<div class="auth">
@@ -26,8 +28,8 @@ export function authScreen(a, preview) {
   if (a.view === 'loading') return shell('BN Santé', t('auth.wait'), '');
   if (a.view === 'blocked') return shell(t('blocked.title'), t(`blocked.${a.reason}`), html`${messages(a)}<button class="btn block" data-auth="retry">${t('auth.retry')}</button>${link('logout', t('auth.logout'))}`);
   if (a.view === 'signup') return shell(t('auth.signupTitle'), t('auth.signupLead'), html`<form data-form="signup" class="stack">${note}${messages(a)}${emailField(a)}
-    ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${submit(a, t('auth.signup'))}</form>${link('login', t('auth.haveAccount'))}`);
-  if (a.view === 'forgot') return shell(t('auth.forgotTitle'), t('auth.forgotLead'), html`<form data-form="forgot" class="stack">${note}${messages(a)}${emailField(a)}${submit(a, t('auth.sendLink'))}</form>${link('login', t('auth.back'))}`);
+    ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${captcha()}${submit(a, t('auth.signup'))}</form>${link('login', t('auth.haveAccount'))}`);
+  if (a.view === 'forgot') return shell(t('auth.forgotTitle'), t('auth.forgotLead'), html`<form data-form="forgot" class="stack">${note}${messages(a)}${emailField(a)}${captcha()}${submit(a, t('auth.sendLink'))}</form>${link('login', t('auth.back'))}`);
   if (a.view === 'password') return shell(t('auth.newPasswordTitle'), '', html`<form data-form="password" class="stack">${messages(a)}
     ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${submit(a, t('auth.savePassword'))}</form>`);
   const codeField = field('code', t('mfa.code'), 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required');
@@ -54,7 +56,7 @@ export function authScreen(a, preview) {
       <p class="meta">${t('onboard.employee')}</p><button type="button" class="btn ghost block" data-auth="retry">${t('auth.retry')}</button>${link('logout', t('auth.logout'))}`);
   }
   return shell(t('auth.loginTitle'), t('app.tagline'), html`<form data-form="login" class="stack">${note}${messages(a)}${emailField(a)}
-    ${field('password', t('auth.password'), 'type="password" autocomplete="current-password" required')}${submit(a, t('auth.login'))}</form>
+    ${field('password', t('auth.password'), 'type="password" autocomplete="current-password" required')}${captcha()}${submit(a, t('auth.login'))}</form>
     <div class="auth-links">${link('forgot', t('auth.forgot'))}${link('signup', t('auth.noAccount'))}</div>${demo}`);
 }
 

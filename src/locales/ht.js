@@ -127,6 +127,7 @@ export default {
   "error.network": "Pa gen koneksyon ak sèvè a. Verifye entènèt la epi eseye ankò.",
   "error.credentials": "Imèl la oswa modpas la pa bon.",
   "error.unconfirmed": "Konfime imèl ou anvan. Gade bwat resepsyon an.",
+  "error.captcha": "Verifikasyon anti-robo a pa pase. Eseye ankò.",
   "error.rate": "Twòp tantativ. Tann kèk minit.",
   "error.weak": "Chwazi yon modpas ki pi solid.",
   "error.memberLimit": "Plan an rive nan limit itilizatè yo. Retire yon envitasyon, dezaktive yon kont oswa monte plan.",

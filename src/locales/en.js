@@ -127,6 +127,7 @@ export default {
   "error.network": "Cannot reach the server. Check your connection and retry.",
   "error.credentials": "Wrong email or password.",
   "error.unconfirmed": "Confirm your email first.",
+  "error.captcha": "The anti-robot check failed. Try again.",
   "error.rate": "Too many attempts. Wait a few minutes.",
   "error.weak": "Choose a stronger password.",
   "error.memberLimit": "User limit reached. Cancel an invitation, disable an account or upgrade.",

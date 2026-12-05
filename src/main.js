@@ -23,6 +23,7 @@ import { authScreen, cityOptions, team, plans } from './modules/account.js';
 import { adminScreen } from './modules/admin.js';
 import { createAdminController } from './modules/admin-controller.js';
 import { loadContext, clearContext } from './data/session.js';
+import { mountCaptcha, captchaToken, resetCaptcha } from './modules/captcha.js';
 
 const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans' };
 const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans };
@@ -116,7 +117,7 @@ async function loadPlans() {
 const admin = createAdminController({ getBackend: () => backend, state, render });
 async function showAuth(view, extra) {
   const changed = state.auth?.view !== view;
-  state.admin = null; state.auth = freshAuth(view, extra); render();
+  state.admin = null; state.auth = freshAuth(view, extra); render(); mountCaptcha($('#main'));
   if (changed) { window.scrollTo(0, 0); playEnter($('#main')); }
 }
 
@@ -188,12 +189,12 @@ async function authAction(action) {
 }
 
 const FORMS = {
-  login: async (d) => { await backend.signIn(d.email.trim(), d.password); await enter(); },
-  signup: async (d) => {
-    const result = await backend.signUp(d.email.trim(), d.password);
+  login: async (d, f) => { await backend.signIn(d.email.trim(), d.password, captchaToken(f)); await enter(); },
+  signup: async (d, f) => {
+    const result = await backend.signUp(d.email.trim(), d.password, captchaToken(f));
     if (result?.session) await enter(); else await showAuth('login', { info: 'auth.checkEmail', email: d.email });
   },
-  forgot: async (d) => { await backend.resetPassword(d.email.trim()); await showAuth('login', { info: 'auth.resetSent', email: d.email }); },
+  forgot: async (d, f) => { await backend.resetPassword(d.email.trim(), captchaToken(f)); await showAuth('login', { info: 'auth.resetSent', email: d.email }); },
   password: async (d) => { await backend.updatePassword(d.password); await enter(); toast(t('auth.passwordSaved')); },
   mfaCode: async (d) => { await backend.mfaVerify(null, d.code); await enter(); },
   mfaEnroll: async (d) => { await backend.mfaVerify(state.auth.factorId, d.code); await enter(); toast(t('mfa.enabled'), null, 'ok'); },
@@ -216,8 +217,9 @@ async function submitForm(form, submitter) {
   state.auth.busy = true; state.auth.error = '';
   const button = form.querySelector('button.btn');
   if (button) button.disabled = true;
-  try { await FORMS[form.dataset.form](data); }
+  try { await FORMS[form.dataset.form](data, form); }
   catch (err) {
+    resetCaptcha(form);
     // pa efase sa moun nan te ekri a: nou ajoute mesaj erè a sèlman
     state.auth.busy = false;
     if (button) button.disabled = false;

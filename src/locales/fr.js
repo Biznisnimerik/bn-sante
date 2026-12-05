@@ -127,6 +127,7 @@ export default {
   "error.network": "Serveur injoignable. Vérifiez Internet et réessayez.",
   "error.credentials": "E-mail ou mot de passe incorrect.",
   "error.unconfirmed": "Confirmez d’abord votre e-mail.",
+  "error.captcha": "La vérification anti-robot a échoué. Réessayez.",
   "error.rate": "Trop de tentatives. Patientez quelques minutes.",
   "error.weak": "Choisissez un mot de passe plus robuste.",
   "error.memberLimit": "Limite d’utilisateurs atteinte. Annulez une invitation, désactivez un compte ou changez de formule.",

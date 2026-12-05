@@ -18,6 +18,7 @@ export function errorKey(error) {
   if (has('invalid login', 'invalid_credentials')) return 'error.credentials';
   if (has('email not confirmed', 'email_not_confirmed')) return 'error.unconfirmed';
   if (has('rate limit', 'rate_limit', 'too many')) return 'error.rate';
+  if (has('captcha')) return 'error.captcha';
   if (has('mfa_verification_failed', 'invalid totp', 'mfa_challenge_expired')) return 'error.mfaCode';
   if (has('pa gen kont ak imèl')) return 'error.noAccount';
   if (has('weak_password', 'password should')) return 'error.weak';
@@ -57,9 +58,9 @@ export function createBackend(client) {
         if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_OUT') setTimeout(() => callback(event), 0);
       });
     },
-    signUp: (email, password) => auth(client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })),
-    signIn: (email, password) => auth(client.auth.signInWithPassword({ email, password })),
-    resetPassword: (email) => auth(client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })),
+    signUp: (email, password, captchaToken) => auth(client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, captchaToken } })),
+    signIn: (email, password, captchaToken) => auth(client.auth.signInWithPassword({ email, password, options: { captchaToken } })),
+    resetPassword: (email, captchaToken) => auth(client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname, captchaToken })),
     updatePassword: (password) => auth(client.auth.updateUser({ password })),
     signOut: () => auth(client.auth.signOut({ scope: 'local' })),
     // 2 etap (TOTP). Sèvè a refize done yo si sesyon an pa fini 2 etap (0013_mfa.sql).
