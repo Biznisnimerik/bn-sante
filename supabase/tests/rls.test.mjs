@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -693,4 +693,150 @@ test('klinik S5: asirans pousantaj; pati asirè peye alamen; rejte = pasyan peye
   const v2 = (await as(c.receptionist, 'select check_in($1,$2,$3) r', [c.id, op(), pid]))[0].r.visit;
   const i2 = (await as(c.receptionist, 'select visit_invoice($1,$2) i', [c.id, v2.id]))[0].i;
   assert.equal(i2.coverage_bp, 8000); assert.equal(i2.member_no, 'AX-77');
+});
+
+// ---------- Panèl admin (0020): metòd peman, prèv, mesaj, admin yo, jounal ----------
+const setMethod = (code, kind, number, name, active = true, link = '') =>
+  as('admin', 'select admin_set_payment_method($1,$2,$3,$4,$5,$6,$7) m', [code, kind, number, name, '', link, active]);
+const proof = (s) => `${s.id}/resi-${++seq}.jpg`;
+const submit = (s, who, method, sender, ref, plan = 'basic', cycle = 'month', path = proof(s)) =>
+  as(who, 'select submit_payment($1,$2,$3,$4,$5,$6,$7) r', [s.id, plan, cycle, method, sender, ref, path]).then((r) => r[0].r);
+
+test('admin: metòd peman ak to BRH, sèlman admin', async () => {
+  const s = await shop();
+  await denied(as(s.owner, `select admin_set_payment_method('moncash','phone','37000000','BN',null,'',true)`));
+  await denied(as(s.owner, `select admin_set_usd_rate(130, current_date)`));
+  await assert.rejects(setMethod('moncash', 'phone', '12', 'BN'), /invalid_phone/);
+  await assert.rejects(setMethod('binance', 'phone', '123456', 'BN'), /invalid_input/);
+  await assert.rejects(setMethod('meru', 'email', '', '', true), /invalid_email/);          // ni imèl, ni lyen, ni QR
+  await assert.rejects(setMethod('binance', 'pay_id', '123', 'BN', true, 'http://x.y'), /invalid_link/);
+  await setMethod('moncash', 'phone', '3700-0000', 'BN Santé');
+  await setMethod('meru', 'email', '', '', true, 'https://meru.example/pay/bn');            // lyen sèlman
+  await assert.rejects(as('admin', `select admin_set_usd_rate(10, current_date)`), /invalid_rate/);
+  await assert.rejects(as('admin', `select admin_set_usd_rate(130, current_date + 2)`), /invalid_rate/);
+  const opts = (await as(s.owner, 'select subscription_options($1) o', [s.id]))[0].o;
+  assert.deepEqual(opts.methods.map((m) => m.code), ['moncash', 'meru']);
+  assert.equal(opts.usd_rate, null);
+  await assert.rejects(submit(s, s.owner, 'meru', 'me@x.ht', 'MERU-1'), /rate_missing/);
+  await as('admin', `select admin_set_usd_rate(132.5, current_date - 1)`);
+  // kesye a pa ka wè ni voye
+  const c = await add(s, 'cashier');
+  await denied(as(c, 'select subscription_options($1)', [s.id]));
+  await denied(submit(s, c, 'moncash', '37001111', ''));
+  const j = (await as('admin', 'select admin_journal() j'))[0].j;
+  assert.ok(j.some((x) => x.action === 'settings.usd_rate') && j.some((x) => x.action === 'settings.payment_method'));
+});
+
+test('prèv peman: foto sèlman pou goud, ID pou dola, apwouve = abònman', async () => {
+  const s = await shop(), mgr = await add(s, 'manager');
+  await setMethod('moncash', 'phone', '37000000', 'BN Santé');
+  await setMethod('binance', 'pay_id', '12345678', 'BN', true);
+  await as('admin', `select admin_set_usd_rate(130, current_date)`);
+  const r1 = await submit(s, mgr, 'moncash', '3711 2222', '');                   // manadjè a ka voye l, san ID
+  assert.equal(r1.status, 'pending'); assert.equal(r1.reference, null); assert.equal(r1.amount_htg, 50000); assert.equal(r1.currency, 'HTG');
+  await assert.rejects(submit(s, s.owner, 'binance', 'payer', ''), /reference_required/);
+  const r2 = await submit(s, s.owner, 'binance', 'payer-77', 'bnb-9988', 'plus', 'quarter');
+  assert.equal(r2.currency, 'USD'); assert.equal(r2.amount_htg, 285000); assert.equal(r2.amount_usd_cents, Math.round(285000 / 130));
+  await assert.rejects(submit(s, s.owner, 'binance', 'payer-77', 'BNB-9988'), (e) => e.code === '23505');   // menm ID
+  await assert.rejects(submit(s, s.owner, 'moncash', '37112222', '', 'basic', 'month', r1.proof_path), (e) => e.code === '23505');   // menm foto
+  await assert.rejects(submit(s, s.owner, 'moncash', '37112222', '', 'basic', 'month', `${A}/lot.jpg`), /proof_required/);   // dosye yon lòt
+  await assert.rejects(submit(s, s.owner, 'moncash', '12', ''), /invalid_sender/);
+  await assert.rejects(submit(s, s.owner, 'moncash', '37112222', '', 'clinic-basic'), /invalid_plan/);
+  // yon lòt etablisman pa wè prèv sa yo
+  const other = await shop();
+  assert.equal((await as(other.owner, 'select subscription_options($1) o', [other.id]))[0].o.requests.length, 0);
+  await denied(as(s.owner, `select admin_review_payment($1,true)`, [r1.id]));
+  // refize bezwen yon rezon; apwouve aktive plan an
+  await assert.rejects(as('admin', 'select admin_review_payment($1,false)', [r2.id]), /reason_required/);
+  await as('admin', `select admin_review_payment($1,false,'Foto a pa li')`, [r2.id]);
+  await as('admin', 'select admin_review_payment($1,true)', [r1.id]);
+  await assert.rejects(as('admin', 'select admin_review_payment($1,true)', [r1.id]), /already_reviewed/);
+  const e = await ent(s);
+  assert.equal(e.plan_code, 'basic'); assert.equal(e.status, 'active');
+  const pending = (await as('admin', `select admin_payment_requests('pending') l`))[0].l;
+  assert.ok(!pending.some((x) => x.establishment_id === s.id));
+  // etablisman an resevwa mesaj otomatik yo
+  const st = (await as(s.owner, 'select support_status($1) s', [s.id]))[0].s;
+  assert.equal(st.unread, 2);
+  // pri a chanje apre prèv la: apwouve kanmenm ak pri ki te valab la
+  const r3 = await submit(s, s.owner, 'moncash', '37112222', '');
+  await as('admin', `select admin_update_plan('basic','Basic',60000,3,true)`);
+  await as('admin', 'select admin_review_payment($1,true)', [r3.id]);
+  await as('admin', `select admin_update_plan('basic','Basic',50000,3,true)`);
+  const [{ n }] = await as('admin', `select count(*)::int n from admin_payments($1) where amount_minor = 50000`, [s.id]);
+  assert.equal(n, 2);
+});
+
+test('detay etablisman: kantite sèlman, kado jou, bannyè, nòt', async () => {
+  const s = await shop();
+  await denied(as(s.owner, 'select admin_establishment_detail($1)', [s.id]));
+  const d = (await as('admin', 'select admin_establishment_detail($1) d', [s.id]))[0].d;
+  assert.deepEqual(Object.keys(d.usage).sort(), ['members', 'patients', 'products', 'sales_30d', 'visits_30d']);
+  assert.equal(d.members[0].role, 'owner');
+  // esè gratis: kado jou a pouse dat fen esè a
+  const before = Date.parse((await ent(s)).valid_until);
+  await assert.rejects(as('admin', `select admin_grant_days($1,10,'')`, [s.id]), /reason_required/);
+  await assert.rejects(as('admin', `select admin_grant_days($1,0,'Dedomajman')`, [s.id]), /invalid_days/);
+  await as('admin', `select admin_grant_days($1,10,'Dedomajman')`, [s.id]);
+  assert.ok(Date.parse((await ent(s)).valid_until) - before > 9.9 * 864e5);
+  // plan peye: kado a ajoute apre fen peman an, san lajan
+  await pay(s, 'basic');
+  const paidUntil = Date.parse((await ent(s)).valid_until);
+  await as('admin', `select admin_grant_days($1,5,'Pann rezo')`, [s.id]);
+  // apre fen peman an, kado a kouvri 5 jou anplis (menm plan)
+  const later = (await db.query(`select plan_code, status, valid_until from private.entitlement($1, $2::timestamptz)`, [s.id, new Date(paidUntil + 2 * 864e5).toISOString()])).rows[0];
+  assert.equal(later.plan_code, 'basic'); assert.equal(later.status, 'active');
+  assert.ok(Math.abs(Date.parse(later.valid_until) - paidUntil - 5 * 864e5) < 60e3);
+  const stats = (await as('admin', 'select admin_stats() s'))[0].s;
+  assert.equal(stats.series.length, 12);
+  assert.ok(stats.revenue_month >= 50000);
+  // bannyè: tout manm wè l; nòt: admin sèlman
+  await as('admin', `select admin_set_banner($1,'Peman ou a an reta')`, [s.id]);
+  const c = await add(s, 'cashier');
+  assert.equal((await as(c, 'select support_status($1) s', [s.id]))[0].s.banner, 'Peman ou a an reta');
+  assert.equal((await as(c, 'select support_status($1) s', [s.id]))[0].s.unread, 0);
+  await as('admin', `select admin_set_note($1,'Rele mèt kay la lendi')`, [s.id]);
+  assert.equal((await as('admin', 'select admin_establishment_detail($1) d', [s.id]))[0].d.note, 'Rele mèt kay la lendi');
+  await denied(as(s.owner, 'select * from establishment_admin_notes'));
+  await denied(as(s.owner, `select admin_set_banner($1,'x')`, [s.id]));
+});
+
+test('mesaj de bò: etablisman ↔ BN', async () => {
+  const s = await shop(), c = await add(s, 'cashier');
+  await denied(as(c, `select support_send($1,'alo')`, [s.id]));
+  await assert.rejects(as(s.owner, `select support_send($1,'   ')`, [s.id]), /invalid_message/);
+  await as(s.owner, `select support_send($1,'Bonjou, mwen bezwen èd')`, [s.id]);
+  const inbox = (await as('admin', 'select admin_inbox() i'))[0].i;
+  const row = inbox.find((x) => x.establishment_id === s.id);
+  assert.equal(row.unread, 1); assert.equal(row.last, 'Bonjou, mwen bezwen èd');
+  const t = (await as('admin', 'select admin_msg_send($1,$2) t', [s.id, 'Bonjou! Kisa nou ka fè?']))[0].t;
+  assert.equal(t.messages.length, 2); assert.ok(t.messages[0].read_at);
+  assert.equal((await as(s.owner, 'select support_status($1) s', [s.id]))[0].s.unread, 1);
+  const th = (await as(s.owner, 'select support_thread($1) t', [s.id]))[0].t;
+  assert.equal(th.length, 2); assert.equal(th[1].from_bn, true);
+  assert.equal((await as(s.owner, 'select support_status($1) s', [s.id]))[0].s.unread, 0);
+  const other = await shop();
+  await denied(as(other.owner, 'select support_thread($1)', [s.id]));
+  await denied(as(s.owner, 'select * from support_messages'));
+});
+
+test('admin yo: ajoute, retire, pa tèt ou, jounal pa ka efase', async () => {
+  const s = await shop();
+  await denied(as(s.owner, 'select admin_list_admins()'));
+  await denied(as(s.owner, `select admin_add_admin('alice@test.ht')`));
+  await assert.rejects(as('admin', `select admin_add_admin('pa-egziste@test.ht')`), /Pa gen kont/);
+  const list = (await as('admin', `select admin_add_admin('bob@test.ht') l`))[0].l;
+  assert.ok(list.some((x) => x.email === 'bob@test.ht'));
+  await assert.rejects(as('admin', `select admin_add_admin('bob@test.ht')`), /already_admin/);
+  assert.equal((await as('bob', 'select am_i_admin() a'))[0].a, true);
+  await assert.rejects(as('admin', 'select admin_remove_admin($1)', [U.admin]), /admin_self/);
+  await as('bob', 'select admin_remove_admin($1)', [U.admin]);
+  await assert.rejects(as('bob', 'select admin_remove_admin($1)', [U.bob]), /admin_self/);
+  await db.query('insert into private.platform_admins (user_id) values ($1)', [U.admin]);
+  await as('admin', 'select admin_remove_admin($1)', [U.bob]);
+  assert.equal((await as('bob', 'select am_i_admin() a'))[0].a, false);
+  const j = (await as('admin', 'select admin_journal() j'))[0].j;
+  assert.ok(j.some((x) => x.action === 'admin.add' && x.actor === 'admin@test.ht'));
+  await assert.rejects(db.query(`delete from platform_audit`));
+  await assert.rejects(db.query(`update platform_audit set action = 'x'`));
 });
