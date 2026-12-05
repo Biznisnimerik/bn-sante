@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -425,4 +425,74 @@ test('2 etap: admin efase l pou yon moun ki pèdi telefòn, jounal kenbe', async
   assert.equal((await db.query(`select count(*)::int n from admin_security_log where action='mfa.reset' and target_user=$1`, [U.cash])).rows[0].n, 1);
   await denied(db.query('delete from admin_security_log'));
   await denied(as('admin', 'select * from admin_security_log'));
+});
+// ---------- Klinik S3 (0015) ----------
+const clinic = async () => {
+  const owner = await user(`k${seq}`);
+  const c = { owner, id: (await as(owner, `select create_establishment('Klinik Tès', 1, null, 'clinic') id`))[0].id };
+  await pay(c, 'clinic-basic', 'month', 100000);
+  for (const r of ['doctor', 'nurse', 'receptionist', 'cashier', 'lab_tech']) c[r] = await add(c, r);
+  return c;
+};
+const P = (x = {}) => JSON.stringify({ first_name: 'Rose', last_name: 'Pierre', sex: 'F', birth_date: '1990-05-01', phone: '3712-0000', ...x });
+const op = () => crypto.randomUUID();
+test('klinik: wòl yo dwe matche ak kalite etablisman an', async () => {
+  const s = await shop();
+  await assert.rejects(as(s.owner, `select invite_member($1,'d@test.ht','doctor')`, [s.id]), /pa mache pou kalite/);
+  const c = await clinic();
+  assert.ok(c.doctor && c.lab_tech);
+});
+test('klinik: nimewo dosye ANE-000001, doublon detekte, menm op = menm rezilta', async () => {
+  const c = await clinic();
+  const yr = new Date().toLocaleString('en-CA', { timeZone: 'America/Port-au-Prince' }).slice(0, 4);
+  const o = op();
+  const r1 = (await as(c.receptionist, 'select save_patient($1,$2,$3) r', [c.id, o, P()]))[0].r;
+  assert.equal(r1.status, 'saved'); assert.equal(r1.patient.record_no, `${yr}-000001`);
+  assert.deepEqual((await as(c.receptionist, 'select save_patient($1,$2,$3) r', [c.id, o, P()]))[0].r, r1);
+  const dup = (await as(c.receptionist, 'select save_patient($1,$2,$3) r', [c.id, op(), P({ phone: '' })]))[0].r;
+  assert.equal(dup.status, 'possible_duplicate'); assert.equal(dup.candidates.length, 1);
+  const r2 = (await as(c.receptionist, 'select save_patient($1,$2,$3,true) r', [c.id, op(), P({ phone: '' })]))[0].r;
+  assert.equal(r2.patient.record_no, `${yr}-000002`);
+  // NIF, CIN ak telefòn opsyonèl
+  const r3 = (await as(c.nurse, 'select save_patient($1,$2,$3) r', [c.id, op(), JSON.stringify({ first_name: 'Jan', last_name: 'Batis', sex: 'M' })]))[0].r;
+  assert.equal(r3.status, 'saved');
+  assert.equal((await as(c.cashier, `select jsonb_array_length(search_patients($1,'pierre')) n`, [c.id]))[0].n, 2);
+  assert.equal((await as(c.cashier, `select jsonb_array_length(search_patients($1,$2)) n`, [c.id, `${yr}-000001`]))[0].n, 1);
+  assert.equal((await as(c.cashier, `select jsonb_array_length(search_patients($1,'37120000')) n`, [c.id]))[0].n, 1);
+});
+test('klinik: dwa yo (kesye pa ekri, lòt klinik pa wè, famasi pa gen pasyan)', async () => {
+  const c = await clinic(), d = await clinic(), s = await shop();
+  const pid = (await as(c.receptionist, 'select save_patient($1,$2,$3) r', [c.id, op(), P()]))[0].r.patient.id;
+  await denied(as(c.cashier, 'select save_patient($1,$2,$3)', [c.id, op(), P({ first_name: 'Lòt' })]));
+  await denied(as(c.lab_tech, 'select save_patient($1,$2,$3)', [c.id, op(), P({ first_name: 'Lòt' })]));
+  await denied(as(d.owner, 'select patient_file($1,$2)', [c.id, pid]));
+  await denied(as(d.doctor, `select search_patients($1,'')`, [c.id]));
+  await assert.rejects(as(s.owner, 'select save_patient($1,$2,$3)', [s.id, op(), P()]), /not_clinic/);
+  await denied(as(c.doctor, 'select * from patients'));
+  await denied(as(c.doctor, 'select * from patient_access_log'));
+});
+test('klinik: pwopriyetè pa wè kontni medikal sof si li klinisyen; chak lekti nan jounal', async () => {
+  const c = await clinic();
+  const pid = (await as(c.receptionist, 'select save_patient($1,$2,$3) r', [c.id, op(), P()]))[0].r.patient.id;
+  assert.equal((await as(c.owner, 'select patient_file($1,$2) f', [c.id, pid]))[0].f.clinical_access, false);
+  assert.equal((await as(c.doctor, 'select patient_file($1,$2) f', [c.id, pid]))[0].f.clinical_access, true);
+  assert.equal((await as(c.cashier, 'select patient_file($1,$2) f', [c.id, pid]))[0].f.clinical_access, false);
+  await denied(as(c.doctor, 'select set_clinician($1,$2,true)', [c.id, U[c.owner]]));
+  await assert.rejects(as(c.owner, 'select set_clinician($1,$2,true)', [c.id, U[c.nurse]]), /Sèlman pwopriyetè/);
+  await as(c.owner, 'select set_clinician($1,$2,true)', [c.id, U[c.owner]]);
+  assert.equal((await as(c.owner, 'select patient_file($1,$2) f', [c.id, pid]))[0].f.clinical_access, true);
+  const log = (await as(c.owner, 'select patient_access($1,$2) l', [c.id, pid]))[0].l;
+  assert.deepEqual(log.map((x) => x.action), ['view', 'view', 'view', 'view', 'create']);
+  await denied(as(c.doctor, 'select patient_access($1,$2)', [c.id, pid]));
+  await denied(db.query('update patient_access_log set action = $1', ['view']));
+});
+test('klinik: sèvis ak depatman (admin sèlman, non inik)', async () => {
+  const c = await clinic();
+  const dep = (await as(c.owner, `select save_department($1,null,'Pedyatri') id`, [c.id]))[0].id;
+  await as(c.owner, `select save_service($1,null,'Konsiltasyon jeneral',null,50000)`, [c.id]);
+  await as(c.owner, `select save_service($1,null,'Konsiltasyon pedyatri',$2,75000,'HTG')`, [c.id, dep]);
+  await assert.rejects(as(c.owner, `select save_service($1,null,'konsiltasyon JENERAL',null,1)`, [c.id]), /duplicate_name/);
+  await denied(as(c.doctor, `select save_service($1,null,'X',null,1)`, [c.id]));
+  const setup = (await as(c.receptionist, 'select clinic_setup($1) s', [c.id]))[0].s;
+  assert.equal(setup.services.length, 2); assert.equal(setup.departments[0].name, 'Pedyatri');
 });

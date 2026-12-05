@@ -10,7 +10,7 @@ revoke all on schema private from public;
 grant usage on schema private to authenticated;
 alter default privileges in schema private revoke execute on functions from public;
 
-do $$ begin create type public.member_role as enum ('owner','manager','pharmacist','cashier','stock','purchaser'); exception when duplicate_object then null; end $$;
+do $$ begin create type public.member_role as enum ('owner','manager','pharmacist','cashier','stock','purchaser','doctor','nurse','receptionist','lab_tech'); exception when duplicate_object then null; end $$;
 do $$ begin create type public.currency_code as enum ('HTG','USD','DOP'); exception when duplicate_object then null; end $$;
 do $$ begin create type public.verification_state as enum ('pending','verified','rejected','suspended'); exception when duplicate_object then null; end $$;
 

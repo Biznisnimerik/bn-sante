@@ -1,12 +1,23 @@
 // Sa a sèvi pou entèfas la sèlman. Vrè sekirite a se règ RLS yo sou sèvè a
 // (supabase/migrations). Yon tès verifye de lis yo rete menm jan.
-export const ROLES = Object.freeze(['owner', 'manager', 'pharmacist', 'cashier', 'stock', 'purchaser']);
+export const ROLES = Object.freeze(['owner', 'manager', 'pharmacist', 'cashier', 'stock', 'purchaser', 'doctor', 'nurse', 'receptionist', 'lab_tech']);
+// Wòl yon etablisman ka bay (menm lis ak private.role_fits nan 0015_clinic_foundation.sql)
+export const ROLES_FOR = Object.freeze({
+  pharmacy: ['owner', 'manager', 'pharmacist', 'cashier', 'stock', 'purchaser'],
+  clinic: ['owner', 'manager', 'doctor', 'nurse', 'receptionist', 'cashier', 'lab_tech', 'pharmacist', 'stock', 'purchaser'],
+});
+const CLINIC_ADMIN = ['patient.view', 'patient.edit', 'queue.manage', 'emergency.flag', 'services.manage'];
 export const ROLE_PERMISSIONS = Object.freeze({
-  owner: ['establishment.manage','members.manage','billing.view','audit.view','catalog.view','catalog.edit','stock.view','stock.move','stock.adjust.approve','sales.create','sales.approve','cash.own','reports.finance','purchasing.manage','scan.draft','costs.view','stock.regulated','returns.decide'],
-  manager: ['audit.view','catalog.view','catalog.edit','stock.view','stock.move','stock.adjust.approve','sales.create','sales.approve','cash.own','reports.finance','purchasing.manage','scan.draft','costs.view','stock.regulated','returns.decide'],
+  owner: ['establishment.manage','members.manage','billing.view','audit.view','catalog.view','catalog.edit','stock.view','stock.move','stock.adjust.approve','sales.create','sales.approve','cash.own','reports.finance','purchasing.manage','scan.draft','costs.view','stock.regulated','returns.decide', ...CLINIC_ADMIN],
+  manager: ['audit.view','catalog.view','catalog.edit','stock.view','stock.move','stock.adjust.approve','sales.create','sales.approve','cash.own','reports.finance','purchasing.manage','scan.draft','costs.view','stock.regulated','returns.decide', ...CLINIC_ADMIN],
   pharmacist: ['catalog.view','catalog.edit','stock.view','stock.move','sales.create','cash.own','scan.draft','stock.regulated','returns.decide'],
-  cashier: ['catalog.view','stock.view','sales.create','cash.own'],
+  cashier: ['catalog.view','stock.view','sales.create','cash.own','patient.view','emergency.flag'],
   stock: ['catalog.view','stock.view','stock.move','scan.draft'],
   purchaser: ['catalog.view','stock.view','purchasing.manage','scan.draft','costs.view'],
+  doctor: ['catalog.view','stock.view','patient.view','patient.edit','clinical.view','clinical.write','vitals.write','queue.manage','emergency.flag','emergency.downgrade','lab.write'],
+  nurse: ['catalog.view','stock.view','patient.view','patient.edit','clinical.view','clinical.write','vitals.write','queue.manage','emergency.flag','emergency.downgrade'],
+  receptionist: ['patient.view','patient.edit','queue.manage','emergency.flag'],
+  lab_tech: ['patient.view','lab.write','emergency.flag'],
 });
-export const can = (role, permission) => Boolean(ROLE_PERMISSIONS[role]?.includes(permission));
+export const can = (role, permission, clinician = false) => Boolean(ROLE_PERMISSIONS[role]?.includes(permission)
+  || (clinician && ['owner', 'manager'].includes(role) && ROLE_PERMISSIONS.doctor.includes(permission)));

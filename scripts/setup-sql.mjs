@@ -4,7 +4,13 @@ const root = new URL('../supabase/', import.meta.url);
 const read = (f) => readFile(new URL(f, root), 'utf8');
 const files = (await readdir(new URL('migrations/', root))).filter((f) => f.endsWith('.sql')).sort();
 let out = `-- BN Santé: enstalasyon AK mizajou. Ou ka kouri fichye sa a plizyè fwa.
--- Toujou kouri fichye sa a nèt (pa yon migrasyon pou kont li). Si gen yon erè, anyen pa anrejistre.
+-- Toujou kouri fichye sa a nèt (pa yon migrasyon pou kont li). Si gen yon erè, anyen pa anrejistre
+-- (sof nouvo valè enum yo, ki pa chanje okenn done).
+
+-- ===== enums.sql =====
+${await read('enums.sql')}
+commit;
+
 begin;
 
 -- ===== preflight.sql =====
