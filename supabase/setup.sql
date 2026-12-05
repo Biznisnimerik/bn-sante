@@ -3997,6 +3997,12 @@ grant execute on function public.admin_reset_mfa(text) to authenticated;
 
 revoke all on function private.session_aal2(), private.has_factor(uuid), private.mfa_required(uuid), private.session_ok() from public, anon;
 
+-- ===== migrations/0014_hardening.sql =====
+-- Revizyon sekirite (Faz 10): 2 fonksyon kalkil pri te rete ouvè pou "public" pa defo.
+-- Yo nan chema private (anon pa ka rive la), men nou fèmen yo kanmenm.
+revoke all on function private.plan_amount(bigint, text) from public, anon;
+revoke all on function private.cycle_interval(text) from public, anon;
+
 commit;
 
 notify pgrst, 'reload schema';
