@@ -1,0 +1,29 @@
+/* Sèl kote koulè, espas ak fòm yo defini. Baz: modèl UI ki apwouve a. */
+:root{
+  /* Nivo 1 — koulè brit yo (imaj referans la) */
+  --navy-900:#122c4a; --navy-700:#1f3f63; --steel-600:#3a5f7e; --steel-500:#4c7699;
+  --teal-600:#34707f; --teal-400:#6aa6b3; --teal-200:#b9dce1; --teal-100:#d9ecef;
+  --mist-100:#e6eff4; --mist-50:#f3f8fa; --white:#fff;
+  /* Nivo 2 — wòl yo: se sa yo konpozan yo sipoze itilize */
+  --text:var(--navy-900); --muted:#56697d; --line:#dbe6ec;
+  --primary:var(--steel-600); --primary-strong:var(--navy-700); --accent:var(--teal-600);
+  --surface:var(--white); --surface-soft:var(--mist-100); --surface-input:var(--mist-50);
+  --ok:#216b4b; --ok-bg:#e1f3ea; --warn:#80530a; --warn-bg:#fcefd5; --danger:#a52f35; --danger-bg:#fbe5e6;
+  --grad-header:linear-gradient(150deg,var(--steel-600),var(--teal-600));
+  /* Fòm ak lonbraj: 3 wotè */
+  --r-sm:12px; --r-md:18px; --r-lg:28px; --r-pill:999px;
+  --shadow-card:0 1px 2px rgba(18,44,74,.05),0 10px 24px -16px rgba(26,64,92,.42);
+  --shadow-raised:0 2px 4px rgba(18,44,74,.06),0 18px 32px -18px rgba(26,64,92,.5);
+  --shadow-float:0 22px 44px -22px rgba(18,44,74,.55);
+  /* Mouvman */
+  --dur-press:120ms; --dur-ui:200ms; --dur-enter:360ms;
+  --ease:cubic-bezier(.2,.75,.25,1); --ease-spring:cubic-bezier(.34,1.4,.5,1);
+  /* Nivo 3 — konpozan yo */
+  --tap:44px; --btn-bg:var(--primary); --btn-bg-hover:var(--primary-strong); --btn-radius:var(--r-sm);
+  --card-bg:var(--surface); --card-radius:var(--r-md); --input-bg:var(--surface-input); --input-border:var(--line);
+  --font:Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@font-face{font-family:Poppins;font-weight:400;font-display:swap;src:url(../../public/fonts/poppins-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:500;font-display:swap;src:url(../../public/fonts/poppins-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:600;font-display:swap;src:url(../../public/fonts/poppins-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:700;font-display:swap;src:url(../../public/fonts/poppins-latin-700-normal.woff2) format("woff2")}

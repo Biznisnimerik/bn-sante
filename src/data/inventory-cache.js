@@ -1,0 +1,9 @@
+// Kopi LEKTI SÈLMAN pou wè stock la san entènèt. Li separe pa famasi ak pa itilizatè,
+// pou yon kesye pa janm li yon kopi ki gen pri acha yo.
+import { openDatabase, getSetting, setSetting } from './db.js';
+
+export async function saveSnapshot(pharmacyId, userId, data) {
+  await setSetting(await openDatabase(pharmacyId), `inventory:${userId}`, { data, savedAt: Date.now() });
+}
+export const readSnapshot = async (pharmacyId, userId) => getSetting(await openDatabase(pharmacyId), `inventory:${userId}`);
+export const clearSnapshot = async (pharmacyId, userId) => setSetting(await openDatabase(pharmacyId), `inventory:${userId}`, null);

@@ -1,0 +1,4 @@
+// Kle "publishable" la FÈT pou l nan navigatè a: se règ RLS yo ki pwoteje done yo.
+// PA JANM mete yon kle "secret" oswa "service_role" la.
+export const SUPABASE_URL = 'https://umbjsbocwyvvsniterdg.supabase.co';
+export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Hn5fQ7sH57KC_3kwOtIK7g_vL8zXCam';

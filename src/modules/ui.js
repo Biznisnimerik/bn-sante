@@ -1,0 +1,82 @@
+import { html, raw } from '../core/html.js';
+import { t, getLang } from '../core/i18n.js';
+import { convert, formatMoney } from '../core/money.js';
+import { stockState } from '../core/stock-status.js';
+import { bucket } from '../core/inventory.js';
+import { icon } from '../design/icons.js';
+import { productArt, ecgPath } from '../design/art.js';
+
+export const cartCount = (s) => [...s.cart.values()].reduce((a, b) => a + b, 0);
+// Panye a: kle "pwodwi|inite" -> kantite
+export const cartKey = (productId, level = 'base') => `${productId}|${level}`;
+export function cartLines(s) {
+  const out = [];
+  for (const [key, qty] of s.cart) {
+    const [productId, level] = key.split('|');
+    const p = s.inv.data?.products.find((x) => x.id === productId);
+    const unit = p?.units.find((u) => u.level === level);
+    if (unit && qty > 0) out.push({ key, p, unit, qty });
+  }
+  return out;
+}
+/** Konbyen inite baz yon pwodwi ki nan panye a deja, tout fòm ansanm. */
+export const cartBase = (s, productId) => cartLines(s).reduce((n, l) => n + (l.p.id === productId ? l.qty * l.unit.factor : 0), 0);
+export function cartSubtotal(s, lines = cartLines(s)) {
+  let total = 0;
+  for (const l of lines) {
+    const unit = l.unit.price_minor === null || l.unit.price_minor === undefined ? null : convert(l.unit.price_minor, l.p.currency, 'HTG', s.rates);
+    if (unit === null) return null;
+    total += unit * l.qty;
+  }
+  return total;
+}
+export const unitName = (p, level) => (level === 'base' ? p.base_unit : t(`inv.level.${level}`));
+export const syncPill = (s) => {
+  const label = !s.online ? t('sync.offline') : t('sync.online');
+  return html`<span class="pill ${s.online ? '' : 'is-offline'}"><span class="dot"></span>${label}</span>
+    ${s.queue.pending ? html`<a class="pill" href="#/sell/sync">${t('sync.pending', { n: s.queue.pending })}</a>` : ''}
+    ${s.queue.review ? html`<a class="pill demo" href="#/sell/sync">${t('sync.conflict', { n: s.queue.review })}</a>` : ''}`;
+};
+export const appbar = (s, title, sub, back) => html`<header class="appbar">
+  <svg class="ecg" viewBox="0 0 230 50" preserveAspectRatio="none" aria-hidden="true"><path d="${raw(ecgPath)}" vector-effect="non-scaling-stroke"/></svg>
+  <div class="appbar-row">${back ? html`<a class="iconbtn" href="${back}" aria-label="${t('inv.back')}">${icon('back')}</a>` : html`<img src="public/icons/icon-64.png" alt="BN Pharma" width="42" height="42">`}
+    <div class="grow"><h1 tabindex="-1">${title}</h1><p class="sub">${sub}</p></div>
+    <a class="cartlink" href="#/sell" aria-label="${t('sell.cart')} (${cartCount(s)})">${icon('cart')}${cartCount(s) ? html`<span class="badge">${cartCount(s)}</span>` : ''}</a></div></header>`;
+/** Plas rezève pandan done yo ap chaje, pou paj la pa sote. */
+export const skeleton = (rows = 3) => html`<div class="skeleton" aria-busy="true" role="status"><span class="sr-only">${t('auth.wait')}</span>
+  ${Array.from({ length: rows }, () => html`<div class="card row" aria-hidden="true"><span class="bone thumb"></span><span class="grow"><span class="bone line"></span><span class="bone line short"></span></span></div>`)}</div>`;
+export const statusline = (s) => html`<div class="statusline"><span id="sync">${syncPill(s)}</span>${s.account ? '' : html`<span class="pill demo">${t('demo.badge')}</span>`}${s.account ? html`<a class="pill" href="#/plans">${t(`plan.${s.account.entitlement.plan_code}`)}: ${t(`planStatus.${s.account.entitlement.status}`)}</a>` : ''}</div>`;
+
+/** Pri nan deviz ki chwazi a; si to a poko mete, nou kenbe deviz pwodwi a. */
+export function price(s, minor, from = 'HTG') {
+  if (minor === null || minor === undefined) return t('inv.noPrice');
+  const v = convert(minor, from, s.currency, s.rates);
+  return v === null ? formatMoney(minor, from) : formatMoney(v, s.currency);
+}
+export const displayCurrency = (s) => (convert(100, 'HTG', s.currency, s.rates) === null ? 'HTG' : s.currency);
+export const formatDate = (iso) => {
+  const [y, m, d] = iso.split('-');
+  return getLang() === 'en' ? iso : `${d}/${m}/${y}`;
+};
+const ART = { pain: 'blister', antibiotic: 'box', vitamin: 'bottle', digestive: 'syrup', care: 'box', other: 'box' };
+export const artFor = (p) => ({ art: ART[p.category] || 'box', tone: p.name.length % 2 ? 'teal' : 'navy' });
+// Fòm senp yon pwodwi pou paj akèy la ak paj vant lan
+export const toCard = (p, usable, soonest) => ({ id: p.id, name: p.name, form: p.base_unit, category: p.category, currency: p.currency,
+  priceMinor: p.units.find((u) => u.level === 'base')?.price_minor ?? null, qty: usable, min: p.min_stock,
+  expiry: soonest?.expiry || null, lot: soonest?.lot_number || '', ...artFor(p) });
+/** Pri a an santim HTG, oswa null si pa gen pri oswa pa gen to. */
+export const htgPrice = (s, p) => (p.priceMinor === null ? null : convert(p.priceMinor, p.currency, 'HTG', s.rates));
+export const sellable = (p, s) => htgPrice(s, p) !== null && cartBase(s, p.id) < p.qty;
+const tag = (kind) => html`<span class="tag ${kind}">${t(`stock.${kind}`)}</span>`;
+export const productCard = (s, p) => html`<article class="card product">
+  <div class="art">${productArt(p.art, p.tone)}${stockState(p) === 'ok' ? '' : tag(stockState(p))}</div><h3>${p.name}</h3>
+  <p class="meta">${p.qty} ${p.form}</p><p class="price">${price(s, p.priceMinor, p.currency)}</p>
+  <button class="btn" data-add="${p.id}" ${raw(sellable(p, s) ? '' : 'disabled')} aria-label="${t('sell.addName', { name: p.name })}">${t('sell.add')}</button></article>`;
+export const stockRow = (s, p) => {
+  const st = stockState(p), when = bucket(p.expiry, s.inv.data?.today || new Date().toISOString().slice(0, 10));
+  const ex = when === 'expired' ? 'expired' : ['d30', 'd60', 'd90'].includes(when) ? 'expiring' : null;
+  return html`<li><a class="card row" href="#/stock/p/${p.id}"><span class="thumb">${productArt(p.art, p.tone)}</span>
+    <span class="grow block"><b class="name">${p.name}</b><span class="meta block">${p.qty} ${p.form}</span>
+      ${p.expiry ? html`<span class="meta block">${t('stock.expiry', { d: formatDate(p.expiry) })}</span>` : ''}${p.lot ? html`<span class="meta block">${t('stock.lot', { l: p.lot })}</span>` : ''}</span>
+    <span class="side">${tag(st)}${ex ? tag(ex) : ''}<span class="price">${price(s, p.priceMinor, p.currency)}</span></span></a></li>`;
+};

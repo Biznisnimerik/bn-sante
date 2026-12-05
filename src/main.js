@@ -1,0 +1,385 @@
+import { html } from './core/html.js';
+import { t, setLang, getLang } from './core/i18n.js';
+import { CURRENCIES } from './core/money.js';
+import { openDatabase, getSetting, setSetting } from './data/db.js';
+import { listOperations, summarize } from './data/outbox.js';
+import { icon } from './design/icons.js';
+import * as views from './modules/views.js';
+import { stockScreen } from './modules/stock-views.js';
+import { createStockController } from './modules/stock-controller.js';
+import { closeScanner } from './modules/scanner.js';
+import { salesScreen } from './modules/sales-views.js';
+import { createSalesController } from './modules/sales-controller.js';
+import { buyScreen } from './modules/buy-views.js';
+import { createBuyController } from './modules/buy-controller.js';
+import { createScanController } from './modules/scan-controller.js';
+import { finScreen } from './modules/fin-views.js';
+import { createFinController } from './modules/fin-controller.js';
+import { intelScreen } from './modules/intel-views.js';
+import { createIntelController } from './modules/intel-controller.js';
+import { direction, transition, playEnter, flyToCart } from './design/motion.js';
+import { syncPill } from './modules/ui.js';
+import { authScreen, cityOptions, team, plans } from './modules/account.js';
+import { adminScreen } from './modules/admin.js';
+import { createAdminController } from './modules/admin-controller.js';
+import { loadContext, clearContext } from './data/session.js';
+
+const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', network: 'network', more: 'more', team: 'team', plans: 'plans' };
+const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans };
+const freshAuth = (view, extra = {}) => ({ view, error: '', info: '', busy: false, email: '', cities: [], invitations: [], pharmacyName: '', user: null, ...extra });
+const NAV = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['network', 'network'], ['more', 'more']];
+const $ = (sel) => document.querySelector(sel);
+const state = {
+  products: [], sub: [], cart: new Map(), currency: 'HTG', rates: {}, query: '', category: 'all', onlyLow: false,
+  online: navigator.onLine, queue: { pending: 0, review: 0 }, canInstall: false,
+  // auth !== null: nou sou yon ekran kont. account === null: mòd demonstrasyon.
+  auth: freshAuth('loading'), admin: null, user: null, account: null, team: [], pending: [], teamError: '',
+};
+let db = null;
+let installEvent = null;
+let toastTimer;
+
+const segments = () => location.hash.replace('#/', '').split('/');
+const route = () => ROUTES[segments()[0]] || 'home';
+function toast(message, action, kind) {
+  const el = $('#toast');
+  el.textContent = message;
+  el.classList.toggle('ok', kind === 'ok');
+  if (action) {
+    const b = document.createElement('button');
+    b.textContent = action.label; b.onclick = action.run; el.append(b);
+  }
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  if (!action) toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+function renderNav() {
+  const current = route();
+  $('#nav').setAttribute('aria-label', t('nav.main'));
+  $('#nav').innerHTML = String(html`<span class="brand"><img src="public/icons/icon-64.png" alt="">BN Pharma</span>
+    ${NAV.map(([r, i]) => html`<a href="#/${r}" class="${r === 'sell' ? 'sell' : ''}" ${r === current ? html`aria-current="page"` : ''}>
+      ${r === current && r !== 'sell' ? html`<i class="navpill" aria-hidden="true"></i>` : ''}${r === 'sell' ? html`<span class="orb">${icon(i)}</span>` : icon(i)}<span>${t(`nav.${r}`)}</span></a>`)}`);
+}
+// Re-desine paj la san pèdi kote itilizatè a te ye ak klavye a
+function render() {
+  state.sub = segments().slice(1);
+  const el = document.activeElement;
+  const key = el && ['add', 'dec', 'cat', 'lang', 'currency', 'stk', 'sale', 'qty', 'unit', 'requote', 'draft', 'exempt', 'buy', 'scan', 'fin', 'intel'].find((k) => el.dataset?.[k]);
+  const selector = key ? `#main [data-${key}="${el.dataset[key]}"]` : null;
+  const x = $('.rail-scroll')?.scrollLeft;
+  document.body.classList.toggle('auth-mode', Boolean(state.auth || state.admin));
+  if (state.admin && !state.auth) {
+    $('#main').innerHTML = String(adminScreen(state.admin, backend.preview));
+    $('#nav').innerHTML = '';
+    if (selector) $(selector)?.focus({ preventScroll: true });
+    $('.skip').textContent = t('skip');
+    document.title = `BN Pharma: ${t('admin.title')}`;
+    return;
+  }
+  if (state.auth) {
+    $('#main').innerHTML = String(authScreen(state.auth, backend.preview));
+    $('#nav').innerHTML = '';
+    if (selector) $(selector)?.focus({ preventScroll: true });
+    document.title = 'BN Pharma';
+    return;
+  }
+  const wasLoading = Boolean($('#main .skeleton'));
+  $('#main').innerHTML = String(SCREENS[route()](state));
+  if (wasLoading && !$('#main .skeleton')) playEnter($('#main'));
+  if (x && $('.rail-scroll')) $('.rail-scroll').scrollLeft = x;
+  if (selector) $(selector)?.focus({ preventScroll: true });
+  renderNav();
+  $('.skip').textContent = t('skip');
+  document.title = `BN Pharma: ${t(`nav.${route()}`)}`;
+}
+let backend = null;
+let shownHash = location.hash;
+
+const stock = createStockController({ state, getBackend: () => backend, render, toast });
+const sales = createSalesController({ state, getBackend: () => backend, stock, render, toast });
+const buy = createBuyController({ state, getBackend: () => backend, stock, render, toast });
+const scan = createScanController({ state, buy, stock, render });
+const fin = createFinController({ state, getBackend: () => backend, stock, sales, render, toast });
+const intel = createIntelController({ state, getBackend: () => backend, stock, sales, render });
+const entered = () => { if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); };
+// Chaje stock la ak vant yo (famasi ki konekte a, oswa done demonstrasyon yo)
+function openStock() {
+  stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset();
+  state.sub = segments().slice(1);
+  Promise.all([stock.load(), sales.load()]).then(entered);
+}
+const admin = createAdminController({ getBackend: () => backend, state, render });
+async function showAuth(view, extra) {
+  const changed = state.auth?.view !== view;
+  state.admin = null; state.auth = freshAuth(view, extra); render();
+  if (changed) { window.scrollTo(0, 0); playEnter($('#main')); }
+}
+
+async function enter() {
+  state.user = await backend.currentUser();
+  if (!state.user) { state.account = null; return showAuth('login'); }
+  // Panèl admin lan mache ak entènèt sèlman. Si apèl la echwe, nou kontinye kòm itilizatè òdinè.
+  if (await backend.isAdmin().catch(() => false)) {
+    state.account = null; state.auth = null; admin.open(state.user.email);
+    return;
+  }
+  state.admin = null;
+  const ctx = await loadContext(backend, state.user);
+  if (ctx.screen === 'app') {
+    state.account = ctx; state.auth = null; state.cart.clear(); state.team = []; state.pending = [];
+    openStock();
+    sales.refreshQueue();
+    render();
+    if (route() === 'team') refreshTeam();
+    return;
+  }
+  state.account = null;
+  if (ctx.screen === 'offline-blocked') return showAuth('blocked', { reason: ctx.reason });
+  if (ctx.screen === 'error') return showAuth('blocked', { reason: 'never_synced', error: ctx.key });
+  try {
+    const [cities, invitations] = await Promise.all([backend.cities(), backend.myInvitations()]);
+    return showAuth('onboarding', { user: state.user, cities, invitations });
+  } catch (err) { return showAuth('onboarding', { user: state.user, error: err.key || 'error.generic' }); }
+}
+
+async function refreshTeam() {
+  const a = state.account;
+  if (!a || a.role !== 'owner' || a.offline) return;
+  try {
+    [state.team, state.pending, a.entitlement] = await Promise.all([backend.team(a.pharmacy.id), backend.invitations(a.pharmacy.id), backend.entitlement(a.pharmacy.id)]);
+  } catch (err) { state.teamError = err.key || 'error.generic'; }
+  if (!state.auth && route() === 'team') render();
+}
+
+async function teamAction(work, done) {
+  state.teamError = '';
+  try { await work(state.account.pharmacy.id); if (done) toast(t(done)); }
+  catch (err) { state.teamError = err.key || 'error.generic'; render(); }
+  await refreshTeam();
+}
+
+async function authAction(action) {
+  if (action === 'demo') { state.admin = null; state.auth = null; state.account = null; state.cart.clear(); location.hash = '#/home'; openStock(); render(); window.scrollTo(0, 0); return playEnter($('#main')); }
+  if (action === 'retry') return enter();
+  if (action === 'logout') {
+    // Nou pa efase baz famasi a: li ka gen operasyon ki poko senkronize.
+    try { await backend.signOut(); } catch (err) { console.warn(err); }
+    await clearContext().catch(() => {});
+    if (state.account && state.user) await stock.forget(state.account.pharmacy.id, state.user.id);
+    closeScanner(); sales.forget(); stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset();
+    state.user = null; state.account = null; state.cart.clear(); state.team = []; state.pending = [];
+    location.hash = '#/home';
+    return showAuth('login');
+  }
+  return showAuth(action);
+}
+
+const FORMS = {
+  login: async (d) => { await backend.signIn(d.email.trim(), d.password); await enter(); },
+  signup: async (d) => {
+    const result = await backend.signUp(d.email.trim(), d.password);
+    if (result?.session) await enter(); else await showAuth('login', { info: 'auth.checkEmail', email: d.email });
+  },
+  forgot: async (d) => { await backend.resetPassword(d.email.trim()); await showAuth('login', { info: 'auth.resetSent', email: d.email }); },
+  password: async (d) => { await backend.updatePassword(d.password); await enter(); toast(t('auth.passwordSaved')); },
+  pharmacy: async (d) => { await backend.createPharmacy(d.name.trim(), Number(d.city), d.locality?.trim()); await enter(); },
+};
+
+async function submitForm(form, submitter) {
+  const data = Object.fromEntries(new FormData(form));
+  if (submitter?.name) data[submitter.name] = submitter.value;
+  if (!form.reportValidity()) return;
+  if (form.dataset.form.startsWith('stk:')) return submitModule(stock, form, data);
+  if (form.dataset.form.startsWith('sale:')) return submitModule(sales, form, data);
+  if (form.dataset.form.startsWith('buy:')) return submitModule(buy, form, data);
+  if (form.dataset.form.startsWith('fin:')) return submitModule(fin, form, data);
+  if (form.dataset.form.startsWith('admin')) return admin.submit(form.dataset.form, data);
+  if (form.dataset.form === 'invite') {
+    return teamAction((id) => backend.invite(id, data.email.trim(), data.role), 'team.invited');
+  }
+  if (state.auth.busy) return;
+  state.auth.busy = true; state.auth.error = '';
+  const button = form.querySelector('button.btn');
+  if (button) button.disabled = true;
+  try { await FORMS[form.dataset.form](data); }
+  catch (err) {
+    // pa efase sa moun nan te ekri a: nou ajoute mesaj erè a sèlman
+    state.auth.busy = false;
+    if (button) button.disabled = false;
+    let box = form.querySelector('[data-error]');
+    if (!box) { box = document.createElement('p'); box.className = 'notice danger'; box.dataset.error = ''; box.setAttribute('role', 'alert'); form.prepend(box); }
+    box.textContent = t(err.key || 'error.generic');
+  }
+}
+
+function formMessage(form, message) {
+  let box = form.querySelector('[data-error]');
+  if (!box) {
+    box = document.createElement('p'); box.className = 'notice danger'; box.dataset.error = ''; box.setAttribute('role', 'alert');
+    const anchor = form.querySelector('.submitbar, .btnrow, button.btn.block');
+    if (anchor) anchor.before(box); else form.append(box);
+  }
+  box.textContent = message;
+  box.scrollIntoView({ block: 'nearest' });
+}
+// Fòm stock ak vant: bouton yo bloke pandan demann lan, pou yon moun pa voye l de fwa
+async function submitModule(controller, form, data) {
+  if (form.dataset.busy) return;
+  form.dataset.busy = '1';
+  const buttons = [...form.querySelectorAll('button:not([type=button]):not(:disabled)')];
+  for (const b of buttons) b.disabled = true;
+  form.querySelector('[data-error]')?.remove();
+  try { await controller.submit(form.dataset.form.slice(form.dataset.form.indexOf(':') + 1), data); }
+  catch (err) { console.warn(err); formMessage(form, t(err.key || 'error.generic')); }
+  delete form.dataset.busy;
+  for (const b of buttons) b.disabled = false;
+}
+
+async function persist(key, value) {
+  if (!db) return;
+  try { await setSetting(db, key, value); } catch { toast(t('err.storage')); }
+}
+
+document.addEventListener('click', (event) => {
+  const el = event.target.closest('[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],.skip');
+  if (!el) return;
+  const d = el.dataset;
+  if (el.classList.contains('skip')) { event.preventDefault(); $('#main').focus(); return; }
+  if (d.stk) { stock.click(d.stk, d.value); return; }
+  if (d.sale) { sales.click(d.sale, d.value); return; }
+  if (d.buy) { buy.click(d.buy, d.value); return; }
+  if (d.scan) { scan.click(d.scan); return; }
+  if (d.fin) { fin.click(d.fin, d.value); return; }
+  if (d.intel) { intel.click(d.intel, d.value); return; }
+  if (d.admin) { admin.click(d.admin, d.value); return; }
+  if (d.auth) { authAction(d.auth); return; }
+  if (d.accept) {
+    el.disabled = true;
+    backend.accept(d.accept).then(enter).catch((err) => { state.auth.error = err.key || 'error.generic'; render(); });
+    return;
+  }
+  if (d.revoke) { el.disabled = true; teamAction(() => backend.revoke(d.revoke)); return; }
+  if (d.member) {
+    const m = state.team.find((x) => x.user_id === d.member);
+    if (m) { el.disabled = true; teamAction((id) => backend.setMember(id, m.user_id, m.role, !m.is_active)); }
+    return;
+  }
+  if (d.add) {
+    const from = el.getBoundingClientRect();
+    const name = sales.addUnit(d.add);
+    if (!name) return;
+    render(); toast(t('sell.added', { name }), null, 'ok'); flyToCart(from); $('.badge')?.classList.add('bump');
+  } else if (d.dec) {
+    const n = (state.cart.get(d.dec) || 0) - 1;
+    if (n > 0) state.cart.set(d.dec, n); else state.cart.delete(d.dec);
+    render();
+  } else if ('clear' in d) { state.cart.clear(); render(); }
+  else if (d.cat) {
+    state.category = d.cat; state.onlyLow = false; state.query = '';
+    if (route() !== 'stock') location.hash = '#/stock'; else render();
+  } else if ('low' in d) { state.category = 'all'; state.query = ''; state.onlyLow = true; }
+  else if (d.lang) { setLang(d.lang); persist('lang', getLang()); render(); }
+  else if (d.currency) { state.currency = d.currency; persist('currency', d.currency); render(); }
+  else if ('install' in d && installEvent) { installEvent.prompt(); installEvent = null; state.canInstall = false; render(); }
+});
+document.addEventListener('input', (e) => {
+  e.target.closest?.('[data-form^="stk:"], [data-form^="buy:"], [data-form^="fin:"], [data-form^="sale:"]:not([data-form="sale:find"])')?.setAttribute('data-dirty', '');
+  stock.input(e.target);
+  sales.input(e.target);
+  buy.input(e.target);
+});
+// Depatman → komin → (si se "Lòt zòn") non lokalite a. Nou pa re-desine fòm nan, pou pa efase sa ki ekri.
+document.addEventListener('change', (e) => {
+  stock.change(e.target);
+  sales.change(e.target);
+  buy.change(e.target);
+  scan.change(e.target);
+  const form = e.target.closest?.('[data-form=pharmacy]');
+  if (!form) return;
+  const { department, city, locality } = form.elements;
+  if (e.target === department) {
+    city.innerHTML = String(cityOptions(state.auth.cities, department.value));
+    city.disabled = !department.value;
+  }
+  if (e.target === department || e.target === city) {
+    const other = Boolean(city.selectedOptions[0]?.hasAttribute('data-other'));
+    form.querySelector('[data-locality]').hidden = !other;
+    locality.disabled = !other;
+    locality.required = other;
+  }
+});
+document.addEventListener('submit', (e) => {
+  if (e.target.dataset.form) { e.preventDefault(); submitForm(e.target, e.submitter); }
+});
+
+window.addEventListener('hashchange', () => {
+  // Lyen konfimasyon Supabase yo itilize # tou; nou pa melanje yo ak wout app la
+  if (location.hash && !location.hash.startsWith('#/')) return;
+  closeScanner();
+  const kind = direction(shownHash, location.hash);
+  shownHash = location.hash;
+  transition(() => {
+    render(); entered();
+    window.scrollTo(0, 0); $('#main h1')?.focus({ preventScroll: true });
+    playEnter($('#main'));
+    if (route() === 'team') { state.teamError = ''; refreshTeam(); }
+  }, kind);
+});
+for (const type of ['online', 'offline']) window.addEventListener(type, () => {
+  state.online = navigator.onLine;
+  const el = $('#sync'); if (el) el.innerHTML = String(syncPill(state));
+  if (!state.auth && !state.admin) { stock.load(); sales.load().then(() => sales.sync()); }
+});
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault(); installEvent = e; state.canInstall = true; if (route() === 'more') render();
+});
+
+export async function start(makeBackend, { preview = false } = {}) {
+  const started = performance.now();
+  let storageFailed = false;
+  try { await loadLocalData(); }
+  catch (err) { console.error(err); storageFailed = true; }
+  backend = { ...makeBackend(), preview };
+  backend.onAuth((event) => {
+    if (event === 'PASSWORD_RECOVERY') showAuth('password');
+    else if (state.account || state.admin) authAction('logout');
+  });
+  try { await enter(); }
+  catch (err) { console.error(err); await showAuth('login', { error: 'error.generic' }); }
+  const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.max(0, 1100 - (performance.now() - started));
+  setTimeout(() => { $('#splash').classList.add('done'); playEnter($('#main')); }, wait);
+  if (storageFailed) toast(t('err.storage'));
+  if (!preview) registerServiceWorker().catch((e) => console.warn('Service worker', e));
+}
+for (const type of ['online']) window.addEventListener(type, () => {
+  if (state.account?.offline || state.auth?.view === 'blocked') enter();
+});
+
+async function loadLocalData() {
+  // Espas demonstrasyon an. Depi Faz 3, id la ap soti nan kont famasi ki konekte a.
+  db = await openDatabase('demo');
+  setLang((await getSetting(db, 'lang')) || 'ht');
+  const currency = await getSetting(db, 'currency');
+  if (Object.hasOwn(CURRENCIES, currency)) state.currency = currency;
+  state.queue = summarize(await listOperations(db));
+}
+
+async function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  const reg = await navigator.serviceWorker.register('sw.js');
+  const offerUpdate = (worker) => toast(t('pwa.update'), { label: t('pwa.reload'), run: () => worker.postMessage('SKIP_WAITING') });
+  if (reg.waiting && hadController) offerUpdate(reg.waiting);
+  reg.addEventListener('updatefound', () => {
+    const w = reg.installing;
+    w.addEventListener('statechange', () => {
+      if (w.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(w);
+      if (w.state === 'activated' && !hadController) toast(t('pwa.ready'));
+    });
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloading) { reloading = true; location.reload(); }
+  });
+}
+

@@ -1,0 +1,89 @@
+import { html, raw } from '../core/html.js';
+import { t, getLang } from '../core/i18n.js';
+import { ROLES } from '../core/permissions.js';
+import { formatMoney } from '../core/money.js';
+import { ecgPath } from '../design/art.js';
+import { icon } from '../design/icons.js';
+import { appbar, formatDate } from './ui.js';
+
+const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
+const langBar = () => html`<div class="segment auth-lang">${LANGS.map(([c, n]) => html`<button type="button" data-lang="${c}" lang="${c}" aria-pressed="${String(getLang() === c)}">${n}</button>`)}</div>`;
+const messages = (a) => html`${a.error ? html`<p class="notice danger" role="alert">${t(a.error)}</p>` : ''}${a.info ? html`<p class="notice good" role="status">${t(a.info)}</p>` : ''}`;
+const field = (name, label, attrs, value = '') => html`<label class="field">${label}<input name="${name}" ${raw(attrs)} value="${value}"></label>`;
+const emailField = (a) => field('email', t('auth.email'), 'type="email" autocomplete="email" inputmode="email" required maxlength="254"', a.email);
+const submit = (a, label) => html`<button class="btn block" ${raw(a.busy ? 'disabled aria-busy="true"' : '')}>${a.busy ? t('auth.wait') : label}</button>`;
+const link = (view, label) => html`<button type="button" class="link" data-auth="${view}">${label}</button>`;
+
+const shell = (title, lead, body) => html`<div class="auth">
+  <header class="auth-hero"><img src="public/icons/icon-192.png" alt="" width="76" height="76"><p class="auth-brand">BN Pharma</p>
+    <svg viewBox="0 0 230 50" aria-hidden="true"><path d="${raw(ecgPath)}"/></svg></header>
+  <div class="card auth-card"><h1 tabindex="-1">${title}</h1>${lead ? html`<p class="meta">${lead}</p>` : ''}${body}</div>${langBar()}</div>`;
+
+export function authScreen(a, preview) {
+  const note = preview ? html`<p class="notice">${t('preview.auth')}</p>` : '';
+  const demo = html`<button type="button" class="btn ghost block" data-auth="demo">${t('auth.demo')}</button>`;
+  if (a.view === 'loading') return shell('BN Pharma', t('auth.wait'), '');
+  if (a.view === 'blocked') return shell(t('blocked.title'), t(`blocked.${a.reason}`), html`${messages(a)}<button class="btn block" data-auth="retry">${t('auth.retry')}</button>${link('logout', t('auth.logout'))}`);
+  if (a.view === 'signup') return shell(t('auth.signupTitle'), t('auth.signupLead'), html`<form data-form="signup" class="stack">${note}${messages(a)}${emailField(a)}
+    ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${submit(a, t('auth.signup'))}</form>${link('login', t('auth.haveAccount'))}`);
+  if (a.view === 'forgot') return shell(t('auth.forgotTitle'), t('auth.forgotLead'), html`<form data-form="forgot" class="stack">${note}${messages(a)}${emailField(a)}${submit(a, t('auth.sendLink'))}</form>${link('login', t('auth.back'))}`);
+  if (a.view === 'password') return shell(t('auth.newPasswordTitle'), '', html`<form data-form="password" class="stack">${messages(a)}
+    ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${submit(a, t('auth.savePassword'))}</form>`);
+  if (a.view === 'onboarding') {
+    const departments = [...new Set(a.cities.map((c) => c.department))];
+    return shell(t('onboard.title'), a.user?.email, html`${messages(a)}
+      ${a.invitations.length ? html`<section class="stack"><h2 class="h2">${t('onboard.invited')}</h2>${a.invitations.map((i) => html`<div class="invite"><div class="grow"><b>${i.pharmacy_name}</b><p class="meta">${t(`role.${i.role}`)}</p></div><button class="btn" data-accept="${i.id}">${t('onboard.accept')}</button></div>`)}</section>` : ''}
+      <form data-form="pharmacy" class="stack"><h2 class="h2">${t('onboard.create')}</h2>
+        ${field('name', t('onboard.name'), 'required minlength="2" maxlength="120" autocomplete="organization"', a.pharmacyName)}
+        <label class="field">${t('onboard.department')}<select name="department" required><option value="">${t('onboard.chooseDepartment')}</option>${departments.map((d) => html`<option value="${d}">${d}</option>`)}</select></label>
+        <label class="field">${t('onboard.city')}<select name="city" required disabled><option value="">${t('onboard.chooseCity')}</option></select></label>
+        <label class="field" data-locality hidden>${t('onboard.locality')}<input name="locality" minlength="2" maxlength="80" disabled autocomplete="address-level2"><span class="meta">${t('onboard.otherHelp')}</span></label>
+        ${a.cities.length ? '' : html`<p class="notice">${t('onboard.noCities')}</p>`}
+        <p class="meta">${t('onboard.trial')}</p>${submit(a, t('onboard.submit'))}</form>
+      <p class="meta">${t('onboard.employee')}</p><button type="button" class="btn ghost block" data-auth="retry">${t('auth.retry')}</button>${link('logout', t('auth.logout'))}`);
+  }
+  return shell(t('auth.loginTitle'), t('app.tagline'), html`<form data-form="login" class="stack">${note}${messages(a)}${emailField(a)}
+    ${field('password', t('auth.password'), 'type="password" autocomplete="current-password" required')}${submit(a, t('auth.login'))}</form>
+    <div class="auth-links">${link('forgot', t('auth.forgot'))}${link('signup', t('auth.noAccount'))}</div>${demo}`);
+}
+
+// "Lòt zòn" toujou parèt an dènye
+export const cityOptions = (cities, department) => html`<option value="">${t('onboard.chooseCity')}</option>${cities.filter((c) => c.department === department)
+  .sort((a, b) => a.is_other - b.is_other || a.name.localeCompare(b.name))
+  .map((c) => html`<option value="${c.id}" ${raw(c.is_other ? 'data-other' : '')}>${c.is_other ? t('onboard.otherZone') : c.name}</option>`)}`;
+
+export function planBadge(s) {
+  const e = s.account?.entitlement;
+  if (!e) return '';
+  return html`<a class="pill ${e.can_write ? '' : 'demo'}" href="#/plans">${t(`plan.${e.plan_code}`)}: ${t(`planStatus.${e.status}`)}</a>`;
+}
+
+export function team(s) {
+  const a = s.account;
+  const body = !a ? html`<section class="card panel"><p>${t('team.needAccount')}</p><button class="btn" data-auth="login">${t('auth.login')}</button></section>`
+    : a.role !== 'owner' ? html`<section class="card panel"><p>${t('team.ownerOnly')}</p></section>`
+    : a.offline ? html`<section class="card panel"><p>${t('error.network')}</p></section>` : html`
+    ${s.teamError ? html`<p class="notice danger" role="alert">${t(s.teamError)}</p>` : ''}
+    <section class="card panel"><h2 class="h2">${t('team.count', { n: s.team.filter((m) => m.is_active).length, max: a.entitlement.max_members })}</h2>
+      <ul class="modules">${s.team.map((m) => html`<li><div class="grow"><b class="wrapword">${m.email}</b><p class="meta">${t(`role.${m.role}`)}${m.is_active ? '' : `, ${t('team.inactive')}`}</p></div>
+        ${m.role === 'owner' ? '' : html`<button class="btn ghost" data-member="${m.user_id}">${t(m.is_active ? 'team.disable' : 'team.enable')}</button>`}</li>`)}</ul></section>
+    <form class="card panel" data-form="invite"><h2 class="h2">${t('team.invite')}</h2>${field('email', t('auth.email'), 'type="email" required maxlength="254" autocomplete="off"')}
+      <label class="field">${t('team.role')}<select name="role">${ROLES.filter((r) => r !== 'owner').map((r) => html`<option value="${r}" ${raw(r === 'cashier' ? 'selected' : '')}>${t(`role.${r}`)}</option>`)}</select></label>
+      <button class="btn">${t('team.send')}</button><p class="meta">${t('team.noEmail')}</p></form>
+    ${s.pending.length ? html`<section class="card panel"><h2 class="h2">${t('team.pending')}</h2><ul class="modules">${s.pending.map((i) => html`<li><div class="grow"><b class="wrapword">${i.email}</b><p class="meta">${t(`role.${i.role}`)}</p></div><button class="btn ghost" data-revoke="${i.id}">${t('team.cancel')}</button></li>`)}</ul></section>` : ''}`;
+  return html`${appbar(s, t('team.title'), a?.pharmacy.name || t('home.pharmacy'))}<div class="content">${body}</div>`;
+}
+
+const PLANS = [['free', 0, 2, ['online', 'readonlyAfter']], ['basic', 50000, 5, ['offline', 'network', 'patientsBasic']],
+  ['plus', 100000, 20, ['offline', 'network', 'patientsAdvanced', 'forecast', 'branches']], ['custom', null, null, ['custom']]];
+export function plans(s) {
+  const e = s.account?.entitlement;
+  return html`${appbar(s, t('plan.title'), t('plan.lead'))}<div class="content">
+    ${e ? html`<p class="card panel"><b>${t(`plan.${e.plan_code}`)}: ${t(`planStatus.${e.status}`)}</b><span class="meta">${t('plan.until', { d: formatDate(e.valid_until.slice(0, 10)) })}</span></p>` : ''}
+    <div class="plans">${PLANS.map(([code, price, max, feats]) => html`<section class="card plan ${e?.plan_code === code ? 'current' : ''} ${code === 'plus' ? 'featured' : ''}">
+      <h2>${t(`plan.${code}`)}</h2>
+      <p class="plan-price">${price === null ? t('plan.onDemand') : price === 0 ? t('plan.freeDays') : t('plan.perMonth', { p: formatMoney(price, 'HTG') })}</p>
+      ${price ? html`<p class="meta">${t('plan.perYear', { p: formatMoney(price * 10, 'HTG') })}</p>` : ''}
+      <ul class="rules">${max ? html`<li>${icon('shield')}<span>${t('plan.users', { n: max })}</span></li>` : ''}${feats.map((f) => html`<li>${icon('shield')}<span>${t(`feature.${f}`)}</span></li>`)}</ul></section>`)}</div>
+    <p class="meta">${t('plan.future')}</p></div>`;
+}
