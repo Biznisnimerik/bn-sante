@@ -5,6 +5,7 @@ import { t } from '../core/i18n.js';
 import { icon } from '../design/icons.js';
 import { appbar, statusline, skeleton, formatDate } from './ui.js';
 import { canClinic } from './clinic-views.js';
+import { allergyBanner, rxSection, rxPrint } from './meds-views.js';
 
 const COLORS = ['red', 'orange', 'yellow', 'green'];
 const OPEN = ['waiting', 'triaged', 'in_consult'];
@@ -75,7 +76,7 @@ function visitScreen(s, c, id) {
   const clinical = canClinic(s, 'clinical.view'), open = OPEN.includes(v.status);
   const h = c.history?.find((x) => x.id === v.id);
   const act = (name, label, kind = 'ghost') => html`<button type="button" class="btn ${kind}" data-cl="${name}" data-value="${v.id}">${label}</button>`;
-  return html`${err(c)}<section class="card panel visit-head ${v.is_emergency ? 'is-emergency' : ''}">
+  return html`${err(c)}${clinical ? allergyBanner(c) : ''}<section class="card panel visit-head ${v.is_emergency ? 'is-emergency' : ''}">
       <div class="row-top"><span class="ticket big">${v.ticket_no}</span><div class="grow"><h2 class="h2">${name(v.patient)}</h2>
         <p class="meta">${v.patient.record_no} · ${t('care.arrived', { t: hhmm(v.arrived_at) })}${v.service ? ` · ${v.service}` : ''}</p></div></div>
       <p class="vchips">${emerg(v)}${prio(v)}${status(v)}</p>
@@ -103,6 +104,7 @@ function visitScreen(s, c, id) {
     <section class="card panel"><h2 class="h2">${t('care.consult')}</h2>
       ${h ? (h.notes.length ? h.notes.map(noteView) : html`<p class="meta">${t('care.noNotes')}</p>`) : skeleton(1)}
       ${h && canClinic(s, 'clinical.write') && v.status !== 'cancelled' ? noteForm(c, c.amend) : ''}</section>
+    ${rxSection(s, c, v)}${rxPrint(s, c)}
     ${h?.emergency.length ? html`<section class="card panel"><h2 class="h2">${t('care.emergencyLog')}</h2><ul class="plain">${h.emergency.map((e) => html`<li>${when(e.at)} · ${t(`care.ev.${e.action}`)}${e.reason ? ` · ${e.reason}` : ''} · ${e.by || ''}</li>`)}</ul></section>` : ''}`
     : html`<p class="card panel meta">${t('clinic.medicalHidden')}</p>`}`;
 }

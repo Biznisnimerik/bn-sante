@@ -6,6 +6,7 @@ import { formatMoney } from '../core/money.js';
 import { icon } from '../design/icons.js';
 import { appbar, statusline, skeleton, formatDate } from './ui.js';
 import { patientCareActions, patientHistory } from './care-views.js';
+import { allergySection, rxPrint } from './meds-views.js';
 
 const role = (s) => s.account?.role || 'owner';
 export const canClinic = (s, perm) => can(role(s), perm, Boolean(s.account?.clinician));
@@ -73,9 +74,10 @@ function file(s, c) {
     ${canClinic(s, 'invoice.view') ? html`<a class="card row bill-strip ${c.balance > 0 ? 'owes' : ''}" href="#/billing/p/${p.id}">${icon(c.balance > 0 ? 'alert' : 'wallet')}
       <span class="grow block"><b>${c.balance > 0 ? t('bill.balanceWarn', { a: formatMoney(c.balance, 'HTG') }) : t('bill.patientAccount')}</b>
       <span class="meta block">${t('bill.stripHelp')}</span></span>${icon('chevron')}</a>` : ''}
+    ${c.file.clinical_access ? allergySection(s, c, p.id) : ''}
     ${patientCareActions(s, c, p)}
     <section class="card panel"><h2 class="h2">${t('clinic.medical')}</h2>
-      ${c.file.clinical_access ? patientHistory(c) : html`<p class="meta">${t('clinic.medicalHidden')}</p>`}</section>`;
+      ${c.file.clinical_access ? patientHistory(c) : html`<p class="meta">${t('clinic.medicalHidden')}</p>`}</section>${rxPrint(s, c)}`;
 }
 
 export function patientsScreen(s) {

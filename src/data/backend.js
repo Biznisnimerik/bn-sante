@@ -37,7 +37,8 @@ export function errorKey(error) {
 export function toError(error) {
   // Erè enpòtasyon: "BN:row:3:BN:duplicate_name" → nimewo liy lan + rezon an
   const row = /BN:row:(\d+):(.*)$/s.exec(error.message || '');
-  if (!row) return new BackendError(errorKey(error), error.message);
+  // details: konfli alèji (BN:allergy_conflict) vini ak lis medikaman yo an JSON
+  if (!row) return Object.assign(new BackendError(errorKey(error), error.message), { details: error.details });
   return Object.assign(new BackendError('inv.err.row', error.message), { row: Number(row[1]), inner: errorKey({ code: error.code, message: row[2] }) });
 }
 const check = ({ data, error }) => {
@@ -174,6 +175,14 @@ export function createBackend(client) {
       appointments: (id, day) => rpc('appointments_day', { p_establishment: id, p_day: day }),
       saveAppointment: (id, op, appt) => rpc('save_appointment', { p_establishment: id, p_op: op, p_appt: appt }),
       setAppointment: (id, appt, status) => rpc('set_appointment_status', { p_establishment: id, p_id: appt, p_status: status }),
+      // Alèji ak preskripsyon (0021_clinic_prescriptions.sql)
+      meds: (id, patient) => rpc('patient_meds', { p_establishment: id, p_patient: patient }),
+      saveAllergy: (id, op, patient, x) => rpc('save_allergy', { p_establishment: id, p_op: op, p_patient: patient, p_allergy: x }),
+      removeAllergy: (id, allergy, reason) => rpc('remove_allergy', { p_establishment: id, p_id: allergy, p_reason: reason }),
+      prescribe: (id, op, visit, lines, override) => rpc('create_prescription', { p_establishment: id, p_op: op, p_visit: visit, p_lines: lines, p_override: override || null }),
+      cancelRx: (id, rx, reason) => rpc('cancel_prescription', { p_establishment: id, p_id: rx, p_reason: reason }),
+      rxQueue: (id) => rpc('rx_to_dispense', { p_establishment: id }),
+      dispense: (id, rx) => rpc('dispense_prescription', { p_establishment: id, p_id: rx }),
     },
     // Fakti klinik (0019_clinic_billing.sql)
     billing: {

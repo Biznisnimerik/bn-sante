@@ -16,7 +16,8 @@ export function haitiToIso(date, time) {
 }
 const VITAL_KEYS = ['bp_sys', 'bp_dia', 'temp_c', 'pulse', 'resp_rate', 'spo2', 'weight_kg', 'height_cm', 'pain'];
 const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft: null, op: null, setup: null, error: '', loading: false,
-  queue: null, visit: null, balance: 0, history: null, historyFor: null, clinicians: null, amend: null, appts: null });
+  queue: null, visit: null, balance: 0, history: null, historyFor: null, clinicians: null, amend: null, appts: null,
+  meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxOp: null });
 
 export function createClinicController({ state, getBackend, render, toast, t }) {
   state.clinic = fresh();
@@ -26,7 +27,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   let demo = null;
   const api = () => (state.account ? getBackend().clinic : (demo ||= createMemoryClinic()));
   const clinicHome = () => state.account?.establishment.kind === 'clinic' && /^(#\/?(home)?)?$/.test(location.hash);
-  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments)/.test(location.hash) || clinicHome());
+  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments|rx)/.test(location.hash) || clinicHome());
   const sub = () => location.hash.replace('#/', '').split('/');
   const fail = (err) => { c().error = err.key || 'error.generic'; c().loading = false; if (onClinic()) render(); };
   const redraw = () => { if (onClinic()) render(); };
@@ -48,6 +49,27 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     c().historyFor = patientId; c().history = null;
     try { c().history = await api().clinical(pid(), patientId); redraw(); } catch (err) { fail(err); }
   }
+  // Alèji ak preskripsyon (0021): sèlman pou moun ki gen clinical.view
+  async function loadMeds(patientId, force = false) {
+    if (!force && c().medsFor === patientId && c().meds) return;
+    if (c().medsFor !== patientId) { c().meds = null; c().rxLines = 1; c().rxConflict = null; }
+    c().medsFor = patientId;
+    try { c().meds = await api().meds(pid(), patientId); redraw(); } catch (err) { fail(err); }
+  }
+  async function loadRxQueue() {
+    try { c().rxq = await api().rxQueue(pid()); redraw(); } catch (err) { fail(err); }
+  }
+  // Re-desine san pèdi sa doktè a te tape nan fòm preskripsyon an
+  function keepRxForm(change) {
+    const form = document.querySelector('#main form[data-form="cl:rx"]');
+    const before = form ? Object.fromEntries(new FormData(form)) : {};
+    change();
+    render();
+    const again = document.querySelector('#main form[data-form="cl:rx"]');
+    if (!again) return;
+    for (const [k, v] of Object.entries(before)) { const el = again.elements[k]; if (el && el.type !== 'hidden') el.value = v; }
+    again.setAttribute('data-dirty', '');
+  }
   async function loadSetup() {
     try { c().setup = await api().setup(pid()); redraw(); } catch (err) { fail(err); }
   }
@@ -58,7 +80,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     }
     loadBalance(id);
     if (!c().setup) loadSetup();
-    if (c().file?.clinical_access) loadHistory(id, true);
+    if (c().file?.clinical_access) { loadHistory(id, true); loadMeds(id, true); }
   }
   async function loadClinicians() {
     if (c().clinicians) return;
@@ -78,7 +100,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     clearInterval(timer);
     timer = setInterval(() => {
       if (!/^#\/queue/.test(location.hash) || state.auth) { clearInterval(timer); timer = null; return; }
-      if (document.visibilityState === 'visible' && !document.activeElement?.closest?.('form')) loadQueue();
+      if (document.visibilityState === 'visible' && !document.activeElement?.closest?.('form') && !document.querySelector('#main form[data-dirty]')) loadQueue();
     }, 20000);
   }
   // Balans pasyan an (avètisman resepsyon, 0019). Yon erè isit la pa janm bloke dosye a.
@@ -94,7 +116,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     const v = c().queue?.visits.find((x) => x.id === id);
     if (!v) return;
     c().visit = v;
-    if (clinicalOk()) loadHistory(v.patient.id, true);
+    if (clinicalOk()) { loadHistory(v.patient.id, true); loadMeds(v.patient.id); }
   }
 
   // Fòm pasyan → objè sèvè a. Si moun nan bay yon laj olye dat, nou estime 1e janvye ane a.
@@ -115,7 +137,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     x.op ||= crypto.randomUUID();
     const r = await api().save(pid(), x.op, patient, force);
     if (r.status === 'possible_duplicate') { x.draft = patient; x.dupes = r.candidates; render(); return; }
-    x.op = null; x.draft = null; x.dupes = null; x.results = null; x.file = { patient: r.patient, clinical_access: x.file?.clinical_access };
+    x.op = null; x.draft = null; x.dupes = null; x.results = null; x.file = null;   // openFile rechaje dosye a ak dwa medikal yo (clinical_access)
     toast(t(patient.id ? 'clinic.updated' : 'clinic.created', { no: r.patient.record_no }), null, 'ok');
     location.hash = `#/patients/p/${r.patient.id}`;
   }
@@ -163,6 +185,12 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       try { await checkIn(x.patient.id, { appointment: id, service: x.service_id }, 'care.checkedIn'); } catch (err) { fail(err); }
     },
     noShow: async (id) => { try { await api().setAppointment(pid(), id, 'no_show'); loadAppts(); } catch (err) { fail(err); } },
+    rxMore: () => keepRxForm(() => { c().rxLines = Math.min(20, (c().rxLines || 1) + 1); c().rxOpen = true; }),
+    rxLess: () => keepRxForm(() => { c().rxLines = Math.max(1, (c().rxLines || 1) - 1); c().rxOpen = true; }),
+    printRx: (id) => { c().printRx = id; render(); window.print(); },
+    dispense: async (id) => {
+      try { await api().dispense(pid(), id); toast(t('rx.dispensedOk'), null, 'ok'); await loadRxQueue(); } catch (err) { fail(err); }
+    },
     apptCancel: async (id) => { try { await api().setAppointment(pid(), id, 'cancelled'); loadAppts(); } catch (err) { fail(err); } },
   };
   return {
@@ -172,6 +200,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       const [route, kind, id] = sub();
       c().error = '';
       if (route === 'services') return loadSetup();
+      if (route === 'rx') return loadRxQueue();
       if (route === 'queue') {
         poll(); loadClinicians();
         if (kind === 'v') { c().amend = null; return openVisit(id); }
@@ -212,6 +241,31 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
         await api().saveNote(pid(), crypto.randomUUID(), x.visit.id, note);
         x.amend = null;
         return afterVisit('care.noteSaved');
+      }
+      if (kind === 'allergy') {
+        await api().saveAllergy(pid(), crypto.randomUUID(), data.patient, { substance: data.substance.trim(), reaction: (data.reaction || '').trim(), severity: data.severity });
+        toast(t('rx.allergySaved'), null, 'ok'); return loadMeds(data.patient, true);
+      }
+      if (kind === 'allergyRemove') { await api().removeAllergy(pid(), data.id, data.reason.trim()); toast(t('care.saved'), null, 'ok'); return loadMeds(x.medsFor, true); }
+      if (kind === 'rxCancel') { await api().cancelRx(pid(), data.id, data.reason.trim()); toast(t('care.saved'), null, 'ok'); return loadMeds(x.medsFor, true); }
+      if (kind === 'rx') {
+        const byName = new Map((state.products || []).map((p) => [p.name.trim().toLowerCase(), p.id]));
+        const val = (k, i) => String(data[`${k}_${i}`] ?? '').trim();
+        const lines = Array.from({ length: x.rxLines || 1 }, (_, i) => ({ product_id: byName.get(val('drug', i).toLowerCase()) || null,
+          drug: val('drug', i), dose: Number(val('dose', i)), dose_unit: val('unit', i), route: val('route', i), frequency: val('freq', i),
+          duration_days: val('days', i) ? Number(val('days', i)) : null, quantity: val('qty', i) ? Number(val('qty', i)) : null, instructions: val('note', i) }));
+        x.rxOp ||= crypto.randomUUID();
+        try {
+          await api().prescribe(pid(), x.rxOp, data.visit, lines, (data.override || '').trim());
+        } catch (err) {
+          x.rxOp = null;   // yon lòt esè (ak rezon an oswa korije) se yon lòt operasyon
+          if (err.key !== 'inv.err.allergy_conflict') throw err;
+          let hits = []; try { hits = JSON.parse(err.details || '[]'); } catch { /* lis la pa obligatwa pou montre avètisman an */ }
+          return keepRxForm(() => { x.rxConflict = hits; x.rxOpen = true; });
+        }
+        Object.assign(x, { rxOp: null, rxConflict: null, rxLines: 1, rxOpen: false });
+        toast(t('rx.saved'), null, 'ok');
+        return loadMeds(x.medsFor, true);
       }
       if (kind === 'assign') { await api().assign(pid(), data.visit, data.user || null); return afterVisit('care.saved'); }
       if (kind === 'downgrade') { await api().downgrade(pid(), data.visit, data.reason.trim()); return afterVisit('care.downgraded'); }

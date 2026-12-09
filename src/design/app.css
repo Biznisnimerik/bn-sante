@@ -428,6 +428,10 @@ details[open]>*+*{margin-top:12px}
   #receipt.receipt-80{font-size:2.4mm;width:74mm}
   .main,.content,.enter,#main *{animation:none!important;transform:none!important;position:static}
   #main #receipt{position:absolute}
+  #rxprint,#rxprint *{visibility:visible}
+  /* Òdonans: sèl fèy la enprime (pa gen paj blan dèyè l) */
+  body:has(#rxprint) :is(#nav,.toast,.skip),body:has(#rxprint) #main *:not(#rxprint,#rxprint *,:has(#rxprint)){display:none!important}
+  #rxprint{display:block!important;position:static!important;width:100%;padding:14mm;font-size:12pt;color:#000}
 }
 
 /* Rakousi ekran vant lan: yon sèl liy, pou pwodwi yo rete wo sou telefòn */
@@ -932,3 +936,21 @@ button.adm-kpi{cursor:pointer;transition:transform var(--dur-press),box-shadow v
 @keyframes fade{from{opacity:0}}
 .adm-link .adm-count{flex:none}
 .k3{background:#7d93b8}.k4{background:#9cc4a8}.k5{background:#c98a7a}
+
+/* Alèji ak òdonans (S6a) */
+.allergy-banner{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.allergy-none{font-size:13px}
+.allergy-list li{padding:10px 0;border-bottom:1px solid var(--line,#e3ebf0)}
+.allergy-list li:last-child{border-bottom:0}
+.allergy-list li.removed b{text-decoration:line-through;color:var(--muted)}
+.rx{border:1px solid var(--line,#e3ebf0);border-radius:var(--r-md);padding:12px 14px;margin-bottom:12px}
+.rx.cancelled{opacity:.65}
+.rx-lines{margin:8px 0;padding-left:20px;display:grid;gap:8px}
+.rx-line{border:1px solid var(--line,#e3ebf0);border-radius:var(--r-md);padding:10px 12px;display:grid;gap:10px;min-width:0}
+.rx-line legend{font-weight:600;padding:0 6px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#rxprint{display:none}
+#rxprint header{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6mm;margin-bottom:6mm;font-size:15pt}
+#rxprint ol{margin:6mm 0;padding-left:8mm;display:grid;gap:4mm}
+#rxprint footer{margin-top:14mm}
+#rxprint .sign{margin-top:18mm;border-top:1px solid #000;width:70mm;padding-top:2mm}

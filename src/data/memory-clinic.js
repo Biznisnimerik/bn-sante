@@ -1,9 +1,10 @@
 import { createMemoryBilling } from './memory-billing.js';
+import { allergyHits, isHighAlert, medKey, DOSE_UNITS, ROUTES } from '../core/meds.js';
 
 // Klinik an memwa pou vèsyon demonstrasyon an (menm repons ak RPC 0015_clinic_foundation.sql ak 0017_clinic_visits.sql yo).
 export function createMemoryClinic({ clinical = false } = {}) {
   const patients = [], departments = [], services = [], ops = new Map();
-  const visits = [], appts = [];
+  const visits = [], appts = [], allergies = [], rxs = [];
   let seq = 0, ticket = 0;
   const me = 'demo@bn-sante.ht';
   const fail = (code) => { throw Object.assign(new Error(code), { key: `inv.err.${code}` }); };
@@ -133,6 +134,58 @@ export function createMemoryClinic({ clinical = false } = {}) {
         else { a = { duration_min: 15, ...x, id: crypto.randomUUID(), status: 'booked' }; appts.push(a); }
         return { status: 'saved', appointment: ajson(a) };
       });
+    },
+    // Alèji ak preskripsyon (menm repons ak 0021_clinic_prescriptions.sql)
+    async meds(_id, pid) {
+      return copy({ allergies: allergies.filter((a) => a.patient_id === pid).sort((a, b) => b.is_active - a.is_active || b.at.localeCompare(a.at)),
+        prescriptions: rxs.filter((r) => r.patient_id === pid).sort((a, b) => b.at.localeCompare(a.at)) });
+    },
+    async saveAllergy(_id, op, pid, x) {
+      return once(op, () => {
+        const s = String(x.substance || '').trim();
+        if (s.length < 2) fail('allergy_invalid');
+        if (allergies.some((a) => a.patient_id === pid && a.is_active && medKey(a.substance) === medKey(s))) fail('allergy_exists');
+        const a = { id: crypto.randomUUID(), patient_id: pid, substance: s, reaction: x.reaction || null, severity: x.severity || 'unknown', is_active: true, removed_reason: null, at: now(), removed_at: null };
+        allergies.push(a);
+        return { status: 'saved', allergy: a };
+      });
+    },
+    async removeAllergy(_id, aid, reason) {
+      if (String(reason || '').trim().length < 3) fail('reason_required');
+      const a = allergies.find((y) => y.id === aid && y.is_active) || fail('not_found');
+      Object.assign(a, { is_active: false, removed_reason: reason.trim(), removed_at: now() });
+      return copy(a);
+    },
+    async prescribe(_id, op, vid, lines, override) {
+      return once(op, () => {
+        const v = visit(vid);
+        if (!Array.isArray(lines) || !lines.length || lines.length > 20) fail('rx_invalid');
+        for (const l of lines) if (String(l.drug || '').trim().length < 2 || !(Number(l.dose) > 0) || !DOSE_UNITS.includes(l.dose_unit) || !ROUTES.includes(l.route) || !String(l.frequency || '').trim()) fail('rx_invalid');
+        const mine = allergies.filter((a) => a.patient_id === v.patient_id);
+        const hits = lines.map((l) => ({ drug: l.drug.trim(), allergies: allergyHits(mine, l.drug) })).filter((h) => h.allergies.length);
+        if (hits.length && String(override || '').trim().length < 3) throw Object.assign(new Error('allergy_conflict'), { key: 'inv.err.allergy_conflict', details: JSON.stringify(hits) });
+        const n = rxs.length + 1;
+        const r = { id: crypto.randomUUID(), rx_no: `${year()}-${String(n).padStart(6, '0')}`, visit_id: vid, patient_id: v.patient_id, status: 'active',
+          allergy_override: hits.length ? override.trim() : null, cancel_reason: null, at: now(), closed_at: null, prescriber: me,
+          lines: lines.map((l) => ({ ...l, drug: l.drug.trim(), dose: Number(l.dose), high_alert: isHighAlert(l.drug) })) };
+        rxs.push(r);
+        return { status: 'saved', prescription: r, conflicts: hits };
+      });
+    },
+    async cancelRx(_id, rid, reason) {
+      if (String(reason || '').trim().length < 3) fail('reason_required');
+      const r = rxs.find((y) => y.id === rid && y.status === 'active') || fail('rx_state');
+      Object.assign(r, { status: 'cancelled', cancel_reason: reason.trim(), closed_at: now() });
+      return copy(r);
+    },
+    async rxQueue() {
+      return copy(rxs.filter((r) => r.status === 'active').map((r) => ({ ...r, patient: pat(r.patient_id),
+        allergies: allergies.filter((a) => a.patient_id === r.patient_id && a.is_active).map((a) => a.substance).sort() })));
+    },
+    async dispense(_id, rid) {
+      const r = rxs.find((y) => y.id === rid && y.status === 'active') || fail('rx_state');
+      Object.assign(r, { status: 'dispensed', closed_at: now() });
+      return copy(r);
     },
     async setAppointment(_id, aid, status) {
       const a = appts.find((y) => y.id === aid && y.status === 'booked') || fail('appointment_state');
