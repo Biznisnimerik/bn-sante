@@ -59,7 +59,7 @@ test('mizajou depi v0.16 (baz ki an liy lan): done yo rete, nouvo wòl klinik yo
   const data = await kept(db);
   await db.exec(await read('setup.sql'));
   assert.deepEqual(await kept(db), data);
-  assert.equal((await db.query(`select count(*)::int n from public.role_permissions where role = 'doctor'`)).rows[0].n, 13);   // 11 (S3) + invoice.view, invoice.edit (S5)
+  assert.equal((await db.query(`select count(*)::int n from public.role_permissions where role = 'doctor'`)).rows[0].n, 14);   // 11 (S3) + invoice.view, invoice.edit (S5) + lab.view (S6b)
   await db.exec(await read('setup.sql'));
 });
 test('tablo yon lòt app: script la kanpe san chanje anyen', async () => {
