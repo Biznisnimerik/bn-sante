@@ -954,3 +954,19 @@ button.adm-kpi{cursor:pointer;transition:transform var(--dur-press),box-shadow v
 #rxprint ol{margin:6mm 0;padding-left:8mm;display:grid;gap:4mm}
 #rxprint footer{margin-top:14mm}
 #rxprint .sign{margin-top:18mm;border-top:1px solid #000;width:70mm;padding-top:2mm}
+
+/* Laboratwa (S6b) */
+.lab-order{border:1px solid var(--line,#e3ebf0);border-radius:var(--r-md);padding:12px 14px;margin-bottom:12px}
+.lab-order.cancelled{opacity:.65}
+.lab-order.has-crit,.lab-work.has-crit{border-color:var(--danger);box-shadow:inset 4px 0 0 var(--danger)}
+.lab-items li,.lab-entry{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line,#e3ebf0)}
+.lab-items li:last-child{border-bottom:0}
+.lab-entry{display:grid;gap:8px}
+.lab-val{text-align:right;flex:none;max-width:55%}
+.lab-items li.is-crit .lab-val b,.lab-entry.is-crit .lab-val b{color:var(--danger)}
+.tag.crit{font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.lab-pick{border:1px solid var(--line,#e3ebf0);border-radius:var(--r-md);padding:8px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0 12px;min-width:0}
+.lab-pick legend{font-weight:600;padding:0 6px}
+.lab-cat li{padding:8px 0;border-bottom:1px solid var(--line,#e3ebf0)}
+.lab-cat li.removed summary b{color:var(--muted)}
+.lab-cat form{margin-top:10px}

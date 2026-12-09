@@ -183,6 +183,15 @@ export function createBackend(client) {
       cancelRx: (id, rx, reason) => rpc('cancel_prescription', { p_establishment: id, p_id: rx, p_reason: reason }),
       rxQueue: (id) => rpc('rx_to_dispense', { p_establishment: id }),
       dispense: (id, rx) => rpc('dispense_prescription', { p_establishment: id, p_id: rx }),
+      // Laboratwa (0022_clinic_lab.sql)
+      labCatalog: (id) => rpc('lab_catalog', { p_establishment: id }),
+      saveLabTest: (id, x) => rpc('save_lab_test', { p_establishment: id, p_test: x }),
+      seedLab: (id) => rpc('seed_lab_catalog', { p_establishment: id }),
+      orderLab: (id, op, visit, tests, urgent, note) => rpc('order_lab', { p_establishment: id, p_op: op, p_visit: visit, p_tests: tests, p_urgent: urgent, p_note: note || null }),
+      cancelLab: (id, order, reason) => rpc('cancel_lab_order', { p_establishment: id, p_id: order, p_reason: reason }),
+      labWorklist: (id, done) => rpc('lab_worklist', { p_establishment: id, p_done: done }),
+      labResult: (id, op, item, value, reason) => rpc('record_lab_result', { p_establishment: id, p_op: op, p_item: item, p_value: value, p_reason: reason || null }),
+      patientLabs: (id, patient) => rpc('patient_labs', { p_establishment: id, p_patient: patient }),
     },
     // Fakti klinik (0019_clinic_billing.sql)
     billing: {

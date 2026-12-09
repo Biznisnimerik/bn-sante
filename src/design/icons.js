@@ -31,6 +31,7 @@ const PATHS = {
   check:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   clock:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
   calendar:'<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',
+  flask:'<path d="M9.500 3h5M10 3v6l-5 9.500A1.700 1.700 0 0 0 6.500 21h11a1.700 1.700 0 0 0 1.500-2.500L14 9V3"/><path d="M7.500 15h9"/>',
   pulse:'<path d="M3 12h4l2.500-5 4 10 2.500-5H21"/>',
   siren:'<path d="M7 18v-6a5 5 0 0 1 10 0v6M5 18h14v2.500H5ZM12 3V1.500M4.500 6 3.400 4.900M19.500 6l1.100-1.100"/>',
   lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',

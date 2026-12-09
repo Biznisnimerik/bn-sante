@@ -1,6 +1,7 @@
 // BN Klinik: dosye pasyan (S3), fil datant, triyaj, ijans, konsiltasyon ak randevou (S4).
 // Sèvè a (0015_clinic_foundation.sql, 0017_clinic_visits.sql) verifye tout dwa yo.
 import { createMemoryClinic } from '../data/memory-clinic.js';
+import { can } from '../core/permissions.js';
 
 const TZ = 'America/Port-au-Prince';
 const haitiDay = (d = new Date()) => d.toLocaleString('en-CA', { timeZone: TZ }).slice(0, 10);
@@ -17,7 +18,8 @@ export function haitiToIso(date, time) {
 const VITAL_KEYS = ['bp_sys', 'bp_dia', 'temp_c', 'pulse', 'resp_rate', 'spo2', 'weight_kg', 'height_cm', 'pain'];
 const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft: null, op: null, setup: null, error: '', loading: false,
   queue: null, visit: null, balance: 0, history: null, historyFor: null, clinicians: null, amend: null, appts: null,
-  meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxOp: null });
+  meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxOp: null,
+  labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null });
 
 export function createClinicController({ state, getBackend, render, toast, t }) {
   state.clinic = fresh();
@@ -27,11 +29,12 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   let demo = null;
   const api = () => (state.account ? getBackend().clinic : (demo ||= createMemoryClinic()));
   const clinicHome = () => state.account?.establishment.kind === 'clinic' && /^(#\/?(home)?)?$/.test(location.hash);
-  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments|rx)/.test(location.hash) || clinicHome());
+  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments|rx|lab)/.test(location.hash) || clinicHome());
   const sub = () => location.hash.replace('#/', '').split('/');
   const fail = (err) => { c().error = err.key || 'error.generic'; c().loading = false; if (onClinic()) render(); };
   const redraw = () => { if (onClinic()) render(); };
   const canInvoice = () => !state.account || ['owner', 'manager', 'receptionist', 'cashier', 'doctor', 'nurse'].includes(state.account.role);
+  const may = (perm) => can(state.account?.role || 'owner', perm, Boolean(state.account?.clinician));
   const clinicalOk = () => ['doctor', 'nurse'].includes(state.account?.role) || Boolean(state.account?.clinician);
 
   async function search(q = c().query) {
@@ -55,6 +58,22 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     if (c().medsFor !== patientId) { c().meds = null; c().rxLines = 1; c().rxConflict = null; }
     c().medsFor = patientId;
     try { c().meds = await api().meds(pid(), patientId); redraw(); } catch (err) { fail(err); }
+  }
+  // Laboratwa (0022): rezilta pasyan an, katalòg la, lis travay teknisyen an
+  async function loadLabs(patientId, force = false) {
+    if (!force && c().labsFor === patientId && c().labs) return;
+    if (c().labsFor !== patientId) c().labs = null;
+    c().labsFor = patientId;
+    try { c().labs = await api().patientLabs(pid(), patientId); redraw(); } catch (err) { fail(err); }
+  }
+  async function loadLabCat() {
+    try { c().labCat = await api().labCatalog(pid()); redraw(); } catch (err) { c().labCat = []; fail(err); }
+  }
+  const labTab = () => (may('lab.write') ? c().labTab || 'todo' : 'catalog');
+  async function loadLab() {
+    if (labTab() === 'catalog') return loadLabCat();
+    c().labList = null; redraw();
+    try { c().labList = await api().labWorklist(pid(), labTab() === 'done'); redraw(); } catch (err) { fail(err); }
   }
   async function loadRxQueue() {
     try { c().rxq = await api().rxQueue(pid()); redraw(); } catch (err) { fail(err); }
@@ -80,7 +99,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     }
     loadBalance(id);
     if (!c().setup) loadSetup();
-    if (c().file?.clinical_access) { loadHistory(id, true); loadMeds(id, true); }
+    if (c().file?.clinical_access) { loadHistory(id, true); loadMeds(id, true); loadLabs(id, true); }
   }
   async function loadClinicians() {
     if (c().clinicians) return;
@@ -116,7 +135,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     const v = c().queue?.visits.find((x) => x.id === id);
     if (!v) return;
     c().visit = v;
-    if (clinicalOk()) { loadHistory(v.patient.id, true); loadMeds(v.patient.id); }
+    if (clinicalOk()) { loadHistory(v.patient.id, true); loadMeds(v.patient.id); loadLabs(v.patient.id, true); if (may('clinical.write')) loadLabCat(); }
   }
 
   // Fòm pasyan → objè sèvè a. Si moun nan bay yon laj olye dat, nou estime 1e janvye ane a.
@@ -191,6 +210,10 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     dispense: async (id) => {
       try { await api().dispense(pid(), id); toast(t('rx.dispensedOk'), null, 'ok'); await loadRxQueue(); } catch (err) { fail(err); }
     },
+    labTab: (k) => { c().labTab = k; loadLab(); },
+    labSeed: async () => {
+      try { const n = await api().seedLab(pid()); toast(t('lab.seeded', { n }), null, 'ok'); await loadLabCat(); } catch (err) { fail(err); }
+    },
     apptCancel: async (id) => { try { await api().setAppointment(pid(), id, 'cancelled'); loadAppts(); } catch (err) { fail(err); } },
   };
   return {
@@ -201,6 +224,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       c().error = '';
       if (route === 'services') return loadSetup();
       if (route === 'rx') return loadRxQueue();
+      if (route === 'lab') return loadLab();
       if (route === 'queue') {
         poll(); loadClinicians();
         if (kind === 'v') { c().amend = null; return openVisit(id); }
@@ -266,6 +290,27 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
         Object.assign(x, { rxOp: null, rxConflict: null, rxLines: 1, rxOpen: false });
         toast(t('rx.saved'), null, 'ok');
         return loadMeds(x.medsFor, true);
+      }
+      if (kind === 'labOrder') {
+        const tests = [...document.querySelectorAll('#main form[data-form="cl:labOrder"] input[name="test"]:checked')].map((el) => el.value);
+        if (!tests.length) throw bad('lab.pickOne');
+        x.labOp ||= crypto.randomUUID();
+        try { await api().orderLab(pid(), x.labOp, data.visit, tests, data.urgent === '1', (data.note || '').trim()); } finally { x.labOp = null; }
+        toast(t('lab.sent'), null, 'ok'); return loadLabs(x.labsFor, true);
+      }
+      if (kind === 'labCancel') { await api().cancelLab(pid(), data.id, data.reason.trim()); toast(t('care.saved'), null, 'ok'); return loadLabs(x.labsFor, true); }
+      if (kind === 'labResult') {
+        const r = await api().labResult(pid(), crypto.randomUUID(), data.item, data.value.trim(), (data.reason || '').trim());
+        toast(t(/^critical/.test(r.flag) ? 'lab.savedCritical' : 'lab.saved'), null, /^critical/.test(r.flag) ? undefined : 'ok');
+        return loadLab();
+      }
+      if (kind === 'labTest') {
+        const n = (k) => String(data[k] ?? '').trim().replace(',', '.');
+        await api().saveLabTest(pid(), { id: data.id || null, name: data.name.trim(), kind: data.kind, unit: (data.unit || '').trim(), ref_low: n('ref_low'), ref_high: n('ref_high'),
+          ref_low_f: n('ref_low_f'), ref_high_f: n('ref_high_f'), crit_low: n('crit_low'), crit_high: n('crit_high'), normal_text: (data.normal_text || '').trim(),
+          price_minor: Math.round(Number(n('price') || 0) * 100), currency: data.currency || 'HTG', is_active: data.id ? data.is_active === '1' : true })
+          .catch((err) => { throw err.key === 'inv.err.duplicate_name' ? bad('lab.duplicate') : err; });
+        toast(t('clinic.saved'), null, 'ok'); return loadLabCat();
       }
       if (kind === 'assign') { await api().assign(pid(), data.visit, data.user || null); return afterVisit('care.saved'); }
       if (kind === 'downgrade') { await api().downgrade(pid(), data.visit, data.reason.trim()); return afterVisit('care.downgraded'); }

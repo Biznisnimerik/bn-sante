@@ -7,6 +7,7 @@ import { icon } from '../design/icons.js';
 import { appbar, statusline, skeleton, formatDate } from './ui.js';
 import { patientCareActions, patientHistory } from './care-views.js';
 import { allergySection, rxPrint } from './meds-views.js';
+import { labHistory } from './lab-views.js';
 
 const role = (s) => s.account?.role || 'owner';
 export const canClinic = (s, perm) => can(role(s), perm, Boolean(s.account?.clinician));
@@ -77,7 +78,7 @@ function file(s, c) {
     ${c.file.clinical_access ? allergySection(s, c, p.id) : ''}
     ${patientCareActions(s, c, p)}
     <section class="card panel"><h2 class="h2">${t('clinic.medical')}</h2>
-      ${c.file.clinical_access ? patientHistory(c) : html`<p class="meta">${t('clinic.medicalHidden')}</p>`}</section>${rxPrint(s, c)}`;
+      ${c.file.clinical_access ? patientHistory(c) : html`<p class="meta">${t('clinic.medicalHidden')}</p>`}</section>${c.file.clinical_access ? labHistory(s, c) : ''}${rxPrint(s, c)}`;
 }
 
 export function patientsScreen(s) {

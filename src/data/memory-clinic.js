@@ -1,10 +1,11 @@
 import { createMemoryBilling } from './memory-billing.js';
 import { allergyHits, isHighAlert, medKey, DOSE_UNITS, ROUTES } from '../core/meds.js';
+import { labFlag, LAB_SEED } from '../core/lab.js';
 
 // Klinik an memwa pou vèsyon demonstrasyon an (menm repons ak RPC 0015_clinic_foundation.sql ak 0017_clinic_visits.sql yo).
 export function createMemoryClinic({ clinical = false } = {}) {
   const patients = [], departments = [], services = [], ops = new Map();
-  const visits = [], appts = [], allergies = [], rxs = [];
+  const visits = [], appts = [], allergies = [], rxs = [], labTests = [], labOrders = [];
   let seq = 0, ticket = 0;
   const me = 'demo@bn-sante.ht';
   const fail = (code) => { throw Object.assign(new Error(code), { key: `inv.err.${code}` }); };
@@ -187,6 +188,71 @@ export function createMemoryClinic({ clinical = false } = {}) {
       Object.assign(r, { status: 'dispensed', closed_at: now() });
       return copy(r);
     },
+    // Laboratwa (menm repons ak 0022_clinic_lab.sql)
+    async labCatalog() { return copy([...labTests].sort((a, b) => b.is_active - a.is_active || a.name.localeCompare(b.name))); },
+    async seedLab() {
+      const add = LAB_SEED.filter((x) => !labTests.some((y) => low(y.name) === low(x.name)));
+      labTests.push(...add.map((x) => ({ ...x, id: crypto.randomUUID(), price_minor: 0, currency: 'HTG', is_active: true })));
+      return add.length;
+    },
+    async saveLabTest(_id, x) {
+      const name = String(x.name || '').trim();
+      if (name.length < 2) fail('lab_test_invalid');
+      if (labTests.some((y) => y.id !== x.id && low(y.name) === low(name))) fail('duplicate_name');
+      const num = (k) => (x[k] === '' || x[k] == null ? null : Number(x[k]));
+      const row = { name, kind: x.kind || 'numeric', unit: x.unit || null, ref_low: num('ref_low'), ref_high: num('ref_high'), ref_low_f: num('ref_low_f'),
+        ref_high_f: num('ref_high_f'), crit_low: num('crit_low'), crit_high: num('crit_high'), normal_text: x.normal_text || null,
+        price_minor: Number(x.price_minor || 0), currency: x.currency || 'HTG', is_active: x.is_active !== false };
+      let t = x.id ? labTests.find((y) => y.id === x.id) || fail('not_found') : null;
+      if (t) Object.assign(t, row); else { t = { ...row, id: crypto.randomUUID() }; labTests.push(t); }
+      return copy(t);
+    },
+    async orderLab(_id, op, vid, tests, urgent, note) {
+      return once(op, () => {
+        const v = visit(vid);
+        if (!tests?.length || tests.length > 30 || new Set(tests).size !== tests.length) fail('lab_invalid');
+        if (v.status === 'cancelled') fail('visit_closed');
+        const picked = tests.map((id) => labTests.find((x) => x.id === id && x.is_active) || fail('not_found'));
+        const female = pat(v.patient_id)?.sex === 'F';
+        const o = { id: crypto.randomUUID(), order_no: `L${year()}-${String(labOrders.length + 1).padStart(6, '0')}`, visit_id: vid, patient_id: v.patient_id,
+          urgent: Boolean(urgent), note: String(note || '').trim() || null, status: 'ordered', cancel_reason: null, at: now(), by: me,
+          items: picked.map((x) => ({ id: crypto.randomUUID(), name: x.name, kind: x.kind, unit: x.unit, ref_low: female && x.ref_low_f != null ? x.ref_low_f : x.ref_low,
+            ref_high: female && x.ref_high_f != null ? x.ref_high_f : x.ref_high, crit_low: x.crit_low, crit_high: x.crit_high, normal_text: x.normal_text, result: null }))
+            .sort((a, b) => a.name.localeCompare(b.name)) };
+        labOrders.push(o);
+        return { status: 'saved', order: o };
+      });
+    },
+    async cancelLab(_id, oid, reason) {
+      if (String(reason || '').trim().length < 3) fail('reason_required');
+      const o = labOrders.find((y) => y.id === oid) || fail('not_found');
+      if (o.items.some((i) => i.result)) fail('lab_has_results');
+      if (!['ordered', 'in_progress'].includes(o.status)) fail('lab_state');
+      Object.assign(o, { status: 'cancelled', cancel_reason: reason.trim() });
+      return copy(o);
+    },
+    async labWorklist(_id, done) {
+      const day = Date.now() - 864e5;
+      return copy(labOrders.filter((o) => (done ? o.status === 'done' && Date.parse(o.done_at) > day : ['ordered', 'in_progress'].includes(o.status)))
+        .sort((a, b) => b.urgent - a.urgent || a.at.localeCompare(b.at)).map((o) => ({ ...o, patient: pat(o.patient_id) })));
+    },
+    async labResult(_id, op, iid, value, reason) {
+      return once(op, () => {
+        const o = labOrders.find((y) => y.items.some((i) => i.id === iid)) || fail('not_found');
+        const i = o.items.find((y) => y.id === iid);
+        if (o.status === 'cancelled') fail('lab_state');
+        const txt = String(value ?? '').trim();
+        if (!txt) fail('lab_value');
+        const num = i.kind === 'numeric' ? Number(txt.replace(',', '.')) : null;
+        if (i.kind === 'numeric' && !Number.isFinite(num)) fail('lab_value');
+        if (i.result && String(reason || '').trim().length < 3) fail('reason_required');
+        const flag = labFlag(i, txt);
+        i.result = { id: Date.now(), value_num: num, value_text: i.kind === 'numeric' ? null : txt, flag, at: now(), corrected: Boolean(i.result), reason: i.result ? reason.trim() : null, by: me };
+        if (o.status !== 'done') { o.status = o.items.every((y) => y.result) ? 'done' : 'in_progress'; if (o.status === 'done') o.done_at = now(); }
+        return { status: 'saved', flag, order: { ...o, patient: pat(o.patient_id) } };
+      });
+    },
+    async patientLabs(_id, pid) { return copy(labOrders.filter((o) => o.patient_id === pid).sort((a, b) => b.at.localeCompare(a.at))); },
     async setAppointment(_id, aid, status) {
       const a = appts.find((y) => y.id === aid && y.status === 'booked') || fail('appointment_state');
       a.status = status;
