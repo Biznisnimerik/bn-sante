@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -839,4 +839,71 @@ test('admin yo: ajoute, retire, pa tèt ou, jounal pa ka efase', async () => {
   assert.ok(j.some((x) => x.action === 'admin.add' && x.actor === 'admin@test.ht'));
   await assert.rejects(db.query(`delete from platform_audit`));
   await assert.rejects(db.query(`update platform_audit set action = 'x'`));
+});
+
+// ---------- Klinik S6a (0021): alèji ak preskripsyon ----------
+const RXL = (x = {}) => ({ drug: 'Paracétamol 500 mg', dose: 500, dose_unit: 'mg', route: 'po', frequency: '3 fwa pa jou', duration_days: 3, quantity: 9, ...x });
+test('klinik S6a: alèji kwaze bloke preskripsyon an sof ak yon rezon; rezon an rete', async () => {
+  const c = await clinic(true, ['doctor', 'nurse', 'receptionist', 'pharmacist']); const pid = await patient(c);
+  const v = (await visitOf(c, c.receptionist, pid)).visit;
+  await denied(as(c.receptionist, 'select save_allergy($1,$2,$3,$4)', [c.id, op(), pid, J({ substance: 'Pénicilline' })]));
+  await as(c.nurse, 'select save_allergy($1,$2,$3,$4)', [c.id, op(), pid, J({ substance: 'Pénicilline', reaction: 'Gratèl', severity: 'severe' })]);
+  await assert.rejects(as(c.nurse, 'select save_allergy($1,$2,$3,$4)', [c.id, op(), pid, J({ substance: 'penicilline' })]), /allergy_exists/);
+  await assert.rejects(as(c.doctor, 'select create_prescription($1,$2,$3,$4)', [c.id, op(), v.id, J([RXL({ drug: 'Amoxicilline 500 mg' })])]),
+    (e) => /allergy_conflict/.test(e.message) && /Amoxicilline/.test(e.detail));
+  const ok = (await as(c.doctor, 'select create_prescription($1,$2,$3,$4) r', [c.id, op(), v.id, J([RXL()])]))[0].r;
+  assert.equal(ok.conflicts.length, 0); assert.equal(ok.prescription.allergy_override, null);
+  const yr = new Date().toLocaleString('en-CA', { timeZone: 'America/Port-au-Prince' }).slice(0, 4);
+  assert.equal(ok.prescription.rx_no, `${yr}-000001`);
+  const ov = (await as(c.doctor, `select create_prescription($1,$2,$3,$4,'Pa gen lòt opsyon, swiv')  r`, [c.id, op(), v.id, J([RXL({ drug: 'Amoxicilline 500 mg' })])]))[0].r;
+  assert.equal(ov.conflicts[0].allergies[0], 'Pénicilline'); assert.equal(ov.prescription.allergy_override, 'Pa gen lòt opsyon, swiv');
+  // sulfa ak AINS se fanmi tou; yon medikaman ki pa gen rapò pase
+  await as(c.doctor, 'select save_allergy($1,$2,$3,$4)', [c.id, op(), pid, J({ substance: 'AINS' })]);
+  await assert.rejects(as(c.doctor, 'select create_prescription($1,$2,$3,$4)', [c.id, op(), v.id, J([RXL({ drug: 'Ibuprofène 400 mg' })])]), /allergy_conflict/);
+  await as(c.doctor, 'select create_prescription($1,$2,$3,$4)', [c.id, op(), v.id, J([RXL({ drug: 'Métronidazole' })])]);
+  const al = (await as(c.doctor, 'select patient_meds($1,$2) m', [c.id, pid]))[0].m.allergies.find((a) => a.substance === 'AINS');
+  await assert.rejects(as(c.doctor, `select remove_allergy($1,$2,'')`, [c.id, al.id]), /reason_required/);
+  await as(c.doctor, `select remove_allergy($1,$2,'Erè, se te paracétamol')`, [c.id, al.id]);
+  await as(c.doctor, 'select create_prescription($1,$2,$3,$4)', [c.id, op(), v.id, J([RXL({ drug: 'Ibuprofène 400 mg' })])]);
+  await assert.rejects(db.query('delete from patient_allergies'));
+  await assert.rejects(db.query(`update patient_allergies set substance = 'x'`));
+  await assert.rejects(db.query('delete from prescriptions'));
+  await assert.rejects(db.query(`update prescriptions set rx_no = 'x'`));
+});
+test('klinik S6a: done preskripsyon kontwole; gwo risk make; liy pa chanje', async () => {
+  const c = await clinic(true, ['doctor', 'receptionist']); const pid = await patient(c);
+  const v = (await visitOf(c, c.receptionist, pid)).visit;
+  const rx = (lines) => as(c.doctor, 'select create_prescription($1,$2,$3,$4) r', [c.id, op(), v.id, J(lines)]);
+  await assert.rejects(rx([]), /rx_invalid/);
+  await assert.rejects(rx([RXL({ dose: 0 })]), /rx_invalid/);
+  await assert.rejects(rx([RXL({ dose_unit: 'cuillère' })]), /rx_invalid/);
+  await assert.rejects(rx([RXL({ route: 'xx' })]), /rx_invalid/);
+  await assert.rejects(rx([RXL({ dose: 'abc' })]), /rx_invalid/);
+  await assert.rejects(rx(Array.from({ length: 21 }, () => RXL())), /rx_invalid/);
+  const r = (await rx([RXL({ drug: 'Insuline rapide', dose: 10, dose_unit: 'iu', route: 'sc' }), RXL()]))[0].r.prescription;
+  assert.deepEqual(r.lines.map((l) => l.high_alert), [true, false]);
+  await assert.rejects(db.query('update prescription_lines set dose = 100'));
+  await denied(as(c.receptionist, 'select patient_meds($1,$2)', [c.id, pid]));
+  await denied(as(c.owner, 'select patient_meds($1,$2)', [c.id, pid]));
+});
+test('klinik S6a: famasyen wè epi bay; pa wè dyagnostik; anile mande rezon', async () => {
+  const c = await clinic(true, ['doctor', 'receptionist', 'pharmacist', 'cashier']); const pid = await patient(c);
+  const v = (await visitOf(c, c.receptionist, pid)).visit;
+  const a = (await as(c.doctor, 'select create_prescription($1,$2,$3,$4) r', [c.id, op(), v.id, J([RXL()])]))[0].r.prescription;
+  const b = (await as(c.doctor, 'select create_prescription($1,$2,$3,$4) r', [c.id, op(), v.id, J([RXL({ drug: 'Fer acide folique' })])]))[0].r.prescription;
+  await denied(as(c.cashier, 'select rx_to_dispense($1)', [c.id]));
+  await denied(as(c.doctor, 'select dispense_prescription($1,$2)', [c.id, a.id]));
+  const list = (await as(c.pharmacist, 'select rx_to_dispense($1) l', [c.id]))[0].l;
+  assert.equal(list.length, 2); assert.equal(list[0].patient.id, pid); assert.equal(list[0].diagnosis, undefined);
+  await denied(as(c.pharmacist, 'select patient_meds($1,$2)', [c.id, pid]));
+  assert.equal((await as(c.pharmacist, 'select dispense_prescription($1,$2) r', [c.id, a.id]))[0].r.status, 'dispensed');
+  await assert.rejects(as(c.pharmacist, 'select dispense_prescription($1,$2)', [c.id, a.id]), /rx_state/);
+  await assert.rejects(as(c.doctor, `select cancel_prescription($1,$2,'')`, [c.id, b.id]), /reason_required/);
+  await assert.rejects(as(c.doctor, `select cancel_prescription($1,$2,'Erè doz')`, [c.id, a.id]), /rx_state/);
+  assert.equal((await as(c.doctor, `select cancel_prescription($1,$2,'Erè doz')  r`, [c.id, b.id]))[0].r.status, 'cancelled');
+  assert.equal((await as(c.pharmacist, 'select rx_to_dispense($1) l', [c.id]))[0].l.length, 0);
+  // yon lòt klinik pa ka touche preskripsyon sa a
+  const c2 = await clinic(true, ['pharmacist']);
+  await assert.rejects(as(c2.pharmacist, 'select dispense_prescription($1,$2)', [c2.id, b.id]), /rx_state/);
+  await denied(as(c2.pharmacist, 'select rx_to_dispense($1)', [c.id]));
 });
