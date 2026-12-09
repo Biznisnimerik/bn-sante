@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -906,4 +906,62 @@ test('klinik S6a: famasyen wè epi bay; pa wè dyagnostik; anile mande rezon', a
   const c2 = await clinic(true, ['pharmacist']);
   await assert.rejects(as(c2.pharmacist, 'select dispense_prescription($1,$2)', [c2.id, b.id]), /rx_state/);
   await denied(as(c2.pharmacist, 'select rx_to_dispense($1)', [c.id]));
+});
+
+// ---------- Klinik S6b (0022): laboratwa ----------
+const labCatalog = async (c) => { await as(c.owner, 'select seed_lab_catalog($1)', [c.id]); return (await as(c.doctor, 'select lab_catalog($1) l', [c.id]))[0].l; };
+const testId = (cat, name) => cat.find((x) => x.name === name).id;
+test('klinik S6b: katalòg debaz, demann, drapo (fanm, kritik, tèks), fakti otomatik', async () => {
+  const c = await clinic(true, ['doctor', 'nurse', 'receptionist', 'lab_tech', 'cashier']);
+  await denied(as(c.doctor, 'select seed_lab_catalog($1)', [c.id]));
+  const cat = await labCatalog(c);
+  assert.equal(cat.length, 20);
+  assert.equal((await as(c.owner, 'select seed_lab_catalog($1) n', [c.id]))[0].n, 0);
+  await denied(as(c.receptionist, 'select lab_catalog($1)', [c.id]));
+  await as(c.lab_tech, 'select save_lab_test($1,$2)', [c.id, J({ id: testId(cat, 'Glycémie'), name: 'Glycémie', kind: 'numeric', unit: 'mg/dL', ref_low: 70, ref_high: 100, crit_low: 40, crit_high: 450, price_minor: 25000 })]);
+  await assert.rejects(as(c.lab_tech, 'select save_lab_test($1,$2)', [c.id, J({ name: 'X', ref_low: 10, ref_high: 5 })]), /lab_test_invalid/);
+  const pid = await patient(c);   // fanm
+  const v = (await visitOf(c, c.receptionist, pid)).visit;
+  const tests = [testId(cat, 'Hémoglobine'), testId(cat, 'Glycémie'), testId(cat, 'Paludisme TDR')];
+  await denied(as(c.receptionist, 'select order_lab($1,$2,$3,$4)', [c.id, op(), v.id, tests]));
+  await assert.rejects(as(c.doctor, 'select order_lab($1,$2,$3,$4)', [c.id, op(), v.id, [tests[0], tests[0]]]), /lab_invalid/);
+  const o = (await as(c.doctor, `select order_lab($1,$2,$3,$4,true,'Lafyèv 3 jou') r`, [c.id, op(), v.id, tests]))[0].r.order;
+  assert.match(o.order_no, /^L\d{4}-000001$/);
+  const hb = o.items.find((i) => i.name === 'Hémoglobine');
+  assert.equal(Number(hb.ref_low), 12);   // limit fanm
+  const inv = (await as(c.cashier, 'select visit_invoice($1,$2) i', [c.id, v.id]))[0].i;
+  assert.ok(JSON.stringify(inv).includes('Lab: Glycémie'));
+  const wl = (await as(c.lab_tech, 'select lab_worklist($1) w', [c.id]))[0].w;
+  assert.equal(wl[0].urgent, true); assert.equal(wl[0].patient.id, pid);
+  await denied(as(c.nurse, 'select lab_worklist($1)', [c.id]));
+  const res = (item, val, reason = null) => as(c.lab_tech, 'select record_lab_result($1,$2,$3,$4,$5) r', [c.id, op(), item, val, reason]);
+  await assert.rejects(res(hb.id, 'abc'), /lab_value/);
+  await assert.rejects(res(hb.id, ' '), /lab_value/);
+  assert.equal((await res(hb.id, '6,5'))[0].r.flag, 'critical_low');
+  const glu = o.items.find((i) => i.name === 'Glycémie'), mal = o.items.find((i) => i.name === 'Paludisme TDR');
+  assert.equal((await res(glu.id, '130'))[0].r.flag, 'high');
+  let last = (await res(mal.id, 'Positif'))[0].r;
+  assert.equal(last.flag, 'abnormal'); assert.equal(last.order.status, 'done');
+  await assert.rejects(res(hb.id, '12.5'), /reason_required/);
+  last = (await res(hb.id, '12.5', 'Erè antre, rekonte'))[0].r;
+  assert.equal(last.flag, 'normal');
+  const labs = (await as(c.doctor, 'select patient_labs($1,$2) l', [c.id, pid]))[0].l;
+  const h = labs[0].items.find((i) => i.name === 'Hémoglobine').result;
+  assert.equal(h.corrected, true); assert.equal(Number(h.value_num), 12.5);
+  await denied(as(c.lab_tech, 'select patient_labs($1,$2)', [c.id, pid]));
+  await denied(as(c.owner, 'select patient_labs($1,$2)', [c.id, pid]));
+  await assert.rejects(as(c.doctor, `select cancel_lab_order($1,$2,'pa bezwen')`, [c.id, o.id]), /lab_has_results/);
+  await assert.rejects(db.query('update lab_results set flag = \'normal\''));
+  await assert.rejects(db.query('delete from lab_orders'));
+});
+test('klinik S6b: anile demann san rezilta; yon lòt klinik pa ka antre rezilta', async () => {
+  const c = await clinic(true, ['doctor', 'receptionist', 'lab_tech']); const cat = await labCatalog(c); const pid = await patient(c);
+  const v = (await visitOf(c, c.receptionist, pid)).visit;
+  const o = (await as(c.doctor, 'select order_lab($1,$2,$3,$4) r', [c.id, op(), v.id, [testId(cat, 'Glycémie')]]))[0].r.order;
+  const c2 = await clinic(true, ['lab_tech']);
+  await assert.rejects(as(c2.lab_tech, 'select record_lab_result($1,$2,$3,$4)', [c2.id, op(), o.items[0].id, '90']), /not_found/);
+  await assert.rejects(as(c.lab_tech, `select cancel_lab_order($1,$2,'')`, [c.id, o.id]), /reason_required/);
+  assert.equal((await as(c.lab_tech, `select cancel_lab_order($1,$2,'Echantiyon pèdi') r`, [c.id, o.id]))[0].r.status, 'cancelled');
+  await assert.rejects(as(c.lab_tech, 'select record_lab_result($1,$2,$3,$4)', [c.id, op(), o.items[0].id, '90']), /lab_state/);
+  assert.equal((await as(c.lab_tech, 'select lab_worklist($1) w', [c.id]))[0].w.length, 0);
 });
