@@ -31,7 +31,7 @@
 [data-theme=dark]{color-scheme:dark;
   --mist-100:#132131; --mist-50:#0f1b28; --teal-100:#16303a;
   --text:#e4edf4; --muted:#9db0c2; --line:#24374a;
-  --primary:#4f86ad; --primary-strong:#6aa0c6; --accent:#6aa6b3;
+  --primary:#3d7299; --primary-strong:#6aa0c6; --btn-bg-hover:#2f5a7a; --accent:#6aa6b3;
   --surface:#15212f; --surface-soft:#1a2939; --surface-input:#101b27;
   --ok:#7fd3a8; --ok-bg:#15372a; --warn:#f2c26b; --warn-bg:#3a2c12; --danger:#f29a9e; --danger-bg:#3d1b1e;
   --shadow-card:0 1px 2px rgba(0,0,0,.3),0 10px 24px -16px rgba(0,0,0,.7);
