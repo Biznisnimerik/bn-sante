@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -1047,4 +1047,73 @@ test('S7 laboratwa: wòl lab sèlman, pasyan dirèk ak preskriptè deyò, fakti,
   // yon klinik pa ka sèvi ak lab_walk_in; yon resepsyonis klinik toujou pa ka mande tès
   const c = await clinic(true, ['receptionist']); const cp = await patient(c);
   await assert.rejects(as(c.owner, 'select lab_walk_in($1,$2,$3,$4)', [c.id, op(), cp, tests]), /not_laboratory/);
+});
+
+// ---------- S8 (0025): dispansè, sant sante, vaksinasyon, rapò ----------
+test('S8 vaksinasyon: katalòg, doz, twò bonè ak rezon, anile, lis an reta, rapò', async () => {
+  const owner = await user(`hc${seq}`);
+  const h = { owner, id: (await as(owner, `select create_establishment('Sant Sante Tès', 1, null, 'health_center') id`))[0].id };
+  await pay(h, 'health_center-basic', 'month', 100000);
+  for (const r of ['doctor', 'nurse', 'receptionist', 'cashier']) h[r] = await add(h, r);
+  await assert.rejects(as(owner, `select create_establishment('Lopital', 1, null, 'hospital')`), /poko disponib/);
+  const d = (await as(owner, `select create_establishment('Dispansè', 1, null, 'dispensary') id`))[0].id;
+  assert.ok(d);
+  // katalòg: pwopriyetè a sèlman; kòmanse vid
+  assert.deepEqual((await as(h.nurse, 'select vaccine_catalog($1) c', [h.id]))[0].c, []);
+  const V = (x) => JSON.stringify(x);
+  await denied(as(h.nurse, 'select save_vaccine($1,$2)', [h.id, V({ series: 'Penta', dose_no: 1, age_days: 42 })]));
+  const p1 = (await as(owner, 'select save_vaccine($1,$2) v', [h.id, V({ series: 'Penta', dose_no: 1, age_days: 42, min_age_days: 42 })]))[0].v;
+  const p2 = (await as(owner, 'select save_vaccine($1,$2) v', [h.id, V({ series: 'Penta', dose_no: 2, age_days: 70, min_age_days: 70, min_interval_days: 28 })]))[0].v;
+  const td = (await as(owner, 'select save_vaccine($1,$2) v', [h.id, V({ series: 'Td', dose_no: 1, target: 'pregnant' })]))[0].v;
+  await assert.rejects(as(owner, 'select save_vaccine($1,$2)', [h.id, V({ series: 'penta', dose_no: 1, age_days: 42 })]), /duplicate_name/);
+  await assert.rejects(as(owner, 'select save_vaccine($1,$2)', [h.id, V({ series: 'BCG', dose_no: 0 })]), /vaccine_invalid/);   // timoun san laj
+  // yon timoun ki fèt 100 jou de sa: Penta 1 ak 2 an reta
+  const born = (await db.query(`select (private.haiti_today() - 100)::text d`)).rows[0].d;
+  const kid = await patient(h, { first_name: 'Ti', last_name: 'Jak', sex: 'M', birth_date: born, guardian_name: 'Manman Jak' });
+  let card = (await as(h.nurse, 'select patient_vaccines($1,$2) c', [h.id, kid]))[0].c;
+  assert.deepEqual(card.plan.map((x) => x.status), ['overdue', 'overdue', 'manual']);
+  const due = (await as(h.receptionist, 'select vaccine_due_list($1) l', [h.id]))[0].l;
+  assert.equal(due.length, 1); assert.equal(due[0].patient.guardian_name, 'Manman Jak'); assert.equal(due[0].overdue.length, 2);
+  await denied(as(h.cashier, 'select vaccine_due_list($1)', [h.id]));
+  await denied(as(h.receptionist, `select give_vaccine($1,$2,$3,$4)`, [h.id, op(), kid, V({ vaccine_id: p1.id, lot: 'A1', site: 'left_thigh' })]));
+  // doz isit: lo + kote obligatwa; pa dat nan lavni
+  await assert.rejects(as(h.nurse, 'select give_vaccine($1,$2,$3,$4)', [h.id, op(), kid, V({ vaccine_id: p1.id })]), /vaccine_invalid/);
+  await assert.rejects(as(h.nurse, 'select give_vaccine($1,$2,$3,$4)', [h.id, op(), kid, V({ vaccine_id: p1.id, lot: 'A1', site: 'left_thigh', expires_on: '2020-01-01' })]), /vaccine_expired/);
+  const k = op();
+  const g1 = (await as(h.nurse, 'select give_vaccine($1,$2,$3,$4) r', [h.id, k, kid, V({ vaccine_id: p1.id, lot: 'A1', site: 'left_thigh' })]))[0].r;
+  assert.equal((await as(h.nurse, 'select give_vaccine($1,$2,$3,$4) r', [h.id, k, kid, V({ vaccine_id: p1.id, lot: 'A1', site: 'left_thigh' })]))[0].r.id, g1.id);   // menm op = menm repons
+  await assert.rejects(as(h.nurse, 'select give_vaccine($1,$2,$3,$4)', [h.id, op(), kid, V({ vaccine_id: p1.id, lot: 'A2', site: 'left_thigh' })]), /vaccine_duplicate/);
+  // Penta 2 menm jou a: entèval 28 jou pa respekte -> refize sof rezon
+  await assert.rejects(as(h.nurse, 'select give_vaccine($1,$2,$3,$4)', [h.id, op(), kid, V({ vaccine_id: p2.id, lot: 'A1', site: 'right_thigh' })]), /vaccine_early/);
+  await as(h.nurse, `select give_vaccine($1,$2,$3,$4,'Manman an demenaje, dènye okazyon')`, [h.id, op(), kid, V({ vaccine_id: p2.id, lot: 'A1', site: 'right_thigh' })]);
+  card = (await as(h.doctor, 'select patient_vaccines($1,$2) c', [h.id, kid]))[0].c;
+  assert.deepEqual(card.plan.map((x) => x.status), ['given', 'given', 'manual']);
+  assert.equal(card.plan[1].dose.early_reason, 'Manman an demenaje, dènye okazyon');
+  assert.equal((await as(h.receptionist, 'select vaccine_due_list($1) l', [h.id]))[0].l.length, 0);
+  // anile ak rezon: doz la vin 'upcoming' (28 jou apre Penta 1 jodi a); done yo pa janm efase
+  await assert.rejects(as(h.nurse, `select void_vaccination($1,$2,'')`, [h.id, card.plan[1].dose.id]), /reason_required/);
+  await as(h.nurse, `select void_vaccination($1,$2,'Pa bon pasyan')`, [h.id, card.plan[1].dose.id]);
+  await assert.rejects(as(h.nurse, `select void_vaccination($1,$2,'Ankò')`, [h.id, card.plan[1].dose.id]), /vaccine_state/);
+  card = (await as(h.doctor, 'select patient_vaccines($1,$2) c', [h.id, kid]))[0].c;
+  assert.equal(card.plan[1].status, 'upcoming'); assert.equal(card.voided[0].reason, 'Pa bon pasyan');
+  await assert.rejects(db.query('delete from vaccinations'));
+  // doz ki bay lòt kote (sou kat la): san lo, dat pase, pa konte nan rapò a
+  const adult = await patient(h);
+  await as(h.nurse, `select give_vaccine($1,$2,$3,$4)`, [h.id, op(), adult, V({ vaccine_id: td.id, elsewhere: true, given_on: '2024-03-01' })]);
+  // rapò: vizit ak kòd ICD-10 pa gwoup laj/sèks + doz bay isit
+  const v = (await visitOf(h, h.receptionist, adult)).visit;
+  await as(h.doctor, 'select save_note($1,$2,$3,$4)', [h.id, op(), v.id, J({ subjective: 'Lafyèv', icd10: 'B54' })]);
+  await visitOf(h, h.receptionist, kid);
+  const today = (await db.query('select private.haiti_today()::text d')).rows[0].d;
+  await denied(as(h.nurse, 'select health_report($1,$2)', [h.id, today]));
+  const rep = (await as(h.doctor, 'select health_report($1,$2) r', [h.id, today]))[0].r;
+  assert.equal(rep.visits, 2); assert.equal(rep.no_code, 1);
+  assert.deepEqual(rep.diagnoses, [{ icd10: 'B54', total: 1, groups: { a15_49_F: 1 } }]);
+  assert.deepEqual(rep.by_group, { a15_49_F: 1, a0_M: 1 });
+  assert.deepEqual(rep.doses, [{ series: 'Penta', dose_no: 1, total: 1, groups: { m0_11: 1 } }]);
+  assert.ok((await as(h.owner, 'select health_report($1,$2) r', [h.id, today]))[0].r);   // pwopriyetè: kantite sèlman
+  // yon famasi oswa yon lab pa gen vaksen
+  const c = await clinic(true, ['nurse']);
+  assert.deepEqual((await as(c.nurse, 'select vaccine_catalog($1) c', [c.id]))[0].c, []);
+  await denied(as(h.owner, 'select patient_vaccines($1,$2)', [h.id, kid]));   // pwopriyetè ki pa klinisyen: pa wè kat la
 });

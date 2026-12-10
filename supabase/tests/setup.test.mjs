@@ -39,7 +39,7 @@ const kept = async (db) => (await db.query(`select ph.id, ph.name, ph.city_id, p
 
 test('setup.sql ajou ak preflight la ak migrasyon yo', async () => {
   const setup = await read('setup.sql');
-  for (const f of ['preflight.sql', 'migrations/0001_foundation.sql', 'migrations/0002_plans.sql', 'migrations/0003_team_and_credit.sql', 'migrations/0004_locations.sql', 'migrations/0005_admin.sql', 'migrations/0006_inventory.sql', 'migrations/0007_sales.sql', 'migrations/0008_purchasing.sql', 'migrations/0009_finance.sql', 'migrations/0010_intelligence.sql', 'migrations/0011_offline.sql', 'migrations/0012_sante_foundation.sql', 'migrations/0013_mfa.sql', 'migrations/0014_hardening.sql', 'migrations/0015_clinic_foundation.sql', 'migrations/0016_direct_sales.sql', 'migrations/0017_clinic_visits.sql', 'migrations/0018_mfa_optional.sql', 'migrations/0019_clinic_billing.sql', 'migrations/0020_admin_console.sql', 'migrations/0021_clinic_prescriptions.sql', 'migrations/0022_clinic_lab.sql', 'migrations/0023_clinic_referrals_docs.sql', 'migrations/0024_laboratory_kind.sql'])
+  for (const f of ['preflight.sql', 'migrations/0001_foundation.sql', 'migrations/0002_plans.sql', 'migrations/0003_team_and_credit.sql', 'migrations/0004_locations.sql', 'migrations/0005_admin.sql', 'migrations/0006_inventory.sql', 'migrations/0007_sales.sql', 'migrations/0008_purchasing.sql', 'migrations/0009_finance.sql', 'migrations/0010_intelligence.sql', 'migrations/0011_offline.sql', 'migrations/0012_sante_foundation.sql', 'migrations/0013_mfa.sql', 'migrations/0014_hardening.sql', 'migrations/0015_clinic_foundation.sql', 'migrations/0016_direct_sales.sql', 'migrations/0017_clinic_visits.sql', 'migrations/0018_mfa_optional.sql', 'migrations/0019_clinic_billing.sql', 'migrations/0020_admin_console.sql', 'migrations/0021_clinic_prescriptions.sql', 'migrations/0022_clinic_lab.sql', 'migrations/0023_clinic_referrals_docs.sql', 'migrations/0024_laboratory_kind.sql', 'migrations/0025_vaccination_health_center.sql'])
     assert.ok(setup.includes(await read(f)), f);
 });
 test('setup.sql kouri 3 fwa: menm sekirite, menm done', async () => {
@@ -50,7 +50,7 @@ test('setup.sql kouri 3 fwa: menm sekirite, menm done', async () => {
   await db.exec(setup); await db.exec(setup);
   assert.equal(await snapshot(db), state);
   assert.deepEqual(await kept(db), data);
-  assert.equal((await db.query('select count(*)::int n from public.plans')).rows[0].n, 15);   // 5 famasi + 5 klinik + 5 laboratwa (S7)
+  assert.equal((await db.query('select count(*)::int n from public.plans')).rows[0].n, 25);   // 5 famasi + 5 klinik + 5 laboratwa (S7) + 5 dispansè + 5 sant sante (S8)
 });
 test('mizajou depi v0.16 (baz ki an liy lan): done yo rete, nouvo wòl klinik yo mache', async () => {
   const db = await fresh();
@@ -59,7 +59,7 @@ test('mizajou depi v0.16 (baz ki an liy lan): done yo rete, nouvo wòl klinik yo
   const data = await kept(db);
   await db.exec(await read('setup.sql'));
   assert.deepEqual(await kept(db), data);
-  assert.equal((await db.query(`select count(*)::int n from public.role_permissions where role = 'doctor'`)).rows[0].n, 14);   // 11 (S3) + invoice.view, invoice.edit (S5) + lab.view (S6b)
+  assert.equal((await db.query(`select count(*)::int n from public.role_permissions where role = 'doctor'`)).rows[0].n, 17);   // 11 (S3) + invoice.view, invoice.edit (S5) + lab.view (S6b) + vaccine.view, vaccine.give, report.health (S8)
   await db.exec(await read('setup.sql'));
 });
 test('tablo yon lòt app: script la kanpe san chanje anyen', async () => {
