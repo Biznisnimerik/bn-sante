@@ -5,6 +5,7 @@ export const ROLES = Object.freeze(['owner', 'manager', 'pharmacist', 'cashier',
 export const ROLES_FOR = Object.freeze({
   pharmacy: ['owner', 'manager', 'pharmacist', 'cashier', 'stock', 'purchaser'],
   clinic: ['owner', 'manager', 'doctor', 'nurse', 'receptionist', 'cashier', 'lab_tech', 'pharmacist', 'stock', 'purchaser'],
+  laboratory: ['owner', 'manager', 'lab_tech', 'receptionist', 'cashier'],
 });
 const CLINIC_ADMIN = ['patient.view', 'patient.edit', 'queue.manage', 'emergency.flag', 'services.manage', 'invoice.view', 'invoice.edit', 'invoice.collect', 'invoice.approve', 'lab.manage'];
 // Abònman BN ak mesaj sipò (0020_admin_console.sql): pwopriyetè ak manadjè
@@ -18,8 +19,8 @@ export const ROLE_PERMISSIONS = Object.freeze({
   purchaser: ['catalog.view','stock.view','purchasing.manage','scan.draft','costs.view'],
   doctor: ['catalog.view','stock.view','patient.view','patient.edit','clinical.view','clinical.write','vitals.write','queue.manage','emergency.flag','emergency.downgrade','lab.write','invoice.view','invoice.edit','lab.view'],
   nurse: ['catalog.view','stock.view','patient.view','patient.edit','clinical.view','clinical.write','vitals.write','queue.manage','emergency.flag','emergency.downgrade','invoice.view','invoice.edit','lab.view'],
-  receptionist: ['patient.view','patient.edit','queue.manage','emergency.flag','invoice.view','invoice.edit','invoice.collect','cash.own'],
-  lab_tech: ['patient.view','lab.write','emergency.flag','lab.manage','lab.view'],
+  receptionist: ['patient.view','patient.edit','queue.manage','emergency.flag','invoice.view','invoice.edit','invoice.collect','cash.own','lab.order'],
+  lab_tech: ['patient.view','lab.write','emergency.flag','lab.manage','lab.view','lab.order'],
 });
 export const can = (role, permission, clinician = false) => Boolean(ROLE_PERMISSIONS[role]?.includes(permission)
   || (clinician && ['owner', 'manager'].includes(role) && ROLE_PERMISSIONS.doctor.includes(permission)));
