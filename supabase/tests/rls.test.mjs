@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -712,7 +712,7 @@ test('admin: metòd peman ak to BRH, sèlman admin', async () => {
   await assert.rejects(setMethod('binance', 'pay_id', '123', 'BN', true, 'http://x.y'), /invalid_link/);
   await setMethod('moncash', 'phone', '3700-0000', 'BN Santé');
   await setMethod('meru', 'email', '', '', true, 'https://meru.example/pay/bn');            // lyen sèlman
-  await assert.rejects(as('admin', `select admin_set_usd_rate(10, current_date)`), /invalid_rate/);
+  await assert.rejects(as('admin', `select admin_set_usd_rate(10, (now() at time zone 'America/Port-au-Prince')::date)`), /invalid_rate/);
   await assert.rejects(as('admin', `select admin_set_usd_rate(130, current_date + 2)`), /invalid_rate/);
   const opts = (await as(s.owner, 'select subscription_options($1) o', [s.id]))[0].o;
   assert.deepEqual(opts.methods.map((m) => m.code), ['moncash', 'meru']);
@@ -731,7 +731,7 @@ test('prèv peman: foto sèlman pou goud, ID pou dola, apwouve = abònman', asyn
   const s = await shop(), mgr = await add(s, 'manager');
   await setMethod('moncash', 'phone', '37000000', 'BN Santé');
   await setMethod('binance', 'pay_id', '12345678', 'BN', true);
-  await as('admin', `select admin_set_usd_rate(130, current_date)`);
+  await as('admin', `select admin_set_usd_rate(130, (now() at time zone 'America/Port-au-Prince')::date)`);
   const r1 = await submit(s, mgr, 'moncash', '3711 2222', '');                   // manadjè a ka voye l, san ID
   assert.equal(r1.status, 'pending'); assert.equal(r1.reference, null); assert.equal(r1.amount_htg, 50000); assert.equal(r1.currency, 'HTG');
   await assert.rejects(submit(s, s.owner, 'binance', 'payer', ''), /reference_required/);
@@ -964,4 +964,51 @@ test('klinik S6b: anile demann san rezilta; yon lòt klinik pa ka antre rezilta'
   assert.equal((await as(c.lab_tech, `select cancel_lab_order($1,$2,'Echantiyon pèdi') r`, [c.id, o.id]))[0].r.status, 'cancelled');
   await assert.rejects(as(c.lab_tech, 'select record_lab_result($1,$2,$3,$4)', [c.id, op(), o.items[0].id, '90']), /lab_state/);
   assert.equal((await as(c.lab_tech, 'select lab_worklist($1) w', [c.id]))[0].w.length, 0);
+});
+
+// ---------- Klinik S6c (0023): referans ak dokiman ----------
+test('klinik S6c: referans pa chanje; fèmen yon sèl fwa ak repons; resepsyon pa wè', async () => {
+  const c = await clinic(true, ['doctor', 'nurse', 'receptionist']); const pid = await patient(c);
+  const v = (await visitOf(c, c.receptionist, pid)).visit;
+  const ref = { to_facility: 'HUEH', to_service: 'Chirurgie', urgency: 'urgent', reason: 'Apendisit sispèk', summary: 'Doulè fos iliyak dwat, lafyèv 38,9' };
+  await denied(as(c.receptionist, 'select create_referral($1,$2,$3,$4)', [c.id, op(), v.id, J(ref)]));
+  await assert.rejects(as(c.doctor, 'select create_referral($1,$2,$3,$4)', [c.id, op(), v.id, J({ ...ref, reason: '' })]), /referral_invalid/);
+  await assert.rejects(as(c.doctor, 'select create_referral($1,$2,$3,$4)', [c.id, op(), v.id, J({ ...ref, urgency: 'x' })]), /referral_invalid/);
+  const k = op();
+  const r = (await as(c.doctor, 'select create_referral($1,$2,$3,$4) r', [c.id, k, v.id, J(ref)]))[0].r.referral;
+  assert.match(r.ref_no, /^R\d{4}-000001$/);
+  assert.equal((await as(c.doctor, 'select create_referral($1,$2,$3,$4) r', [c.id, k, v.id, J(ref)]))[0].r.referral.id, r.id);   // menm operasyon
+  await assert.rejects(as(c.doctor, `select close_referral($1,$2,'completed','')`, [c.id, r.id]), /reason_required/);
+  const done = (await as(c.nurse, `select close_referral($1,$2,'completed','Opere, retounen swivi nan 7 jou') r`, [c.id, r.id]))[0].r;
+  assert.equal(done.status, 'completed');
+  await assert.rejects(as(c.doctor, `select close_referral($1,$2,'cancelled','erè')`, [c.id, r.id]), /referral_state/);
+  await assert.rejects(db.query(`update referrals set reason = 'x'`));
+  await assert.rejects(db.query('delete from referrals'));
+  const rec = (await as(c.doctor, 'select patient_records($1,$2) r', [c.id, pid]))[0].r;
+  assert.equal(rec.referrals[0].outcome, 'Opere, retounen swivi nan 7 jou');
+  await denied(as(c.receptionist, 'select patient_records($1,$2)', [c.id, pid]));
+  await denied(as(c.owner, 'select patient_records($1,$2)', [c.id, pid]));
+});
+test('klinik S6c: dokiman nan dosye pasyan an, chemen kontwole, retire ak rezon, chak ouvèti nan jounal', async () => {
+  const c = await clinic(true, ['doctor', 'receptionist']); const pid = await patient(c);
+  const doc = (path, x = {}) => J({ kind: 'imaging', title: 'Radyografi pwatrin', path, mime: 'application/pdf', size: 20480, ...x });
+  const good = `${c.id}/${pid}/${op()}.pdf`;
+  await denied(as(c.receptionist, 'select add_document($1,$2,$3,null,$4)', [c.id, op(), pid, doc(good)]));
+  const c2 = await clinic(true, ['doctor']);
+  await assert.rejects(as(c.doctor, 'select add_document($1,$2,$3,null,$4)', [c.id, op(), pid, doc(`${c2.id}/${pid}/x.pdf`)]), /document_invalid/);
+  await assert.rejects(as(c.doctor, 'select add_document($1,$2,$3,null,$4)', [c.id, op(), pid, doc(`${c.id}/${pid}/../x.pdf`)]), /document_invalid/);
+  await assert.rejects(as(c.doctor, 'select add_document($1,$2,$3,null,$4)', [c.id, op(), pid, doc(good, { mime: 'text/html' })]), /document_invalid/);
+  await assert.rejects(as(c.doctor, 'select add_document($1,$2,$3,null,$4)', [c.id, op(), pid, doc(good, { size: 20000000 })]), /document_invalid/);
+  const d = (await as(c.doctor, 'select add_document($1,$2,$3,null,$4) r', [c.id, op(), pid, doc(good)]))[0].r.document;
+  assert.equal(d.path, undefined);   // chemen an pa soti nan lis la
+  const before = (await db.query(`select count(*)::int n from patient_access_log where action = 'document'`)).rows[0].n;
+  assert.equal((await as(c.doctor, 'select open_document($1,$2) p', [c.id, d.id]))[0].p, good);
+  assert.equal((await db.query(`select count(*)::int n from patient_access_log where action = 'document'`)).rows[0].n, before + 1);
+  await denied(as(c.receptionist, 'select open_document($1,$2)', [c.id, d.id]));
+  await assert.rejects(as(c2.doctor, 'select open_document($1,$2)', [c2.id, d.id]), /not_found/);
+  await assert.rejects(as(c.doctor, `select remove_document($1,$2,'')`, [c.id, d.id]), /reason_required/);
+  await as(c.doctor, `select remove_document($1,$2,'Move pasyan')`, [c.id, d.id]);
+  const rec = (await as(c.doctor, 'select patient_records($1,$2) r', [c.id, pid]))[0].r;
+  assert.equal(rec.documents[0].is_active, false); assert.equal(rec.documents[0].removed_reason, 'Move pasyan');
+  await assert.rejects(db.query('delete from patient_documents'));
 });
