@@ -42,6 +42,7 @@ const freshAuth = (view, extra = {}) => ({ view, error: '', info: '', busy: fals
 const NAV_PHARMACY = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['buy', 'receipt'], ['more', 'more']];
 // Klinik: pasyan an premye. Kès la vini nan S6.
 const NAV_CLINIC = [['home', 'home'], ['queue', 'clock'], ['patients', 'users'], ['appointments', 'calendar'], ['more', 'more']];
+const NAV_LAB = [['home', 'flask'], ['patients', 'users'], ['billing', 'wallet'], ['more', 'more']];
 const $ = (sel) => document.querySelector(sel);
 const state = {
   products: [], sub: [], cart: new Map(), currency: 'HTG', rates: {}, query: '', category: 'all', onlyLow: false,
@@ -68,7 +69,8 @@ function toast(message, action, kind) {
   if (!action) toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 function renderNav() {
-  const items = state.account?.establishment.kind === 'clinic' ? NAV_CLINIC : NAV_PHARMACY;
+  const kind = state.account?.establishment.kind;
+  const items = kind === 'clinic' ? NAV_CLINIC : kind === 'laboratory' ? NAV_LAB : NAV_PHARMACY;
   // Paj ki pa nan ba a (Fakti, Sèvis, Ekip, Plan, Mesaj...) soti nan "Plis": se li ki rete aktif
   const current = items.some(([r]) => r === route()) ? route() : 'more';
   $('#nav').setAttribute('aria-label', t('nav.main'));
@@ -131,7 +133,7 @@ const intel = createIntelController({ state, getBackend: () => backend, stock, s
 const clinic = createClinicController({ state, getBackend: () => backend, render, toast, t });
 const security = createSecurityController({ state, getBackend: () => backend, render, toast });
 const billing = createBillingController({ state, getBackend: () => backend, render, toast, clinicApi: () => clinic.api() });
-const entered = () => { subscribe.entered(route()); if (route() === 'security') security.entered(); if (route() === 'billing') billing.entered(); if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); if (['patients', 'services', 'queue', 'appointments', 'rx', 'lab'].includes(route()) || (route() === 'home' && state.account?.establishment.kind === 'clinic')) clinic.entered(); };
+const entered = () => { subscribe.entered(route()); if (route() === 'security') security.entered(); if (route() === 'billing') billing.entered(); if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); if (['patients', 'services', 'queue', 'appointments', 'rx', 'lab'].includes(route()) || (route() === 'home' && ['clinic', 'laboratory'].includes(state.account?.establishment.kind))) clinic.entered(); };
 // Chaje stock la ak vant yo (famasi ki konekte a, oswa done demonstrasyon yo)
 function openStock() {
   stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset(); clinic.reset();

@@ -7,7 +7,7 @@ export const TIERS = Object.freeze(['free', 'basic', 'pro', 'plus', 'custom']);
 // Kalite etablisman. "ready" = gen modil ki fini pou li; lòt yo parèt "Byento".
 export const KINDS = Object.freeze([
   { code: 'pharmacy', ready: true }, { code: 'clinic', ready: true }, { code: 'health_center', ready: false },
-  { code: 'hospital', ready: false }, { code: 'dispensary', ready: false }, { code: 'laboratory', ready: false },
+  { code: 'hospital', ready: false }, { code: 'dispensary', ready: false }, { code: 'laboratory', ready: true },
 ]);
 
 // Menm fòmil ak private.plan_amount: 3 mwa -5 %, 6 mwa -10 %, 12 mwa = peye 10.
@@ -42,4 +42,9 @@ export const DEFAULT_PLANS = Object.freeze([
   P('clinic-pro', 'clinic', 'pro', 'Pro', 200000, 25, { offline: true, multi_branch: false }),
   P('clinic-plus', 'clinic', 'plus', 'Plus', 350000, 50, { offline: true, multi_branch: true }),
   P('clinic-custom', 'clinic', 'custom', 'Antrepriz', null, null, {}),
+  P('laboratory-free', 'laboratory', 'free', 'Free', null, 3, { offline: false, multi_branch: false }),
+  P('laboratory-basic', 'laboratory', 'basic', 'Basic', 75000, 6, { offline: true, multi_branch: false }),
+  P('laboratory-pro', 'laboratory', 'pro', 'Pro', 150000, 12, { offline: true, multi_branch: false }),
+  P('laboratory-plus', 'laboratory', 'plus', 'Plus', 250000, 25, { offline: true, multi_branch: true }),
+  P('laboratory-custom', 'laboratory', 'custom', 'Antrepriz', null, null, {}),
 ]);

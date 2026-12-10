@@ -7,11 +7,11 @@ import { icon } from '../design/icons.js';
 import { appbar, statusline, skeleton, formatDate } from './ui.js';
 import { patientCareActions, patientHistory } from './care-views.js';
 import { allergySection, rxPrint } from './meds-views.js';
-import { labHistory } from './lab-views.js';
+import { labHistory, labWalkIn, labPrint } from './lab-views.js';
 import { recordsSection, refPrint } from './records-views.js';
 
 const role = (s) => s.account?.role || 'owner';
-export const canClinic = (s, perm) => can(role(s), perm, Boolean(s.account?.clinician));
+export const canClinic = (s, perm) => can(role(s), perm, Boolean(s.account?.clinician), s.account?.establishment.kind);
 const sub = (s) => s.sub || [];
 const err = (c) => (c.error ? html`<p class="notice danger" role="alert">${t(c.error)}</p>` : '');
 const field = (name, label, attrs = '', value = '') => html`<label class="field">${label}<input name="${name}" ${raw(attrs)} value="${value ?? ''}"></label>`;
@@ -76,10 +76,10 @@ function file(s, c) {
     ${canClinic(s, 'invoice.view') ? html`<a class="card row bill-strip ${c.balance > 0 ? 'owes' : ''}" href="#/billing/p/${p.id}">${icon(c.balance > 0 ? 'alert' : 'wallet')}
       <span class="grow block"><b>${c.balance > 0 ? t('bill.balanceWarn', { a: formatMoney(c.balance, 'HTG') }) : t('bill.patientAccount')}</b>
       <span class="meta block">${t('bill.stripHelp')}</span></span>${icon('chevron')}</a>` : ''}
-    ${c.file.clinical_access ? allergySection(s, c, p.id) : ''}
+    ${s.account?.establishment.kind === 'laboratory' ? [labWalkIn(s, c, p), labHistory(s, c), labPrint(s, c)] : html`${c.file.clinical_access ? allergySection(s, c, p.id) : ''}
     ${patientCareActions(s, c, p)}
     <section class="card panel"><h2 class="h2">${t('clinic.medical')}</h2>
-      ${c.file.clinical_access ? patientHistory(c) : html`<p class="meta">${t('clinic.medicalHidden')}</p>`}</section>${c.file.clinical_access ? [labHistory(s, c), recordsSection(s, c, p.id)] : ''}${rxPrint(s, c)}${refPrint(s, c)}`;
+      ${c.file.clinical_access ? patientHistory(c) : html`<p class="meta">${t('clinic.medicalHidden')}</p>`}</section>${c.file.clinical_access ? [labHistory(s, c), recordsSection(s, c, p.id)] : ''}${rxPrint(s, c)}${refPrint(s, c)}${labPrint(s, c)}`}`;
 }
 
 export function patientsScreen(s) {

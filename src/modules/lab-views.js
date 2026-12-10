@@ -38,7 +38,8 @@ function orderCard(s, o, cancel) {
     ${o.urgent ? html`<span class="tag out">${t('lab.urgent')}</span>` : ''}${statusTag(o)}</p>
     ${critical(o) ? html`<p class="notice danger" role="alert">${icon('alert')} ${t('lab.criticalHelp')}</p>` : ''}
     ${resultRows(o)}
-    <p class="meta">${when(o.at)} · ${o.by || ''}${o.note ? html` · ${o.note}` : ''}${o.cancel_reason ? html` · ${o.cancel_reason}` : ''}</p>
+    <p class="meta">${when(o.at)} · ${o.prescriber_name ? `${t('lab.prescriber')}: ${o.prescriber_name}` : o.by || ''}${o.note ? html` · ${o.note}` : ''}${o.cancel_reason ? html` · ${o.cancel_reason}` : ''}</p>
+    ${o.items.some((i) => i.result) ? html`<button type="button" class="btn ghost" data-cl="printLab" data-value="${o.id}">${icon('receipt')} ${t('lab.printReport')}</button>` : ''}
     ${cancel && open && canClinic(s, 'clinical.write') ? html`<details><summary class="link">${t('lab.cancel')}</summary><form class="withbtn" data-form="cl:labCancel"><input type="hidden" name="id" value="${o.id}">
       <label class="field grow">${t('lab.cancelReason')}<input name="reason" required minlength="3" maxlength="300"></label><button class="btn ghost">${t('lab.cancel')}</button></form></details>` : ''}</article>`;
 }
@@ -84,9 +85,10 @@ function worklist(s, c) {
   return html`<ul class="list one">${q.map((o) => html`<li class="card panel lab-work ${critical(o) ? 'has-crit' : ''}">
     <p class="row-top"><span class="grow">${who(o.patient)}<span class="meta block">${o.patient.record_no}${o.patient.sex ? ` · ${t(`clinic.sex.${o.patient.sex}`)}` : ''} · ${o.order_no} · ${when(o.at)}</span></span>
       ${o.urgent ? html`<span class="tag out">${t('lab.urgent')}</span>` : ''}${statusTag(o)}</p>
+    ${o.prescriber_name ? html`<p class="meta">${t('lab.prescriber')}: ${o.prescriber_name}</p>` : ''}
     ${o.note ? html`<p class="notice">${o.note}</p>` : ''}
     ${critical(o) ? html`<p class="notice danger" role="alert">${icon('alert')} ${t('lab.criticalCall')}</p>` : ''}
-    ${o.items.map(itemForm)}</li>`)}</ul>`;
+    ${o.items.map(itemForm)}<div class="actions">${o.items.some((i) => i.result) ? html`<button type="button" class="btn ghost" data-cl="printLab" data-value="${o.id}">${icon('receipt')} ${t('lab.printReport')}</button>` : ''}</div></li>`)}</ul>`;
 }
 
 function testForm(x) {
@@ -123,8 +125,39 @@ export function labScreen(s) {
   if (!work && !manage) return html`${appbar(s, t('lab.screen'), '')}<div class="content"><p class="card panel">${t('error.denied')}</p></div>`;
   const tab = work ? c.labTab || 'todo' : 'catalog';
   const tabs = [...(work ? ['todo', 'done'] : []), ...(manage ? ['catalog'] : [])];
-  return html`${appbar(s, t('lab.screen'), s.account?.establishment.name || t('demo.badge'), '#/more')}<div class="content narrow">${statusline(s)}
+  return html`${appbar(s, t('lab.screen'), s.account?.establishment.name || t('demo.badge'), /^#\/lab/.test(location.hash) ? '#/more' : '')}<div class="content narrow">${statusline(s)}
     ${c.error ? html`<p class="notice danger" role="alert">${t(c.error)}</p>` : ''}
     ${tabs.length > 1 ? html`<div class="segment" role="group">${tabs.map((k) => html`<button type="button" aria-pressed="${String(k === tab)}" data-cl="labTab" data-value="${k}">${t(`lab.tab.${k}`)}</button>`)}</div>` : ''}
-    ${tab === 'catalog' ? catalog(s, c) : html`<p class="meta">${t(tab === 'done' ? 'lab.doneHelp' : 'lab.todoHelp')}</p>${worklist(s, c)}`}</div>`;
+    ${tab === 'catalog' ? catalog(s, c) : html`<p class="meta">${t(tab === 'done' ? 'lab.doneHelp' : 'lab.todoHelp')}</p>${worklist(s, c)}`}</div>${labPrint(s, c)}`;
+}
+
+// Lab endepandan: pasyan ki vini ak yon papye doktè (lab_walk_in)
+export function labWalkIn(s, c, p) {
+  if (!(canClinic(s, 'lab.order') || canClinic(s, 'lab.manage'))) return '';
+  const tests = (c.labCat || []).filter((x) => x.is_active);
+  return html`<section class="card panel"><h2 class="h2">${icon('flask')} ${t('lab.new')}</h2>
+    ${!c.labCat ? skeleton(1) : tests.length ? html`<form class="stack" data-form="cl:labWalkIn"><input type="hidden" name="patient" value="${p.id}">
+      <label class="field">${t('lab.prescriber')}<input name="prescriber" maxlength="120" placeholder="${t('lab.prescriberHint')}"></label>
+      <fieldset class="lab-pick"><legend>${t('lab.pick')}</legend>${tests.map((x) => html`<label class="check"><input type="checkbox" name="test" value="${x.id}"> ${x.name}${x.price_minor ? html` <span class="meta">${num(x.price_minor / 100)} ${x.currency}</span>` : ''}</label>`)}</fieldset>
+      <label class="check"><input type="checkbox" name="urgent" value="1"> ${t('lab.urgentAsk')}</label>
+      <label class="field">${t('lab.note')}<input name="note" maxlength="300" placeholder="${t('lab.noteHint')}"></label>
+      <p class="meta">${t('lab.walkInHelp')}</p><button class="btn block">${t('lab.send')}</button></form>`
+      : html`<p class="meta">${t('lab.catalogEmpty')}</p>`}</section>`;
+}
+
+// Rapò rezilta pou enprime (menm izolasyon enpresyon ak òdonans lan: #rxprint)
+export function labPrint(s, c) {
+  const o = [...(c.labList || []), ...(c.labs || [])]   /* lis travay la pi fre */.find((x) => x.id === c.printLab);
+  if (!o) return '';
+  const p = o.patient || (c.file?.patient?.id === o.patient_id ? c.file.patient : c.visit?.patient);
+  if (!p) return '';
+  const age = p.birth_date ? Math.floor((Date.now() - Date.parse(p.birth_date)) / 31557600000) : null;
+  return html`<div id="rxprint" class="labprint" aria-hidden="true"><header><b>${s.account?.establishment.name || 'BN Santé'}</b><span>${t('lab.report')}</span></header>
+    <p>${t('rx.patient')}: ${who(p)} · ${p.record_no}${p.sex ? ` · ${t(`clinic.sex.${p.sex}`)}` : ''}${age != null ? ` · ${t('lab.age', { n: age })}` : ''}</p>
+    <p>${o.order_no} · ${when(o.at)}${o.prescriber_name ? ` · ${t('lab.prescriber')}: ${o.prescriber_name}` : ''}</p>
+    <table><thead><tr><th>${t('lab.test')}</th><th>${t('lab.value')}</th><th>${t('lab.reference')}</th><th></th></tr></thead>
+      <tbody>${o.items.map((i) => html`<tr class="${/^critical/.test(i.result?.flag || '') ? 'crit' : ''}"><td>${i.name}</td><td><b>${i.result ? value(i) : t('lab.pending')}</b></td>
+        <td>${refText(i)}</td><td>${i.result && i.result.flag !== 'normal' && i.result.flag !== 'none' ? t(`lab.flag.${i.result.flag}`) : ''}</td></tr>`)}</tbody></table>
+    ${o.items.some((i) => i.result?.corrected) ? html`<p>${t('lab.correctedNote')}</p>` : ''}
+    <footer><p>${t('lab.validatedBy')}</p><p class="sign">${t('rx.signature')}</p></footer></div>`;
 }

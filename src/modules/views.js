@@ -1,7 +1,7 @@
 import { html, raw } from '../core/html.js';
 import { t, getLang, curName } from '../core/i18n.js';
 import { CURRENCY_ORDER, rateToString } from '../core/money.js';
-import { can } from '../core/permissions.js';
+import { can, isCare } from '../core/permissions.js';
 import { stockState } from '../core/stock-status.js';
 import { expiryAlerts } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
@@ -9,6 +9,7 @@ import { bannerArt, productArt } from '../design/art.js';
 import { planBadge } from './account.js';
 import { canClinic } from './clinic-views.js';
 import { clinicHome } from './clinic-home.js';
+import { labScreen } from './lab-views.js';
 import { appbar, statusline, productCard, stockRow, skeleton } from './ui.js';
 
 const CATS = ['all', 'pain', 'antibiotic', 'vitamin', 'digestive', 'care'];
@@ -17,6 +18,7 @@ const isLow = (p) => stockState(p) !== 'ok';
 
 export function home(s) {
   if (s.account?.establishment.kind === 'clinic') return clinicHome(s);
+  if (s.account?.establishment.kind === 'laboratory') return labScreen(s);
   const low = s.products.filter(isLow);
   const alerts = s.inv.data ? expiryAlerts(s.inv.data.products, s.inv.data.today) : [];
   const expiring = new Set(alerts.map((a) => a.product.id));
@@ -52,7 +54,7 @@ export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, Biznis 
     <button class="btn ghost" data-auth="${s.account ? 'logout' : 'login'}">${t(s.account ? 'auth.logout' : 'auth.login')}</button></section>
   ${s.account?.establishment.kind === 'clinic' && canClinic(s, 'rx.dispense') ? html`<section class="card panel"><h2 class="h2">${t('rx.queue')}</h2><p class="meta">${t('rx.moreHelp')}</p><a class="btn" href="#/rx">${t('rx.open')}</a></section>` : ''}
   ${s.account?.establishment.kind === 'clinic' && (canClinic(s, 'lab.write') || canClinic(s, 'lab.manage')) ? html`<section class="card panel"><h2 class="h2">${t('lab.screen')}</h2><p class="meta">${t('lab.moreHelp')}</p><a class="btn" href="#/lab">${t('lab.open')}</a></section>` : ''}
-  ${s.account?.establishment.kind === 'clinic' && canClinic(s, 'invoice.view') ? html`<section class="card panel"><h2 class="h2">${t('bill.title')}</h2><p class="meta">${t('bill.moreHelp')}</p><a class="btn ghost" href="#/billing">${t('bill.open')}</a></section>` : ''}
+  ${isCare(s.account?.establishment.kind) && canClinic(s, 'invoice.view') ? html`<section class="card panel"><h2 class="h2">${t('bill.title')}</h2><p class="meta">${t('bill.moreHelp')}</p><a class="btn ghost" href="#/billing">${t('bill.open')}</a></section>` : ''}
   ${s.account && can(s.account.role, 'support.chat') ? html`<section class="card panel"><h2 class="h2">${t('sup.title')}${s.bn?.unread ? html` <span class="adm-count">${s.bn.unread}</span>` : ''}</h2><p class="meta">${t('sup.moreHelp')}</p><a class="btn ghost" href="#/support">${t('sup.open')}</a></section>` : ''}
   ${s.account ? html`<section class="card panel"><h2 class="h2">${t('sec.title')}</h2><p class="meta">${t('sec.moreHelp')}</p><a class="btn ghost" href="#/security">${t('sec.manage')}</a></section>` : ''}
   <section class="card panel"><h2 class="h2">${t('more.language')}</h2><div class="segment">${LANGS.map(([c, n]) => html`<button data-lang="${c}" lang="${c}" aria-pressed="${String(getLang() === c)}">${n}</button>`)}</div>

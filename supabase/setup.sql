@@ -7365,6 +7365,18 @@ revoke all on function private.place_lab_order(uuid, public.visits, uuid[], bool
 revoke all on function public.lab_walk_in(uuid, uuid, uuid, uuid[], boolean, text, text) from public, anon;
 grant execute on function public.lab_walk_in(uuid, uuid, uuid, uuid[], boolean, text, text) to authenticated;
 
+-- Nan yon lab endepandan, pwopriyetè/manadjè a souvan se biyolojis la: li jwenn dwa teknisyen an (lab.write...).
+-- Nan yon klinik sa pa chanje: pwopriyetè a wè done medikal sèlman si li make "klinisyen".
+create or replace function private.has_permission(p uuid, perm text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.session_ok() and exists (select 1 from public.memberships m
+    join public.role_permissions rp on rp.permission = perm
+      and (rp.role = m.role or (m.is_clinician and m.role in ('owner','manager') and rp.role = 'doctor')
+        or (m.role in ('owner','manager') and rp.role = 'lab_tech'
+            and exists (select 1 from public.establishments e where e.id = m.establishment_id and e.kind = 'laboratory')))
+    where m.establishment_id = p and m.user_id = (select auth.uid()) and m.is_active);
+$$;
+
 commit;
 
 notify pgrst, 'reload schema';

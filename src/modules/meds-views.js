@@ -86,8 +86,9 @@ export function rxSection(s, c, v) {
 // Fèy òdonans pou enprime (A4/A5). Li parèt sèlman nan enpresyon an.
 export function rxPrint(s, c) {
   const r = c.meds?.prescriptions.find((x) => x.id === c.printRx);
-  const p = c.file?.patient?.id === r?.patient_id ? c.file.patient : c.visit?.patient;
-  if (!r || !p) return '';
+  if (!r) return '';
+  const p = c.file?.patient?.id === r.patient_id ? c.file.patient : c.visit?.patient;
+  if (!p) return '';
   return html`<div id="rxprint" aria-hidden="true"><header><b>${s.account?.establishment.name || 'BN Santé'}</b><span>${t('rx.paper')}</span></header>
     <p>${t('rx.patient')}: ${who(p)} · ${p.record_no}${p.birth_date ? ` · ${formatDate(p.birth_date)}` : ''}</p>
     <p>${t('rx.date')}: ${day(r.at)} · ${t('rx.no', { n: r.rx_no })}</p>

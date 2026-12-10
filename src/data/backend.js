@@ -188,6 +188,7 @@ export function createBackend(client) {
       saveLabTest: (id, x) => rpc('save_lab_test', { p_establishment: id, p_test: x }),
       seedLab: (id) => rpc('seed_lab_catalog', { p_establishment: id }),
       orderLab: (id, op, visit, tests, urgent, note) => rpc('order_lab', { p_establishment: id, p_op: op, p_visit: visit, p_tests: tests, p_urgent: urgent, p_note: note || null }),
+      labWalkIn: (id, op, patient, tests, urgent, note, prescriber) => rpc('lab_walk_in', { p_establishment: id, p_op: op, p_patient: patient, p_tests: tests, p_urgent: urgent, p_note: note || null, p_prescriber: prescriber || null }),
       cancelLab: (id, order, reason) => rpc('cancel_lab_order', { p_establishment: id, p_id: order, p_reason: reason }),
       labWorklist: (id, done) => rpc('lab_worklist', { p_establishment: id, p_done: done }),
       labResult: (id, op, item, value, reason) => rpc('record_lab_result', { p_establishment: id, p_op: op, p_item: item, p_value: value, p_reason: reason || null }),

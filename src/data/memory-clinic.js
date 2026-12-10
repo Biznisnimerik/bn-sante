@@ -223,6 +223,19 @@ export function createMemoryClinic({ clinical = false } = {}) {
         return { status: 'saved', order: o };
       });
     },
+    async labWalkIn(_id, op, pid, tests, urgent, note, prescriber) {
+      if (ops.has(op)) return copy(ops.get(op));
+      const v = { id: crypto.randomUUID(), patient_id: pid, visit_date: today(), ticket_no: ++ticket, status: 'done', priority: null, is_emergency: false, reason: 'Laboratoire',
+        service_id: null, clinician_id: null, arrived_at: now(), triaged_at: null, started_at: now(), ended_at: now(), vitals: [], notes: [], events: [] };
+      visits.push(v);
+      billing.ensure(v.id);
+      const r = await this.orderLab(_id, crypto.randomUUID(), v.id, tests, urgent, note);
+      const o = labOrders.find((y) => y.id === r.order.id);
+      o.prescriber_name = String(prescriber || '').trim() || null;
+      const out = { status: 'saved', order: { ...copy(o), patient: copy(pat(pid)) } };
+      ops.set(op, out);
+      return copy(out);
+    },
     async cancelLab(_id, oid, reason) {
       if (String(reason || '').trim().length < 3) fail('reason_required');
       const o = labOrders.find((y) => y.id === oid) || fail('not_found');

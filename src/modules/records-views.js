@@ -68,8 +68,9 @@ export function recordsSection(s, c, patientId) {
 // Fiche de référence pou enprime: menm izolasyon enpresyon ak òdonans lan (#rxprint)
 export function refPrint(s, c) {
   const r = c.records?.referrals.find((x) => x.id === c.printRef);
-  const p = c.file?.patient?.id === r?.patient_id ? c.file.patient : c.visit?.patient;
-  if (!r || !p) return '';
+  if (!r) return '';
+  const p = c.file?.patient?.id === r.patient_id ? c.file.patient : c.visit?.patient;
+  if (!p) return '';
   const allergies = (c.meds?.allergies || []).filter((a) => a.is_active).map((a) => a.substance);
   const meds = (c.meds?.prescriptions || []).filter((x) => x.visit_id === r.visit_id && x.status !== 'cancelled').flatMap((x) => x.lines.map((l) => `${l.drug} (${l.frequency})`));
   return html`<div id="rxprint" class="refprint" aria-hidden="true"><header><b>${s.account?.establishment.name || 'BN Santé'}</b><span>${t('ref.paper')}</span></header>

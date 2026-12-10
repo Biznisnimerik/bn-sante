@@ -21,7 +21,7 @@ const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft:
   queue: null, visit: null, balance: 0, history: null, historyFor: null, clinicians: null, amend: null, appts: null,
   meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxOp: null,
   labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null,
-  records: null, recordsFor: null, printRef: null, refOp: null });
+  records: null, recordsFor: null, printRef: null, refOp: null, printLab: null });
 
 export function createClinicController({ state, getBackend, render, toast, t }) {
   state.clinic = fresh();
@@ -31,12 +31,13 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   let demo = null;
   const api = () => (state.account ? getBackend().clinic : (demo ||= createMemoryClinic()));
   const clinicHome = () => state.account?.establishment.kind === 'clinic' && /^(#\/?(home)?)?$/.test(location.hash);
-  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments|rx|lab)/.test(location.hash) || clinicHome());
+  const labHome = () => state.account?.establishment.kind === 'laboratory' && /^(#\/?(home)?)?$/.test(location.hash);
+  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments|rx|lab)/.test(location.hash) || clinicHome() || labHome());
   const sub = () => location.hash.replace('#/', '').split('/');
   const fail = (err) => { c().error = err.key || 'error.generic'; c().loading = false; if (onClinic()) render(); };
   const redraw = () => { if (onClinic()) render(); };
   const canInvoice = () => !state.account || ['owner', 'manager', 'receptionist', 'cashier', 'doctor', 'nurse'].includes(state.account.role);
-  const may = (perm) => can(state.account?.role || 'owner', perm, Boolean(state.account?.clinician));
+  const may = (perm) => can(state.account?.role || 'owner', perm, Boolean(state.account?.clinician), state.account?.establishment.kind);
   const clinicalOk = () => ['doctor', 'nurse'].includes(state.account?.role) || Boolean(state.account?.clinician);
 
   async function search(q = c().query) {
@@ -109,6 +110,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     loadBalance(id);
     if (!c().setup) loadSetup();
     if (c().file?.clinical_access) { loadHistory(id, true); loadMeds(id, true); loadLabs(id, true); loadRecords(id, true); }
+    else if (state.account?.establishment.kind === 'laboratory' && (may('lab.order') || may('lab.manage'))) { loadLabs(id, true); loadLabCat(); }
   }
   async function loadClinicians() {
     if (c().clinicians) return;
@@ -215,8 +217,9 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     noShow: async (id) => { try { await api().setAppointment(pid(), id, 'no_show'); loadAppts(); } catch (err) { fail(err); } },
     rxMore: () => keepRxForm(() => { c().rxLines = Math.min(20, (c().rxLines || 1) + 1); c().rxOpen = true; }),
     rxLess: () => keepRxForm(() => { c().rxLines = Math.max(1, (c().rxLines || 1) - 1); c().rxOpen = true; }),
-    printRx: (id) => { c().printRx = id; c().printRef = null; render(); window.print(); },
-    printRef: (id) => { c().printRef = id; c().printRx = null; render(); window.print(); },
+    printRx: (id) => { Object.assign(c(), { printRx: id, printRef: null, printLab: null }); render(); window.print(); },
+    printRef: (id) => { Object.assign(c(), { printRef: id, printRx: null, printLab: null }); render(); window.print(); },
+    printLab: (id) => { Object.assign(c(), { printLab: id, printRx: null, printRef: null }); render(); window.print(); },
     openDoc: async (id) => {
       const w = window.open('', '_blank');   // louvri fenèt la touswit (anvan await) pou navigatè a pa bloke l
       try {
@@ -241,7 +244,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       c().error = '';
       if (route === 'services') return loadSetup();
       if (route === 'rx') return loadRxQueue();
-      if (route === 'lab') return loadLab();
+      if (route === 'lab' || labHome()) return loadLab();
       if (route === 'queue') {
         poll(); loadClinicians();
         if (kind === 'v') { c().amend = null; return openVisit(id); }
@@ -314,6 +317,13 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
         x.labOp ||= crypto.randomUUID();
         try { await api().orderLab(pid(), x.labOp, data.visit, tests, data.urgent === '1', (data.note || '').trim()); } finally { x.labOp = null; }
         toast(t('lab.sent'), null, 'ok'); return loadLabs(x.labsFor, true);
+      }
+      if (kind === 'labWalkIn') {
+        const tests = [...document.querySelectorAll('#main form[data-form="cl:labWalkIn"] input[name="test"]:checked')].map((el) => el.value);
+        if (!tests.length) throw bad('lab.pickOne');
+        x.labOp ||= crypto.randomUUID();
+        try { await api().labWalkIn(pid(), x.labOp, data.patient, tests, data.urgent === '1', (data.note || '').trim(), (data.prescriber || '').trim()); } finally { x.labOp = null; }
+        toast(t('lab.sent'), null, 'ok'); return loadLabs(data.patient, true);
       }
       if (kind === 'labCancel') { await api().cancelLab(pid(), data.id, data.reason.trim()); toast(t('care.saved'), null, 'ok'); return loadLabs(x.labsFor, true); }
       if (kind === 'labResult') {

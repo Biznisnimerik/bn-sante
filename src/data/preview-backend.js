@@ -82,7 +82,7 @@ export function createPreviewBackend() {
       team = [{ user_id: 'preview-user', email: user.email, role: 'owner', is_active: true }]; invites = [];
       return establishment.id;
     },
-    entitlement: async () => ({ plan_code: establishment?.kind === 'clinic' ? 'clinic-free' : 'free', status: 'trial', max_members: establishment?.kind === 'clinic' ? 5 : 3, features: FEATURES, can_write: true,
+    entitlement: async () => ({ plan_code: ['clinic', 'laboratory'].includes(establishment?.kind) ? `${establishment.kind}-free` : 'free', status: 'trial', max_members: establishment?.kind === 'clinic' ? 5 : 3, features: FEATURES, can_write: true,
       active_members: 1, offline_max_days: 7, valid_until: new Date(Date.now() + 15 * 864e5).toISOString() }),
     team: async () => team,
     invitations: async () => invites,

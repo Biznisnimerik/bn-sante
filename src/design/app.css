@@ -982,3 +982,8 @@ button.adm-kpi{cursor:pointer;transition:transform var(--dur-press),box-shadow v
 .notice.muted{background:var(--mist-100);color:var(--muted)}
 #rxprint.refprint p{margin:2.5mm 0}
 #rxprint .counter{margin-top:12mm;border:1px solid #000;padding:4mm;min-height:45mm}
+
+/* Rapò rezilta lab (S7) */
+#rxprint table{width:100%;border-collapse:collapse;margin:6mm 0;font-size:11pt}
+#rxprint th,#rxprint td{border-bottom:1px solid #999;padding:2mm;text-align:left;vertical-align:top}
+#rxprint tr.crit td{font-weight:700}

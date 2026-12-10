@@ -22,5 +22,8 @@ export const ROLE_PERMISSIONS = Object.freeze({
   receptionist: ['patient.view','patient.edit','queue.manage','emergency.flag','invoice.view','invoice.edit','invoice.collect','cash.own','lab.order'],
   lab_tech: ['patient.view','lab.write','emergency.flag','lab.manage','lab.view','lab.order'],
 });
-export const can = (role, permission, clinician = false) => Boolean(ROLE_PERMISSIONS[role]?.includes(permission)
-  || (clinician && ['owner', 'manager'].includes(role) && ROLE_PERMISSIONS.doctor.includes(permission)));
+// Menm règ ak private.has_permission (0015, 0024): pwopriyetè/manadjè "klinisyen" = dwa doktè; nan yon lab = dwa teknisyen.
+export const can = (role, permission, clinician = false, kind = null) => Boolean(ROLE_PERMISSIONS[role]?.includes(permission)
+  || (clinician && ['owner', 'manager'].includes(role) && ROLE_PERMISSIONS.doctor.includes(permission))
+  || (kind === 'laboratory' && ['owner', 'manager'].includes(role) && ROLE_PERMISSIONS.lab_tech.includes(permission)));
+export const isCare = (kind) => kind === 'clinic' || kind === 'laboratory';

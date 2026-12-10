@@ -1039,6 +1039,9 @@ test('S7 laboratwa: wòl lab sèlman, pasyan dirèk ak preskriptè deyò, fakti,
   const labs = (await as(l.receptionist, 'select patient_labs($1,$2) l', [l.id, pid]))[0].l;
   assert.equal(labs.length, 2); assert.equal(labs[1].items.find((i) => i.name === 'Glycémie').result.flag, 'normal');
   await denied(as(l.cashier, 'select patient_labs($1,$2)', [l.id, pid]));
+  assert.equal((await as(l.owner, 'select lab_worklist($1) w', [l.id]))[0].w.length, 2);   // pwopriyetè lab = biyolojis
+  const c0 = await clinic(true, []);
+  await denied(as(c0.owner, 'select lab_worklist($1)', [c0.id]));   // pwopriyetè klinik: non
   // pa gen dwa medikal nan yon lab
   await denied(as(l.lab_tech, 'select patient_records($1,$2)', [l.id, pid]));
   // yon klinik pa ka sèvi ak lab_walk_in; yon resepsyonis klinik toujou pa ka mande tès
