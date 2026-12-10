@@ -296,10 +296,16 @@ async function persist(key, value) {
   try { await setSetting(db, key, value); } catch { toast(t('err.storage')); }
 }
 
+// Panno anba (telefòn): peze deyò li fèmen l, san klike sou sa ki dèyè a
+document.addEventListener('click', (e) => {
+  const sh = document.querySelector('details.sheet[open]');
+  if (sh && !sh.contains(e.target) && matchMedia('(max-width:959px)').matches) { e.preventDefault(); e.stopPropagation(); sh.open = false; }
+}, true);
 document.addEventListener('click', (event) => {
-  const el = event.target.closest('[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-cl],[data-sec],[data-bill],[data-sub],[data-darkmode],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],[data-legal-back],.skip');
+  const el = event.target.closest('[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-cl],[data-sec],[data-bill],[data-sub],[data-darkmode],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],[data-legal-back],[data-reveal],.skip');
   if (!el) return;
   const d = el.dataset;
+  if ('reveal' in d) { const i = el.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', String(show)); return; }
   if (el.classList.contains('skip')) { event.preventDefault(); $('#main').focus(); return; }
   if ('legalBack' in d) { if (legalFrom) history.back(); else location.hash = '#/'; return; }
   if (d.stk) { stock.click(d.stk, d.value); return; }
@@ -346,6 +352,8 @@ document.addEventListener('click', (event) => {
 });
 document.addEventListener('input', (e) => {
   e.target.closest?.('[data-form^="stk:"], [data-form^="buy:"], [data-form^="fin:"], [data-form^="sale:"]:not([data-form="sale:find"]), [data-form="cl:rx"]')?.setAttribute('data-dirty', '');
+  // Chèche nan yon lis kaz (tès lab): kache sa ki pa koresponn, san re-desine
+  if (e.target.matches?.('[data-filter]')) { const q = e.target.value.trim().toLowerCase(); e.target.closest('fieldset').querySelectorAll('label.check').forEach((l) => { l.hidden = Boolean(q) && !l.textContent.toLowerCase().includes(q) && !l.querySelector('input').checked; }); }
   stock.input(e.target);
   sales.input(e.target);
   buy.input(e.target);

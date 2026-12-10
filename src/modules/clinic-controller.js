@@ -20,7 +20,7 @@ const VITAL_KEYS = ['bp_sys', 'bp_dia', 'temp_c', 'pulse', 'resp_rate', 'spo2', 
 const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft: null, op: null, setup: null, error: '', loading: false,
   queue: null, visit: null, balance: 0, history: null, historyFor: null, clinicians: null, amend: null, appts: null,
   meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxOp: null,
-  labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null,
+  labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null, visitTab: null,
   records: null, recordsFor: null, printRef: null, refOp: null, printLab: null });
 
 export function createClinicController({ state, getBackend, render, toast, t }) {
@@ -231,6 +231,14 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       try { await api().dispense(pid(), id); toast(t('rx.dispensedOk'), null, 'ok'); await loadRxQueue(); } catch (err) { fail(err); }
     },
     labTab: (k) => { c().labTab = k; loadLab(); },
+    // San re-desine: sa moun nan te ekri nan lòt onglè yo pa efase
+    visitTab: (k) => {
+      c().visitTab = { id: location.hash.split('/').pop(), tab: k };
+      document.querySelector('.vtabs')?.setAttribute('data-on', k);
+      document.querySelectorAll('.vtabbar button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === k)));
+      const top = (document.querySelector('.vtabs')?.getBoundingClientRect().top || 0) + window.scrollY - 70; // onglè a tounen anlè, pa nan mitan
+      if (window.scrollY > top) window.scrollTo({ top });
+    },
     labSeed: async () => {
       try { const n = await api().seedLab(pid()); toast(t('lab.seeded', { n }), null, 'ok'); await loadLabCat(); } catch (err) { fail(err); }
     },

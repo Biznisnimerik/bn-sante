@@ -35,7 +35,7 @@ export function referralSection(s, c, v) {
   const write = canClinic(s, 'clinical.write') && v.status !== 'cancelled';
   return html`<section class="card panel"><h2 class="h2">${icon('send')} ${t('ref.title')}</h2>
     ${mine.length ? mine.map((r) => refCard(s, r)) : html`<p class="meta">${t('ref.none')}</p>`}
-    ${write ? html`<details><summary><b>${t('ref.new')}</b></summary><form class="stack" data-form="cl:ref"><input type="hidden" name="visit" value="${v.id}">
+    ${write ? html`<details class="sheet"><summary><b>${t('ref.new')}</b></summary><form class="stack" data-form="cl:ref"><input type="hidden" name="visit" value="${v.id}">
       <div class="two"><label class="field">${t('ref.facility')}<input name="to_facility" required minlength="2" maxlength="160" placeholder="${t('ref.facilityHint')}"></label>
         <label class="field">${t('ref.service')}<input name="to_service" maxlength="120" placeholder="${t('ref.serviceHint')}"></label></div>
       <label class="field">${t('ref.urgency')}<select name="urgency">${['routine', 'urgent', 'emergency'].map((k) => html`<option value="${k}">${t(`ref.urg.${k}`)}</option>`)}</select></label>
@@ -58,7 +58,7 @@ export function recordsSection(s, c, patientId) {
         ${write ? html`<details><summary class="link">${t('doc.remove')}</summary><form class="withbtn" data-form="cl:docRemove"><input type="hidden" name="id" value="${d.id}">
           <label class="field grow">${t('doc.removeReason')}<input name="reason" required minlength="3" maxlength="300"></label><button class="btn ghost">${t('doc.remove')}</button></form></details>` : ''}</span>` : ''}</li>`)}</ul>`
       : html`<p class="meta">${t('doc.none')}</p>`}
-    ${write ? html`<details><summary><b>${t('doc.add')}</b></summary><form class="stack" data-form="cl:doc"><input type="hidden" name="patient" value="${patientId}">
+    ${write ? html`<details class="sheet"><summary><b>${t('doc.add')}</b></summary><form class="stack" data-form="cl:doc"><input type="hidden" name="patient" value="${patientId}">
       <label class="field">${t('doc.file')}<input name="file" type="file" required accept="${DOC_TYPES.join(',')}"></label>
       <div class="two"><label class="field">${t('doc.name')}<input name="title" required minlength="2" maxlength="120" placeholder="${t('doc.nameHint')}"></label>
         <label class="field">${t('doc.kind')}<select name="kind">${['lab_report', 'imaging', 'letter', 'consent', 'other'].map((k) => html`<option value="${k}">${t(`doc.kind.${k}`)}</option>`)}</select></label></div>

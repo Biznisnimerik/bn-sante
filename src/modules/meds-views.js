@@ -33,7 +33,7 @@ export function allergySection(s, c, patientId) {
         <label class="field grow">${t('rx.removeReason')}<input name="reason" required minlength="3" maxlength="300"></label><button class="btn ghost">${t('rx.remove')}</button></form></details>` : '')
         : html`<span class="meta block">${t('rx.removed')}: ${a.removed_reason}</span>`}</li>`)}</ul>`
       : html`<p class="meta">${t('rx.noKnownAllergy')}</p>`}
-    ${write ? html`<details><summary><b>${t('rx.addAllergy')}</b></summary><form class="stack" data-form="cl:allergy"><input type="hidden" name="patient" value="${patientId}">
+    ${write ? html`<details class="sheet"><summary><b>${t('rx.addAllergy')}</b></summary><form class="stack" data-form="cl:allergy"><input type="hidden" name="patient" value="${patientId}">
       <div class="two"><label class="field">${t('rx.substance')}<input name="substance" required minlength="2" maxlength="120" placeholder="${t('rx.substanceHint')}"></label>
         <label class="field">${t('rx.severity')}<select name="severity">${['unknown', 'mild', 'moderate', 'severe'].map((k) => html`<option value="${k}">${t(`rx.sev.${k}`)}</option>`)}</select></label></div>
       <label class="field">${t('rx.reaction')}<input name="reaction" maxlength="200" placeholder="${t('rx.reactionHint')}"></label>
@@ -72,7 +72,7 @@ export function rxSection(s, c, v) {
   const products = (s.products || []).filter((p) => p.status !== 'archived');
   return html`<section class="card panel"><h2 class="h2">${icon('receipt')} ${t('rx.title')}</h2>
     ${mine.length ? mine.map((r) => rxCard(s, r)) : html`<p class="meta">${t('rx.none')}</p>`}
-    ${canClinic(s, 'clinical.write') && v.status !== 'cancelled' ? html`<details ${raw(conflict || c.rxOpen ? 'open' : '')}><summary><b>${t('rx.new')}</b></summary>
+    ${canClinic(s, 'clinical.write') && v.status !== 'cancelled' ? html`<details class="sheet" ${raw(conflict || c.rxOpen ? 'open' : '')}><summary><b>${t('rx.new')}</b></summary>
       <form class="stack" data-form="cl:rx"><input type="hidden" name="visit" value="${v.id}">
         ${products.length ? html`<datalist id="rx-drugs">${products.map((p) => html`<option value="${p.name}">`)}</datalist>` : ''}
         ${Array.from({ length: n }, (_, i) => rxLineFields(s, c, i))}

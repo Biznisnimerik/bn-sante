@@ -77,6 +77,9 @@ function visitScreen(s, c, id) {
   if (!v) return html`${err(c)}${skeleton(2)}`;
   const clinical = canClinic(s, 'clinical.view'), open = OPEN.includes(v.status);
   const h = c.history?.find((x) => x.id === v.id);
+  // Sou telefòn: yon onglè alafwa olye yon paj 4000px; sou òdinatè tout rete vizib (CSS)
+  const tab = c.visitTab?.id === v.id ? c.visitTab.tab : v.status === 'waiting' ? 'triage' : 'notes';
+  const tabs = ['triage', 'notes', 'rx', 'lab', 'ref'];
   const act = (name, label, kind = 'ghost') => html`<button type="button" class="btn ${kind}" data-cl="${name}" data-value="${v.id}">${label}</button>`;
   return html`${err(c)}${clinical ? allergyBanner(c) : ''}<section class="card panel visit-head ${v.is_emergency ? 'is-emergency' : ''}">
       <div class="row-top"><span class="ticket big">${v.ticket_no}</span><div class="grow"><h2 class="h2">${name(v.patient)}</h2>
@@ -96,18 +99,21 @@ function visitScreen(s, c, id) {
       ${v.is_emergency && open && canClinic(s, 'emergency.downgrade') ? html`<details><summary>${t('care.downgrade')}</summary><form class="stack" data-form="cl:downgrade"><input type="hidden" name="visit" value="${v.id}">
         <label class="field">${t('care.downgradeReason')}<input name="reason" required minlength="3" maxlength="300"></label><button class="btn ghost">${t('care.downgrade')}</button></form></details>` : ''}
     </section>
+    ${clinical ? html`<nav class="vtabbar" aria-label="${t('care.tabs')}">${tabs.map((k) => html`<button type="button" data-cl="visitTab" data-value="${k}" aria-pressed="${String(k === tab)}">${t(`care.tab.${k}`)}</button>`)}</nav>` : ''}
+    <div class="vtabs" data-on="${tab}"><div data-tab="triage">
     ${open && canClinic(s, 'vitals.write') ? html`<details class="card panel" ${raw(v.status === 'waiting' ? 'open' : '')}><summary><b>${t(v.priority ? 'care.retriage' : 'care.triage')}</b></summary>
       <form class="stack" data-form="cl:triage"><input type="hidden" name="visit" value="${v.id}">
         <fieldset class="radios"><legend>${t('care.priority')}</legend><div class="tri-pick">${COLORS.map((k) => html`<label class="tri ${k}"><input type="radio" name="priority" value="${k}" required ${raw(v.priority === k ? 'checked' : '')}><span><b>${t(`care.tri.${k}`)}</b><small>${t(`care.triHelp.${k}`)}</small></span></label>`)}</div></fieldset>
         <label class="field">${t('care.reason')}<input name="reason" maxlength="300" value="${v.reason || ''}"></label>
         ${vitalsFields()}<button class="btn block">${t('care.saveTriage')}</button></form></details>` : ''}
     ${clinical ? html`<section class="card panel"><h2 class="h2">${icon('pulse')} ${t('care.vitals')}</h2>${h ? vitalsTable(h.vitals) : skeleton(1)}
-      ${h && canClinic(s, 'vitals.write') && v.status !== 'cancelled' ? html`<details><summary>${t('care.addVitals')}</summary><form class="stack" data-form="cl:vitals"><input type="hidden" name="visit" value="${v.id}">${vitalsFields()}<button class="btn">${t('care.save')}</button></form></details>` : ''}</section>
-    <section class="card panel"><h2 class="h2">${t('care.consult')}</h2>
+      ${h && canClinic(s, 'vitals.write') && v.status !== 'cancelled' ? html`<details class="sheet"><summary><b>${t('care.addVitals')}</b></summary><form class="stack" data-form="cl:vitals"><input type="hidden" name="visit" value="${v.id}">${vitalsFields()}<button class="btn">${t('care.save')}</button></form></details>` : ''}</section>
+    ${h?.emergency.length ? html`<section class="card panel"><h2 class="h2">${t('care.emergencyLog')}</h2><ul class="plain">${h.emergency.map((e) => html`<li>${when(e.at)} · ${t(`care.ev.${e.action}`)}${e.reason ? ` · ${e.reason}` : ''} · ${e.by || ''}</li>`)}</ul></section>` : ''}</div>
+    <section class="card panel" data-tab="notes"><h2 class="h2">${t('care.consult')}</h2>
       ${h ? (h.notes.length ? h.notes.map(noteView) : html`<p class="meta">${t('care.noNotes')}</p>`) : skeleton(1)}
       ${h && canClinic(s, 'clinical.write') && v.status !== 'cancelled' ? noteForm(c, c.amend) : ''}</section>
-    ${rxSection(s, c, v)}${labSection(s, c, v)}${referralSection(s, c, v)}${rxPrint(s, c)}${refPrint(s, c)}${labPrint(s, c)}
-    ${h?.emergency.length ? html`<section class="card panel"><h2 class="h2">${t('care.emergencyLog')}</h2><ul class="plain">${h.emergency.map((e) => html`<li>${when(e.at)} · ${t(`care.ev.${e.action}`)}${e.reason ? ` · ${e.reason}` : ''} · ${e.by || ''}</li>`)}</ul></section>` : ''}`
+    <div data-tab="rx">${rxSection(s, c, v)}</div><div data-tab="lab">${labSection(s, c, v)}</div><div data-tab="ref">${referralSection(s, c, v)}</div></div>
+    ${rxPrint(s, c)}${refPrint(s, c)}${labPrint(s, c)}`
     : html`<p class="card panel meta">${t('clinic.medicalHidden')}</p>`}`;
 }
 

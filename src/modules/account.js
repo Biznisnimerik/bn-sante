@@ -17,6 +17,7 @@ const emailField = (a) => field('email', t('auth.email'), 'type="email" autocomp
 const submit = (a, label) => html`<button class="btn block" ${raw(a.busy ? 'disabled aria-busy="true"' : '')}>${a.busy ? t('auth.wait') : label}</button>`;
 const captcha = () => (captchaOn() ? html`<div class="captcha" data-captcha></div>` : '');
 const google = (a) => html`<form data-form="google" class="stack"><button class="btn gbtn block" ${raw(a.busy ? 'disabled' : '')}>${raw("<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z\"/><path fill=\"#34A853\" d=\"M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.730-4.960H1.290v3.090C3.260 21.300 7.310 24 12 24z\"/><path fill=\"#FBBC05\" d=\"M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z\"/><path fill=\"#EA4335\" d=\"M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z\"/></svg>")}<span>${t('auth.google')}</span></button></form>`;
+const pwField = (auto) => html`<label class="field">${t('auth.password')}<span class="pw"><input name="password" type="password" autocomplete="${auto}" required ${raw(auto === 'new-password' ? 'minlength="8"' : '')}><button type="button" data-reveal aria-pressed="false" aria-label="${t('auth.showPassword')}">${icon('eye')}</button></span></label>`;
 const link = (view, label) => html`<button type="button" class="link" data-auth="${view}">${label}</button>`;
 
 const tabs = (view) => (['login', 'signup'].includes(view) ? html`<div class="segment auth-tabs" role="tablist">${['login', 'signup'].map((v) => html`<button type="button" role="tab" data-auth="${v}" aria-selected="${String(view === v)}" aria-pressed="${String(view === v)}">${t(v === 'login' ? 'auth.login' : 'auth.signup')}</button>`)}</div>` : '');
@@ -34,7 +35,7 @@ export function authScreen(a, preview) {
   if (a.view === 'loading') return shell('BN Santé', t('auth.wait'), '');
   if (a.view === 'blocked') return shell(t('blocked.title'), t(`blocked.${a.reason}`), html`${messages(a)}<button class="btn block" data-auth="retry">${t('auth.retry')}</button>${link('logout', t('auth.logout'))}`);
   if (a.view === 'signup') return shell(t('auth.signupTitle'), t('auth.signupLead'), html`<form data-form="signup" class="stack">${note}${messages(a)}${emailField(a)}
-    ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p><label class="check"><input type="checkbox" name="accept" required><span>${t('legal.accept')} <a href="#/legal/terms">${t('legal.terms')}</a> · <a href="#/legal/privacy">${t('legal.privacy')}</a></span></label>${captcha()}${submit(a, t('auth.signup'))}</form><div class="divider">${t('hero.or')}</div>${google(a)}`, 'signup');
+    ${pwField('new-password')}<p class="meta">${t('auth.passwordHelp')}</p><label class="check"><input type="checkbox" name="accept" required><span>${t('legal.accept')} <a href="#/legal/terms">${t('legal.terms')}</a> · <a href="#/legal/privacy">${t('legal.privacy')}</a></span></label>${captcha()}${submit(a, t('auth.signup'))}</form><div class="divider">${t('hero.or')}</div>${google(a)}`, 'signup');
   if (a.view === 'forgot') return shell(t('auth.forgotTitle'), t('auth.forgotLead'), html`<form data-form="forgot" class="stack">${note}${messages(a)}${emailField(a)}${captcha()}${submit(a, t('auth.sendLink'))}</form>${link('login', t('auth.back'))}`);
   if (a.view === 'password') return shell(t('auth.newPasswordTitle'), '', html`<form data-form="password" class="stack">${messages(a)}
     ${field('password', t('auth.password'), 'type="password" autocomplete="new-password" required minlength="8"')}<p class="meta">${t('auth.passwordHelp')}</p>${submit(a, t('auth.savePassword'))}</form>`);
@@ -62,8 +63,8 @@ export function authScreen(a, preview) {
       <p class="meta">${t('onboard.employee')}</p><button type="button" class="btn ghost block" data-auth="retry">${t('auth.retry')}</button>${link('logout', t('auth.logout'))}`);
   }
   return shell(t('auth.loginTitle'), t('app.tagline'), html`<form data-form="login" class="stack">${note}${messages(a)}${emailField(a)}
-    ${field('password', t('auth.password'), 'type="password" autocomplete="current-password" required')}${captcha()}${submit(a, t('auth.login'))}</form>
-    <div class="auth-links">${link('forgot', t('auth.forgot'))}</div><div class="divider">${t('hero.or')}</div>${google(a)}${preview ? html`<button type="button" class="btn ghost block" data-auth="demo">${t('auth.demo')}</button>` : ''}`, 'login');
+    ${pwField('current-password')}<button type="button" class="link forgot" data-auth="forgot">${t('auth.forgot')}</button>${captcha()}${submit(a, t('auth.login'))}</form>
+    <div class="divider">${t('hero.or')}</div>${google(a)}${preview ? html`<button type="button" class="btn ghost block" data-auth="demo">${t('auth.demo')}</button>` : ''}`, 'login');
 }
 
 // "Lòt zòn" toujou parèt an dènye

@@ -52,9 +52,9 @@ export function labSection(s, c, v) {
   const write = canClinic(s, 'clinical.write') && v.status !== 'cancelled';
   return html`<section class="card panel"><h2 class="h2">${icon('flask')} ${t('lab.title')}</h2>
     ${mine.length ? mine.map((o) => orderCard(s, o, true)) : html`<p class="meta">${t('lab.none')}</p>`}
-    ${write ? html`<details><summary><b>${t('lab.new')}</b></summary>
+    ${write ? html`<details class="sheet"><summary><b>${t('lab.new')}</b></summary>
       ${!c.labCat ? skeleton(1) : tests.length ? html`<form class="stack" data-form="cl:labOrder"><input type="hidden" name="visit" value="${v.id}">
-        <fieldset class="lab-pick"><legend>${t('lab.pick')}</legend>${tests.map((x) => html`<label class="check"><input type="checkbox" name="test" value="${x.id}"> ${x.name}</label>`)}</fieldset>
+        <fieldset class="lab-pick"><legend>${t('lab.pick')}</legend>${tests.length > 6 ? html`<input class="lab-find" type="search" data-filter aria-label="${t('lab.search')}" placeholder="${t('lab.search')}" enterkeyhint="search">` : ''}${tests.map((x) => html`<label class="check"><input type="checkbox" name="test" value="${x.id}"> ${x.name}</label>`)}</fieldset>
         <label class="check"><input type="checkbox" name="urgent" value="1"> ${t('lab.urgentAsk')}</label>
         <label class="field">${t('lab.note')}<input name="note" maxlength="300" placeholder="${t('lab.noteHint')}"></label>
         <button class="btn block">${t('lab.send')}</button></form>`
@@ -116,7 +116,7 @@ function catalog(s, c) {
     ${list.length ? html`<ul class="plain lab-cat">${list.map((x) => html`<li class="${x.is_active ? '' : 'removed'}"><details><summary><b>${x.name}</b>
       <span class="meta"> · ${refText(x) || t(`lab.kind.${x.kind}`)}${x.price_minor ? ` · ${num(x.price_minor / 100)} ${x.currency}` : ''}${x.is_active ? '' : ` · ${t('lab.inactive')}`}</span></summary>
       ${testForm(x)}</details></li>`)}</ul>` : html`<p class="meta">${t('lab.catalogEmptyAdmin')}</p>`}
-    <details><summary><b>${t('lab.addTest')}</b></summary>${testForm(null)}</details></section>`;
+    <details class="sheet"><summary><b>${t('lab.addTest')}</b></summary>${testForm(null)}</details></section>`;
 }
 
 // Paj laboratwa: teknisyen (lis travay) ak responsab (katalòg)
@@ -138,7 +138,7 @@ export function labWalkIn(s, c, p) {
   return html`<section class="card panel"><h2 class="h2">${icon('flask')} ${t('lab.new')}</h2>
     ${!c.labCat ? skeleton(1) : tests.length ? html`<form class="stack" data-form="cl:labWalkIn"><input type="hidden" name="patient" value="${p.id}">
       <label class="field">${t('lab.prescriber')}<input name="prescriber" maxlength="120" placeholder="${t('lab.prescriberHint')}"></label>
-      <fieldset class="lab-pick"><legend>${t('lab.pick')}</legend>${tests.map((x) => html`<label class="check"><input type="checkbox" name="test" value="${x.id}"> ${x.name}${x.price_minor ? html` <span class="meta">${num(x.price_minor / 100)} ${x.currency}</span>` : ''}</label>`)}</fieldset>
+      <fieldset class="lab-pick"><legend>${t('lab.pick')}</legend>${tests.length > 6 ? html`<input class="lab-find" type="search" data-filter aria-label="${t('lab.search')}" placeholder="${t('lab.search')}" enterkeyhint="search">` : ''}${tests.map((x) => html`<label class="check"><input type="checkbox" name="test" value="${x.id}"> ${x.name}${x.price_minor ? html` <span class="meta">${num(x.price_minor / 100)} ${x.currency}</span>` : ''}</label>`)}</fieldset>
       <label class="check"><input type="checkbox" name="urgent" value="1"> ${t('lab.urgentAsk')}</label>
       <label class="field">${t('lab.note')}<input name="note" maxlength="300" placeholder="${t('lab.noteHint')}"></label>
       <p class="meta">${t('lab.walkInHelp')}</p><button class="btn block">${t('lab.send')}</button></form>`

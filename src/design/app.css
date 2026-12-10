@@ -987,3 +987,120 @@ button.adm-kpi{cursor:pointer;transition:transform var(--dur-press),box-shadow v
 #rxprint table{width:100%;border-collapse:collapse;margin:6mm 0;font-size:11pt}
 #rxprint th,#rxprint td{border-bottom:1px solid #999;padding:2mm;text-align:left;vertical-align:top}
 #rxprint tr.crit td{font-weight:700}
+
+/* ========== UI mobil (iOS, Android, tablèt): baz, onglè vizit, panno anba, chip tès, lis group, koneksyon ========== */
+/* E. Baz: tèks lizib nan solèy, sib 44px, pa gen zoom iOS, ba anlè ki parèt lè w desann */
+html{background:var(--mist-50)}
+html[data-theme=dark]{background:#0e1a27}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.meta{font-size:13px;line-height:1.45}
+.tag{font-size:12px;padding:3px 10px}
+.field{font-size:14px}
+.field :is(input,select,textarea){font-size:16px}
+@media (max-width:959px){
+  .nav{background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+  [data-theme=dark] .nav{background:color-mix(in srgb,#111d2a 86%,transparent)}
+}
+@media (max-width:959px){
+  .btn.small,.segment button,.check{min-height:var(--tap)}
+  .link{min-height:var(--tap);display:inline-flex;align-items:center}
+  details>summary{min-height:var(--tap)}
+  .card.panel{padding:18px 16px}
+  a.card:active{transform:scale(.98)}
+}
+.minibar{display:none}
+@media (max-width:959px){
+  @supports (animation-timeline:scroll()){
+    .minibar{position:fixed;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:6px;min-height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;
+      color:var(--text);background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+      box-shadow:0 1px 0 var(--line);visibility:hidden;opacity:0;animation:minibar linear both;animation-timeline:scroll(root);animation-range:70px 120px}
+    .minibar b{flex:1;min-width:0;text-align:center;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:44px}
+    .minibar a{display:grid;place-items:center;width:var(--tap);height:var(--tap);border-radius:12px;color:var(--primary)}
+    .minibar a+b{padding-right:44px}
+    .minibar b:first-child{padding-left:44px}
+    .vtabbar{top:calc(56px + env(safe-area-inset-top))}
+  }
+}
+@keyframes minibar{from{visibility:hidden;opacity:0;transform:translateY(-6px)}to{visibility:visible;opacity:1;transform:none}}
+
+/* A. Vizit: onglè ki rete anlè sou telefòn ak tablèt; tout seksyon vizib sou òdinatè */
+.vtabbar{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:6;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px;border-radius:16px;
+  background:color-mix(in srgb,var(--surface-soft) 88%,transparent);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);box-shadow:var(--shadow-card)}
+.vtabbar::-webkit-scrollbar{display:none}
+.vtabbar button{flex:1 0 auto;min-height:40px;padding:0 9px;border-radius:12px;font-size:13.5px;font-weight:500;white-space:nowrap;color:var(--muted);touch-action:manipulation;transition:background var(--dur-ui),color var(--dur-ui)}
+.vtabbar button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(18,44,74,.14)}
+.vtabs,.vtabs>[data-tab]{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);min-width:0}
+.vtabs>div[data-tab]:empty{display:none}
+@media (max-width:959px){
+  .vtabs>[data-tab]{display:none}
+  .vtabs[data-on=triage]>[data-tab=triage],.vtabs[data-on=notes]>[data-tab=notes],.vtabs[data-on=rx]>[data-tab=rx],.vtabs[data-on=lab]>[data-tab=lab],.vtabs[data-on=ref]>[data-tab=ref]{display:grid;animation:tabin .24s var(--ease)}
+}
+@media (min-width:960px){.vtabbar{display:none}}
+@keyframes tabin{from{opacity:0;transform:translateY(6px)}}
+
+/* B. Fòm segondè yo louvri nan yon panno anba, bouton an toujou vizib */
+@media (max-width:959px){
+  details.sheet[open]{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:calc(100dvh - 40px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;margin:0;
+    padding:0 16px calc(16px + env(safe-area-inset-bottom));background:var(--surface);color:var(--text);border-radius:22px 22px 0 0;
+    box-shadow:0 0 0 100vmax rgba(8,22,38,.48),0 -12px 40px rgba(8,22,38,.3);animation:sheetup .34s var(--ease)}
+  details.sheet[open]>summary{position:sticky;top:0;z-index:2;margin:0 -16px 10px;padding:18px 60px 12px 16px;font-size:17px;background:var(--surface);border-bottom:1px solid var(--line);list-style:none}
+  details.sheet[open]>summary::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--line)}
+  details.sheet[open]>summary::after{content:"";position:absolute;right:12px;top:50%;width:32px;height:32px;margin-top:-12px;border-radius:50%;
+    background:var(--surface-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356697d' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m7 7 10 10M17 7 7 17'/%3E%3C/svg%3E") center/16px no-repeat}
+  details.sheet[open] form>.btn.block:last-child{position:sticky;bottom:0;z-index:1;box-shadow:0 -14px 14px 2px var(--surface),0 24px 0 24px var(--surface)}
+  html:has(details.sheet[open]){overflow:hidden}
+  html:has(details.sheet[open]) :is(.nav,.minibar){visibility:hidden} /* .content se yon kontèks z-index: meni an ta kouvri panno a */
+}
+@keyframes sheetup{from{transform:translateY(100%)}}
+
+/* C. Chwazi tès: chèche + chip ou peze */
+.lab-pick{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.lab-pick legend{padding:0 6px}
+.lab-find{flex:1 0 100%;min-height:var(--tap);border:1.5px solid var(--line);border-radius:var(--r-pill);padding:0 16px;font-size:16px;background:var(--surface-input);margin-bottom:4px}
+.lab-find:focus{outline:none;border-color:var(--teal-400);box-shadow:0 0 0 4px rgba(106,166,179,.22)}
+.lab-pick label.check{position:relative;min-height:var(--tap);padding:0 15px;border-radius:var(--r-pill);background:var(--surface-soft);font-size:14px;gap:6px;cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background var(--dur-ui),color var(--dur-ui),transform var(--dur-press) var(--ease)}
+.lab-pick label.check:active{transform:scale(.95)}
+.lab-pick label.check input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.lab-pick label.check:has(input:checked){background:var(--steel-600);color:#fff}
+.lab-pick label.check:has(input:checked)::before{content:"";width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.lab-pick label.check:has(input:focus-visible){outline:3px solid var(--teal-600);outline-offset:2px}
+.lab-pick label.check .meta{color:inherit;opacity:.75;font-size:12.5px}
+
+/* D. Lis "group" tankou Paramèt iPhone sou telefòn */
+@media (max-width:619px){
+  .list:has(>li>a.card.row),.list.one{gap:0;border-radius:var(--r-md);overflow:hidden;background:var(--card-bg);box-shadow:var(--shadow-card)}
+  :is(.list:has(>li>a.card.row),.list.one)>li>.card,:is(.list:has(>li>a.card.row),.list.one)>li.card{border-radius:0;box-shadow:none}
+  :is(.list:has(>li>a.card.row),.list.one)>li+li>.card,:is(.list:has(>li>a.card.row),.list.one)>li.card+li.card{background:linear-gradient(var(--line),var(--line)) 16px 0/100% 1px no-repeat var(--card-bg)}
+  :is(.list:has(>li>a.card.row),.list.one)>li>a.card:active{transform:none;background:var(--surface-soft)}
+  :is(.list:has(>li>a.card.row),.list.one) .row{min-height:60px}
+  .list.one>li>.qrow.is-emergency{box-shadow:inset 0 0 0 2px var(--danger)}
+  .list .row>.icon:last-child{width:18px;height:18px;color:var(--muted);opacity:.7}
+}
+
+/* Koneksyon: menm idantite, plis klè */
+.auth{min-height:100dvh}
+.auth-card{gap:16px}
+.auth-card h1{font-size:24px;letter-spacing:-.01em}
+.pw{position:relative;display:block}
+.pw input{padding-right:52px}
+.pw button{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:var(--tap);height:var(--tap);border-radius:10px;color:var(--muted)}
+.pw button[aria-pressed=true]{color:var(--primary)}
+.forgot{justify-self:end;margin-top:-8px;font-size:13.5px}
+.hero-points svg{width:24px;height:24px;padding:4px;border-radius:50%;background:rgba(185,220,225,.16);stroke-width:2.4}
+@media (max-width:879px){
+  .auth-hero{text-align:center;align-items:center;padding-bottom:92px}
+  .auth-top{width:100%}
+  .hero-title{margin:22px auto 8px;font-size:clamp(28px,8vw,40px)}
+  .hero-lead{margin-inline:auto;font-size:14.5px}
+  .d-ring{opacity:.04}
+}
+@media (min-width:880px){
+  .auth-hero{justify-content:flex-start}
+  .auth-hero .hero-title{margin-top:auto}
+  .auth-hero .hero-points{margin-bottom:auto}
+  .auth-panel{min-height:100dvh}
+}
+.more-list .qicon{flex:none;width:36px;height:36px;border-radius:10px;background:var(--steel-600);color:#fff}
+.more-list .qicon .icon{width:20px;height:20px}
+.more-list .row{gap:14px}
