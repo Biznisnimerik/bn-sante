@@ -9,6 +9,7 @@ import { patientCareActions, patientHistory } from './care-views.js';
 import { allergySection, rxPrint } from './meds-views.js';
 import { labHistory, labWalkIn, labPrint } from './lab-views.js';
 import { recordsSection, refPrint } from './records-views.js';
+import { vaccineSection, vaxPrint } from './vax-views.js';
 
 const role = (s) => s.account?.role || 'owner';
 export const canClinic = (s, perm) => can(role(s), perm, Boolean(s.account?.clinician), s.account?.establishment.kind);
@@ -79,7 +80,7 @@ function file(s, c) {
     ${s.account?.establishment.kind === 'laboratory' ? [labWalkIn(s, c, p), labHistory(s, c), labPrint(s, c)] : html`${c.file.clinical_access ? allergySection(s, c, p.id) : ''}
     ${patientCareActions(s, c, p)}
     <section class="card panel"><h2 class="h2">${t('clinic.medical')}</h2>
-      ${c.file.clinical_access ? patientHistory(c) : html`<p class="meta">${t('clinic.medicalHidden')}</p>`}</section>${c.file.clinical_access ? [labHistory(s, c), recordsSection(s, c, p.id)] : ''}${rxPrint(s, c)}${refPrint(s, c)}${labPrint(s, c)}`}`;
+      ${c.file.clinical_access ? patientHistory(c) : html`<p class="meta">${t('clinic.medicalHidden')}</p>`}</section>${vaccineSection(s, c, p)}${c.file.clinical_access ? [labHistory(s, c), recordsSection(s, c, p.id)] : ''}${rxPrint(s, c)}${refPrint(s, c)}${labPrint(s, c)}${vaxPrint(s, c)}`}`;
 }
 
 export function patientsScreen(s) {

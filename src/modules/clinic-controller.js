@@ -1,7 +1,8 @@
 // BN Klinik: dosye pasyan (S3), fil datant, triyaj, ijans, konsiltasyon ak randevou (S4).
 // Sèvè a (0015_clinic_foundation.sql, 0017_clinic_visits.sql) verifye tout dwa yo.
 import { createMemoryClinic } from '../data/memory-clinic.js';
-import { can } from '../core/permissions.js';
+import { can, isClinicLike } from '../core/permissions.js';
+import { reportCsv } from './vax-views.js';
 import { MAX_DOC, DOC_TYPES } from './records-views.js';
 
 const TZ = 'America/Port-au-Prince';
@@ -21,7 +22,8 @@ const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft:
   queue: null, visit: null, balance: 0, history: null, historyFor: null, clinicians: null, amend: null, appts: null,
   meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxOp: null,
   labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null, visitTab: null,
-  records: null, recordsFor: null, printRef: null, refOp: null, printLab: null });
+  records: null, recordsFor: null, printRef: null, refOp: null, printLab: null,
+  vax: null, vaxFor: null, vaxCat: null, vaxDue: null, vaxTab: null, vaxEarly: null, vaxOp: null, printVax: null, report: null, reportMonth: null });
 
 export function createClinicController({ state, getBackend, render, toast, t }) {
   state.clinic = fresh();
@@ -32,7 +34,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   const api = () => (state.account ? getBackend().clinic : (demo ||= createMemoryClinic()));
   const clinicHome = () => state.account?.establishment.kind === 'clinic' && /^(#\/?(home)?)?$/.test(location.hash);
   const labHome = () => state.account?.establishment.kind === 'laboratory' && /^(#\/?(home)?)?$/.test(location.hash);
-  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments|rx|lab)/.test(location.hash) || clinicHome() || labHome());
+  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments|rx|lab|vax|report)/.test(location.hash) || clinicHome() || labHome());
   const sub = () => location.hash.replace('#/', '').split('/');
   const fail = (err) => { c().error = err.key || 'error.generic'; c().loading = false; if (onClinic()) render(); };
   const redraw = () => { if (onClinic()) render(); };
@@ -79,6 +81,24 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     c().recordsFor = patientId;
     try { c().records = await api().records(pid(), patientId); redraw(); } catch (err) { fail(err); }
   }
+  // Vaksinasyon ak rapò (0025, 0026)
+  async function loadVax(patientId, force = false) {
+    if (!force && c().vaxFor === patientId && c().vax) return;
+    if (c().vaxFor !== patientId) { c().vax = null; c().vaxEarly = null; }
+    c().vaxFor = patientId;
+    try { c().vax = await api().patientVaccines(pid(), patientId); redraw(); } catch (err) { fail(err); }
+  }
+  const vaxTab = () => (may('vaccine.view') ? c().vaxTab || 'due' : 'catalog');
+  async function loadVaxScreen() {
+    if (vaxTab() === 'catalog') { try { c().vaxCat = await api().vaccineCatalog(pid()); redraw(); } catch (err) { c().vaxCat = []; fail(err); } return; }
+    c().vaxDue = null; redraw();
+    try { c().vaxDue = await api().vaccineDue(pid()); redraw(); } catch (err) { fail(err); }
+  }
+  async function loadReport() {
+    const m = c().reportMonth ||= haitiDay().slice(0, 7);
+    c().report = null; redraw();
+    try { c().report = await api().healthReport(pid(), `${m}-01`); redraw(); } catch (err) { fail(err); }
+  }
   const labTab = () => (may('lab.write') ? c().labTab || 'todo' : 'catalog');
   async function loadLab() {
     if (labTab() === 'catalog') return loadLabCat();
@@ -89,12 +109,12 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     try { c().rxq = await api().rxQueue(pid()); redraw(); } catch (err) { fail(err); }
   }
   // Re-desine san pèdi sa doktè a te tape nan fòm preskripsyon an
-  function keepRxForm(change) {
-    const form = document.querySelector('#main form[data-form="cl:rx"]');
+  function keepRxForm(change, name = 'rx') {
+    const form = document.querySelector(`#main form[data-form="cl:${name}"]`);
     const before = form ? Object.fromEntries(new FormData(form)) : {};
     change();
     render();
-    const again = document.querySelector('#main form[data-form="cl:rx"]');
+    const again = document.querySelector(`#main form[data-form="cl:${name}"]`);
     if (!again) return;
     for (const [k, v] of Object.entries(before)) { const el = again.elements[k]; if (el && el.type !== 'hidden') el.value = v; }
     again.setAttribute('data-dirty', '');
@@ -109,6 +129,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     }
     loadBalance(id);
     if (!c().setup) loadSetup();
+    if (may('vaccine.view') && isClinicLike(state.account?.establishment.kind)) loadVax(id, true);
     if (c().file?.clinical_access) { loadHistory(id, true); loadMeds(id, true); loadLabs(id, true); loadRecords(id, true); }
     else if (state.account?.establishment.kind === 'laboratory' && (may('lab.order') || may('lab.manage'))) { loadLabs(id, true); loadLabCat(); }
   }
@@ -217,9 +238,17 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     noShow: async (id) => { try { await api().setAppointment(pid(), id, 'no_show'); loadAppts(); } catch (err) { fail(err); } },
     rxMore: () => keepRxForm(() => { c().rxLines = Math.min(20, (c().rxLines || 1) + 1); c().rxOpen = true; }),
     rxLess: () => keepRxForm(() => { c().rxLines = Math.max(1, (c().rxLines || 1) - 1); c().rxOpen = true; }),
-    printRx: (id) => { Object.assign(c(), { printRx: id, printRef: null, printLab: null }); render(); window.print(); },
-    printRef: (id) => { Object.assign(c(), { printRef: id, printRx: null, printLab: null }); render(); window.print(); },
-    printLab: (id) => { Object.assign(c(), { printLab: id, printRx: null, printRef: null }); render(); window.print(); },
+    printRx: (id) => { Object.assign(c(), { printRx: id, printRef: null, printLab: null, printVax: null }); render(); window.print(); },
+    printRef: (id) => { Object.assign(c(), { printRef: id, printRx: null, printLab: null, printVax: null }); render(); window.print(); },
+    printLab: (id) => { Object.assign(c(), { printLab: id, printRx: null, printRef: null, printVax: null }); render(); window.print(); },
+    printVax: (id) => { Object.assign(c(), { printVax: id, printRx: null, printRef: null, printLab: null }); render(); window.print(); },
+    printReport: () => window.print(),
+    csvReport: () => {
+      const r = c().report; if (!r) return;
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([reportCsv(r)], { type: 'text/csv;charset=utf-8' })), download: `rapo-${r.month}.csv` });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    },
+    vaxTab: (k) => { c().vaxTab = k; loadVaxScreen(); },
     openDoc: async (id) => {
       const w = window.open('', '_blank');   // louvri fenèt la touswit (anvan await) pou navigatè a pa bloke l
       try {
@@ -253,6 +282,8 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       if (route === 'services') return loadSetup();
       if (route === 'rx') return loadRxQueue();
       if (route === 'lab' || labHome()) return loadLab();
+      if (route === 'vax') return loadVaxScreen();
+      if (route === 'report') return loadReport();
       if (route === 'queue') {
         poll(); loadClinicians();
         if (kind === 'v') { c().amend = null; return openVisit(id); }
@@ -363,6 +394,33 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
         toast(t('doc.saved'), null, 'ok'); return loadRecords(data.patient, true);
       }
       if (kind === 'docRemove') { await api().removeDoc(pid(), data.id, data.reason.trim()); toast(t('care.saved'), null, 'ok'); return loadRecords(x.recordsFor, true); }
+      if (kind === 'vaxGive') {
+        const away = data.elsewhere === '1', lot = (data.lot || '').trim();
+        if (!away && (!lot || !data.site)) throw bad('vax.needLot');
+        const dose = { vaccine_id: data.vaccine_id, given_on: data.given_on, elsewhere: away, lot: away ? lot || null : lot, site: data.site || null, expires_on: data.expires_on || null };
+        x.vaxOp ||= crypto.randomUUID();
+        try {
+          await api().giveVaccine(pid(), x.vaxOp, data.patient, dose, (data.override || '').trim());
+        } catch (err) {
+          x.vaxOp = null;   // ak rezon an, se yon lòt operasyon
+          if (err.key !== 'inv.err.vaccine_early') throw err;
+          let min = null; try { min = JSON.parse(err.details || '{}').min_on; } catch { /* dat la pa obligatwa */ }
+          return keepRxForm(() => { x.vaxEarly = { min_on: min, vaccine_id: data.vaccine_id }; }, 'vaxGive');
+        }
+        x.vaxEarly = null; x.vaxOp = null;
+        toast(t('vax.saved'), null, 'ok'); return loadVax(data.patient, true);
+      }
+      if (kind === 'vaxVoid') { await api().voidVaccination(pid(), Number(data.id), data.reason.trim()); toast(t('care.saved'), null, 'ok'); return loadVax(x.vaxFor, true); }
+      if (kind === 'vaccine') {
+        const f = { week: 7, month: 30.4375, day: 1 }[data.unit] || 1;
+        const d = (k, mul = f) => (String(data[k] ?? '').trim() === '' ? null : Math.round(Number(data[k]) * mul));
+        await api().saveVaccine(pid(), { id: data.id || null, series: (data.series || '').trim(), dose_no: data.dose_no === undefined ? undefined : Number(data.dose_no), target: data.target,
+          age_days: d('age_days'), min_age_days: d('min_age_days'), max_age_days: d('max_age_days'), min_interval_days: d('min_interval_days', 1),
+          source: (data.source || '').trim(), verified_on: data.verified_on || null, is_active: data.id ? data.is_active === '1' : true })
+          .catch((err) => { throw err.key === 'inv.err.duplicate_name' ? bad('vax.duplicate') : err; });
+        toast(t('clinic.saved'), null, 'ok'); return loadVaxScreen();
+      }
+      if (kind === 'report') { c().reportMonth = data.month; return loadReport(); }
       if (kind === 'assign') { await api().assign(pid(), data.visit, data.user || null); return afterVisit('care.saved'); }
       if (kind === 'downgrade') { await api().downgrade(pid(), data.visit, data.reason.trim()); return afterVisit('care.downgraded'); }
       if (kind === 'appt') {

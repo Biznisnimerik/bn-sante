@@ -193,6 +193,14 @@ export function createBackend(client) {
       labWorklist: (id, done) => rpc('lab_worklist', { p_establishment: id, p_done: done }),
       labResult: (id, op, item, value, reason) => rpc('record_lab_result', { p_establishment: id, p_op: op, p_item: item, p_value: value, p_reason: reason || null }),
       patientLabs: (id, patient) => rpc('patient_labs', { p_establishment: id, p_patient: patient }),
+      // Vaksinasyon ak rapò chak mwa (0025, 0026)
+      vaccineCatalog: (id) => rpc('vaccine_catalog', { p_establishment: id }),
+      saveVaccine: (id, x) => rpc('save_vaccine', { p_establishment: id, p_vaccine: x }),
+      patientVaccines: (id, patient) => rpc('patient_vaccines', { p_establishment: id, p_patient: patient }),
+      giveVaccine: (id, op, patient, dose, override) => rpc('give_vaccine', { p_establishment: id, p_op: op, p_patient: patient, p_dose: dose, p_override: override || null }),
+      voidVaccination: (id, dose, reason) => rpc('void_vaccination', { p_establishment: id, p_id: dose, p_reason: reason }),
+      vaccineDue: (id) => rpc('vaccine_due_list', { p_establishment: id }),
+      healthReport: (id, month) => rpc('health_report', { p_establishment: id, p_month: month }),
       // Referans ak dokiman (0023_clinic_referrals_docs.sql)
       records: (id, patient) => rpc('patient_records', { p_establishment: id, p_patient: patient }),
       refer: (id, op, visit, ref) => rpc('create_referral', { p_establishment: id, p_op: op, p_visit: visit, p_ref: ref }),

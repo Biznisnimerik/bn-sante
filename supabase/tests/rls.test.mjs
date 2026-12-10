@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql', '0026_vaccine_source.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -1067,6 +1067,10 @@ test('S8 vaksinasyon: katalòg, doz, twò bonè ak rezon, anile, lis an reta, ra
   const td = (await as(owner, 'select save_vaccine($1,$2) v', [h.id, V({ series: 'Td', dose_no: 1, target: 'pregnant' })]))[0].v;
   await assert.rejects(as(owner, 'select save_vaccine($1,$2)', [h.id, V({ series: 'penta', dose_no: 1, age_days: 42 })]), /duplicate_name/);
   await assert.rejects(as(owner, 'select save_vaccine($1,$2)', [h.id, V({ series: 'BCG', dose_no: 0 })]), /vaccine_invalid/);   // timoun san laj
+  // sous ak dat verifikasyon (0026): kenbe, epi pa gen dat nan lavni
+  const src = (await as(owner, 'select save_vaccine($1,$2) v', [h.id, V({ ...p1, source: 'Kat MSPP', verified_on: '2026-01-05' })]))[0].v;
+  assert.equal(src.source, 'Kat MSPP'); assert.equal(src.verified_on, '2026-01-05'); assert.equal(src.series, 'Penta');
+  await assert.rejects(as(owner, 'select save_vaccine($1,$2)', [h.id, V({ ...p1, verified_on: '2999-01-01' })]), /vaccine_invalid/);
   // yon timoun ki fèt 100 jou de sa: Penta 1 ak 2 an reta
   const born = (await db.query(`select (private.haiti_today() - 100)::text d`)).rows[0].d;
   const kid = await patient(h, { first_name: 'Ti', last_name: 'Jak', sex: 'M', birth_date: born, guardian_name: 'Manman Jak' });

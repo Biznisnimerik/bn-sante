@@ -51,9 +51,9 @@ export function authScreen(a, preview) {
     return shell(t('onboard.title'), a.user?.email, html`${messages(a)}
       ${a.invitations.length ? html`<section class="stack"><h2 class="h2">${t('onboard.invited')}</h2>${a.invitations.map((i) => html`<div class="invite"><div class="grow"><b>${i.establishment_name}</b><p class="meta">${t(`role.${i.role}`)}</p></div><button class="btn" data-accept="${i.id}">${t('onboard.accept')}</button></div>`)}</section>` : ''}
       <form data-form="establishment" class="stack"><h2 class="h2">${t('onboard.create')}</h2>
-        <fieldset class="kinds"><legend>${t('onboard.kind')}</legend>${KINDS.map((k, i) => html`<label class="kind ${k.ready ? '' : 'soon'}">
-          <input type="radio" name="kind" value="${k.code}" ${raw(k.ready ? (i === 0 ? 'checked' : '') : 'disabled')}><span class="grow">${t(`kind.${k.code}`)}</span>
-          ${k.ready ? '' : html`<span class="tag low">${t('kind.soon')}</span>`}</label>`)}</fieldset>
+        <fieldset class="kinds"><legend>${t('onboard.kind')}</legend>${KINDS.filter((k) => k.ready).map((k, i) => html`<label class="kind">
+          <input type="radio" name="kind" value="${k.code}" ${raw(i === 0 ? 'checked' : '')}><span class="grow">${t(`kind.${k.code}`)}</span>
+</label>`)}</fieldset>
         ${field('name', t('onboard.name'), 'required minlength="2" maxlength="120" autocomplete="organization"', a.establishmentName)}
         <label class="field">${t('onboard.department')}<select name="department" required><option value="">${t('onboard.chooseDepartment')}</option>${departments.map((d) => html`<option value="${d}">${d}</option>`)}</select></label>
         <label class="field">${t('onboard.city')}<select name="city" required disabled><option value="">${t('onboard.chooseCity')}</option></select></label>

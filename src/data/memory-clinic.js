@@ -5,7 +5,7 @@ import { labFlag, LAB_SEED } from '../core/lab.js';
 // Klinik an memwa pou vèsyon demonstrasyon an (menm repons ak RPC 0015_clinic_foundation.sql ak 0017_clinic_visits.sql yo).
 export function createMemoryClinic({ clinical = false } = {}) {
   const patients = [], departments = [], services = [], ops = new Map();
-  const visits = [], appts = [], allergies = [], rxs = [], labTests = [], labOrders = [], refs = [], docs = [];
+  const visits = [], appts = [], allergies = [], rxs = [], labTests = [], labOrders = [], refs = [], docs = [], vaccines = [], vaxDoses = [];
   let seq = 0, ticket = 0;
   const me = 'demo@bn-sante.ht';
   const fail = (code) => { throw Object.assign(new Error(code), { key: `inv.err.${code}` }); };
@@ -25,6 +25,27 @@ export function createMemoryClinic({ clinical = false } = {}) {
   const low = (x) => String(x || '').toLowerCase();
   const digits = (x) => String(x || '').replace(/\D/g, '');
   const copy = (x) => JSON.parse(JSON.stringify(x));
+  // Dat 'YYYY-MM-DD' + n jou; laj an ane konplè (menm jan ak age() Postgres)
+  const plus = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  const yearsAt = (b, on) => { let y = Number(on.slice(0, 4)) - Number(b.slice(0, 4)); if (on.slice(5) < b.slice(5)) y -= 1; return y; };
+  const live = (pid) => vaxDoses.filter((d) => d.patient_id === pid && !d.void);
+  const prevOn = (pid, c) => live(pid).filter((d) => { const v = vaccines.find((y) => y.id === d.vaccine_id); return low(v.series) === low(c.series) && v.dose_no < c.dose_no; })
+    .map((d) => d.given_on).sort().pop() || null;
+  // Menm kalkil ak private.vaccine_plan (0025)
+  function vaxPlan(pid) {
+    const p = pat(pid), t0 = today(), mine = live(pid);
+    return vaccines.filter((c) => c.is_active || mine.some((d) => d.vaccine_id === c.id))
+      .sort((a, b) => a.target.localeCompare(b.target) || (a.age_days || 0) - (b.age_days || 0) || low(a.series).localeCompare(low(b.series)) || a.dose_no - b.dose_no)
+      .map((c) => {
+        const g = mine.filter((d) => d.vaccine_id === c.id).sort((a, b) => b.given_on.localeCompare(a.given_on) || b.id - a.id)[0];
+        const prev = prevOn(pid, c);
+        let due = null;
+        if (c.target === 'child' && p.birth_date) { due = plus(p.birth_date, c.age_days); const iv = prev ? plus(prev, c.min_interval_days || 0) : null; if (iv && iv > due) due = iv; }
+        const status = g ? 'given' : c.target !== 'child' ? 'manual' : !due ? 'unknown' : c.max_age_days != null && t0 > plus(p.birth_date, c.max_age_days) ? 'missed'
+          : t0 < due ? 'upcoming' : t0 <= plus(due, 28) ? 'due' : 'overdue';
+        return { vaccine: copy(c), due_on: due, status, dose: g ? { id: g.id, given_on: g.given_on, elsewhere: g.elsewhere, lot: g.lot, site: g.site, early_reason: g.early_reason, visit_id: g.visit_id, by: g.by } : null };
+      });
+  }
   // Fakti otomatik nan check-in (0019_clinic_billing.sql)
   const billing = createMemoryBilling({ visit, patient: pat, service: (id) => services.find((x) => x.id === id) });
   return {
@@ -306,6 +327,83 @@ export function createMemoryClinic({ clinical = false } = {}) {
       return copy({ ...d, url: undefined });
     },
     async openDoc(_id, did) { return (docs.find((y) => y.id === did) || fail('not_found')).url; },
+    // Vaksinasyon (menm repons ak 0025_vaccination_health_center.sql + 0026)
+    async vaccineCatalog() {
+      return copy([...vaccines].sort((a, b) => b.is_active - a.is_active || a.target.localeCompare(b.target) || (a.age_days || 0) - (b.age_days || 0) || low(a.series).localeCompare(low(b.series)) || a.dose_no - b.dose_no));
+    },
+    async saveVaccine(_id, x) {
+      const n = (k) => (x[k] === '' || x[k] == null ? null : Number(x[k]));
+      const row = { target: x.target || 'child', age_days: n('age_days'), min_age_days: n('min_age_days'), min_interval_days: n('min_interval_days'), max_age_days: n('max_age_days'),
+        source: String(x.source || '').trim() || null, verified_on: x.verified_on || null };
+      if ((row.target === 'child' && row.age_days == null) || (row.verified_on && row.verified_on > today())
+        || (row.min_age_days != null && row.age_days != null && row.min_age_days > row.age_days) || (row.max_age_days != null && row.age_days != null && row.max_age_days < row.age_days)) fail('vaccine_invalid');
+      if (x.id) {
+        const v = vaccines.find((y) => y.id === x.id) || fail('not_found');
+        return copy(Object.assign(v, row, { is_active: x.is_active ?? v.is_active }));
+      }
+      const series = String(x.series || '').trim(), dose_no = Number(x.dose_no);
+      if (series.length < 2 || !(dose_no >= 0 && dose_no <= 10)) fail('vaccine_invalid');
+      if (vaccines.some((y) => low(y.series) === low(series) && y.dose_no === dose_no)) fail('duplicate_name');
+      const v = { id: crypto.randomUUID(), series, dose_no, ...row, is_active: true };
+      vaccines.push(v);
+      return copy(v);
+    },
+    async patientVaccines(_id, pid) {
+      pat(pid) || fail('not_found');
+      return copy({ today: today(), plan: vaxPlan(pid), voided: vaxDoses.filter((d) => d.patient_id === pid && d.void).map((d) => ({ id: d.id, vaccine_id: d.vaccine_id, given_on: d.given_on, ...d.void })) });
+    },
+    async giveVaccine(_id, op, pid, x, override) {
+      return once(op, () => {
+        const p = pat(pid) || fail('not_found'), c = vaccines.find((y) => y.id === x.vaccine_id && y.is_active) || fail('not_found');
+        const on = x.given_on || today(), away = Boolean(x.elsewhere);
+        if (on > today() || (p.birth_date && on < p.birth_date)) fail('vaccine_date');
+        if (vaxDoses.some((d) => d.patient_id === pid && d.vaccine_id === c.id && !d.void)) fail('vaccine_duplicate');
+        let early = null;
+        if (!away) {
+          const prev = prevOn(pid, c);
+          const min = [p.birth_date && c.min_age_days != null ? plus(p.birth_date, c.min_age_days) : null, prev && c.min_interval_days != null ? plus(prev, c.min_interval_days) : null].filter(Boolean).sort().pop();
+          if (min && on < min) {
+            early = String(override || '').trim();
+            if (early.length < 3) throw Object.assign(new Error('vaccine_early'), { key: 'inv.err.vaccine_early', details: JSON.stringify({ min_on: min }) });
+          }
+          if (!String(x.lot || '').trim() || !x.site) fail('vaccine_invalid');
+          if (x.expires_on && x.expires_on < on) fail('vaccine_expired');
+        }
+        const d = { id: vaxDoses.length + 1, patient_id: pid, vaccine_id: c.id, given_on: on, elsewhere: away, lot: String(x.lot || '').trim() || null, expires_on: x.expires_on || null,
+          site: x.site || null, early_reason: early, visit_id: x.visit_id || null, by: me, void: null };
+        vaxDoses.push(d);
+        return { status: 'saved', id: d.id };
+      });
+    },
+    async voidVaccination(_id, did, reason) {
+      if (String(reason || '').trim().length < 3) fail('reason_required');
+      const d = vaxDoses.find((y) => y.id === did) || fail('not_found');
+      if (d.void) fail('vaccine_state');
+      d.void = { reason: reason.trim(), at: now(), by: me };
+    },
+    async vaccineDue() {
+      const six = plus(today(), -6 * 365);
+      return copy(patients.filter((p) => p.is_active !== false && p.birth_date && p.birth_date > six).map((p) => {
+        const late = vaxPlan(p.id).filter((e) => e.status === 'overdue');
+        return { patient: { id: p.id, first_name: p.first_name, last_name: p.last_name, record_no: p.record_no, phone: p.phone, birth_date: p.birth_date, guardian_name: p.guardian_name },
+          overdue: late.map((e) => e.vaccine), oldest: late.map((e) => e.due_on).sort()[0] };
+      }).filter((x) => x.overdue.length).sort((a, b) => a.oldest.localeCompare(b.oldest)));
+    },
+    async healthReport(_id, month) {
+      const m = month.slice(0, 7), sex = (p) => p.sex || 'unknown';
+      const grp = (p, on) => { if (!p.birth_date) return 'unknown'; const y = yearsAt(p.birth_date, on); return y < 1 ? 'a0' : y < 5 ? 'a1_4' : y < 15 ? 'a5_14' : y < 50 ? 'a15_49' : 'a50'; };
+      const vs = visits.filter((v) => v.visit_date.startsWith(m) && v.status !== 'cancelled').map((v) => { const p = pat(v.patient_id); return { k: `${grp(p, v.visit_date)}_${sex(p)}`, icd10: v.notes.at(-1)?.icd10 || null, em: v.is_emergency }; });
+      const tally = (rows, key, group) => { const out = new Map(); for (const r of rows) { const o = out.get(key(r)) || { total: 0, groups: {} }; o.total += 1; o.groups[group(r)] = (o.groups[group(r)] || 0) + 1; out.set(key(r), o); } return out; };
+      const by_group = {}; for (const v of vs) by_group[v.k] = (by_group[v.k] || 0) + 1;
+      const dx = [...tally(vs.filter((v) => v.icd10), (v) => v.icd10, (v) => v.k)].map(([icd10, o]) => ({ icd10, ...o })).sort((a, b) => b.total - a.total || a.icd10.localeCompare(b.icd10));
+      const ds = vaxDoses.filter((d) => !d.elsewhere && !d.void && d.given_on.startsWith(m)).map((d) => {
+        const p = pat(d.patient_id), c = vaccines.find((y) => y.id === d.vaccine_id), y = p.birth_date ? yearsAt(p.birth_date, d.given_on) : null;
+        return { s: c.series, n: c.dose_no, g: y == null ? 'unknown' : y < 1 ? 'm0_11' : y < 2 ? 'm12_23' : 'y2' };
+      });
+      const doses = [...tally(ds, (d) => `${d.s}\u0000${d.n}`, (d) => d.g)].map(([k, o]) => { const [series, n] = k.split('\u0000'); return { series, dose_no: Number(n), ...o }; })
+        .sort((a, b) => low(a.series).localeCompare(low(b.series)) || a.dose_no - b.dose_no);
+      return { month: m, visits: vs.length, emergencies: vs.filter((v) => v.em).length, no_code: vs.filter((v) => !v.icd10).length, by_group, diagnoses: dx, doses };
+    },
     async setAppointment(_id, aid, status) {
       const a = appts.find((y) => y.id === aid && y.status === 'booked') || fail('appointment_state');
       a.status = status;

@@ -4,10 +4,10 @@ export const CYCLES = Object.freeze(['month', 'quarter', 'half', 'year']);
 export const CYCLE_MONTHS = Object.freeze({ month: 1, quarter: 3, half: 6, year: 12 });
 export const TIERS = Object.freeze(['free', 'basic', 'pro', 'plus', 'custom']);
 
-// Kalite etablisman. "ready" = gen modil ki fini pou li; lòt yo parèt "Byento".
+// Kalite etablisman. "ready" = parèt nan kreyasyon kont lan. V1: famasi ak klinik sèlman; lòt yo kache jiskaske yo fini.
 export const KINDS = Object.freeze([
   { code: 'pharmacy', ready: true }, { code: 'clinic', ready: true }, { code: 'health_center', ready: false },
-  { code: 'hospital', ready: false }, { code: 'dispensary', ready: false }, { code: 'laboratory', ready: true },
+  { code: 'hospital', ready: false }, { code: 'dispensary', ready: false }, { code: 'laboratory', ready: false },
 ]);
 
 // Menm fòmil ak private.plan_amount: 3 mwa -5 %, 6 mwa -10 %, 12 mwa = peye 10.
