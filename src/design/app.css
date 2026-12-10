@@ -970,3 +970,15 @@ button.adm-kpi{cursor:pointer;transition:transform var(--dur-press),box-shadow v
 .lab-cat li{padding:8px 0;border-bottom:1px solid var(--line,#e3ebf0)}
 .lab-cat li.removed summary b{color:var(--muted)}
 .lab-cat form{margin-top:10px}
+
+/* Referans ak dokiman (S6c) */
+.pre{white-space:pre-wrap}
+.ref p{margin:4px 0}
+.follow{margin-top:12px}
+.doc-list li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#e3ebf0)}
+.doc-list li:last-child{border-bottom:0}
+.doc-list li .grow{min-width:min(100%,200px)}
+.doc-list li.removed b{text-decoration:line-through;color:var(--muted)}
+.notice.muted{background:var(--mist-100);color:var(--muted)}
+#rxprint.refprint p{margin:2.5mm 0}
+#rxprint .counter{margin-top:12mm;border:1px solid #000;padding:4mm;min-height:45mm}

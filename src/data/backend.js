@@ -192,6 +192,23 @@ export function createBackend(client) {
       labWorklist: (id, done) => rpc('lab_worklist', { p_establishment: id, p_done: done }),
       labResult: (id, op, item, value, reason) => rpc('record_lab_result', { p_establishment: id, p_op: op, p_item: item, p_value: value, p_reason: reason || null }),
       patientLabs: (id, patient) => rpc('patient_labs', { p_establishment: id, p_patient: patient }),
+      // Referans ak dokiman (0023_clinic_referrals_docs.sql)
+      records: (id, patient) => rpc('patient_records', { p_establishment: id, p_patient: patient }),
+      refer: (id, op, visit, ref) => rpc('create_referral', { p_establishment: id, p_op: op, p_visit: visit, p_ref: ref }),
+      closeRef: (id, ref, status, outcome) => rpc('close_referral', { p_establishment: id, p_id: ref, p_status: status, p_outcome: outcome }),
+      async uploadDoc(id, op, patient, visit, file, meta) {
+        const ext = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type] || 'bin';
+        const path = `${id}/${patient}/${op}.${ext}`;   // menm op = menm chemen: yon dezyèm esè pa double fichye a
+        const up = await client.storage.from('patient-docs').upload(path, file, { contentType: file.type, upsert: false });
+        if (up.error && !/exist|duplicate/i.test(up.error.message || '')) throw toError(up.error);
+        return rpc('add_document', { p_establishment: id, p_op: op, p_patient: patient, p_visit: visit || null,
+          p_doc: { ...meta, path, mime: file.type, size: file.size } });
+      },
+      removeDoc: (id, doc, reason) => rpc('remove_document', { p_establishment: id, p_id: doc, p_reason: reason }),
+      async openDoc(id, doc) {
+        const path = await rpc('open_document', { p_establishment: id, p_id: doc });
+        return check(await client.storage.from('patient-docs').createSignedUrl(path, 600)).signedUrl;
+      },
     },
     // Fakti klinik (0019_clinic_billing.sql)
     billing: {

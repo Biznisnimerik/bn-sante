@@ -2,6 +2,7 @@
 // Sèvè a (0015_clinic_foundation.sql, 0017_clinic_visits.sql) verifye tout dwa yo.
 import { createMemoryClinic } from '../data/memory-clinic.js';
 import { can } from '../core/permissions.js';
+import { MAX_DOC, DOC_TYPES } from './records-views.js';
 
 const TZ = 'America/Port-au-Prince';
 const haitiDay = (d = new Date()) => d.toLocaleString('en-CA', { timeZone: TZ }).slice(0, 10);
@@ -19,7 +20,8 @@ const VITAL_KEYS = ['bp_sys', 'bp_dia', 'temp_c', 'pulse', 'resp_rate', 'spo2', 
 const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft: null, op: null, setup: null, error: '', loading: false,
   queue: null, visit: null, balance: 0, history: null, historyFor: null, clinicians: null, amend: null, appts: null,
   meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxOp: null,
-  labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null });
+  labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null,
+  records: null, recordsFor: null, printRef: null, refOp: null });
 
 export function createClinicController({ state, getBackend, render, toast, t }) {
   state.clinic = fresh();
@@ -69,6 +71,13 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   async function loadLabCat() {
     try { c().labCat = await api().labCatalog(pid()); redraw(); } catch (err) { c().labCat = []; fail(err); }
   }
+  // Referans ak dokiman (0023)
+  async function loadRecords(patientId, force = false) {
+    if (!force && c().recordsFor === patientId && c().records) return;
+    if (c().recordsFor !== patientId) c().records = null;
+    c().recordsFor = patientId;
+    try { c().records = await api().records(pid(), patientId); redraw(); } catch (err) { fail(err); }
+  }
   const labTab = () => (may('lab.write') ? c().labTab || 'todo' : 'catalog');
   async function loadLab() {
     if (labTab() === 'catalog') return loadLabCat();
@@ -99,7 +108,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     }
     loadBalance(id);
     if (!c().setup) loadSetup();
-    if (c().file?.clinical_access) { loadHistory(id, true); loadMeds(id, true); loadLabs(id, true); }
+    if (c().file?.clinical_access) { loadHistory(id, true); loadMeds(id, true); loadLabs(id, true); loadRecords(id, true); }
   }
   async function loadClinicians() {
     if (c().clinicians) return;
@@ -135,7 +144,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     const v = c().queue?.visits.find((x) => x.id === id);
     if (!v) return;
     c().visit = v;
-    if (clinicalOk()) { loadHistory(v.patient.id, true); loadMeds(v.patient.id); loadLabs(v.patient.id, true); if (may('clinical.write')) loadLabCat(); }
+    if (clinicalOk()) { loadHistory(v.patient.id, true); loadMeds(v.patient.id); loadLabs(v.patient.id, true); loadRecords(v.patient.id, true); if (may('clinical.write')) loadLabCat(); }
   }
 
   // Fòm pasyan → objè sèvè a. Si moun nan bay yon laj olye dat, nou estime 1e janvye ane a.
@@ -206,7 +215,15 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     noShow: async (id) => { try { await api().setAppointment(pid(), id, 'no_show'); loadAppts(); } catch (err) { fail(err); } },
     rxMore: () => keepRxForm(() => { c().rxLines = Math.min(20, (c().rxLines || 1) + 1); c().rxOpen = true; }),
     rxLess: () => keepRxForm(() => { c().rxLines = Math.max(1, (c().rxLines || 1) - 1); c().rxOpen = true; }),
-    printRx: (id) => { c().printRx = id; render(); window.print(); },
+    printRx: (id) => { c().printRx = id; c().printRef = null; render(); window.print(); },
+    printRef: (id) => { c().printRef = id; c().printRx = null; render(); window.print(); },
+    openDoc: async (id) => {
+      const w = window.open('', '_blank');   // louvri fenèt la touswit (anvan await) pou navigatè a pa bloke l
+      try {
+        const url = await api().openDoc(pid(), id);
+        if (w) w.location.href = url; else location.assign(url);
+      } catch (err) { w?.close(); fail(err); }
+    },
     dispense: async (id) => {
       try { await api().dispense(pid(), id); toast(t('rx.dispensedOk'), null, 'ok'); await loadRxQueue(); } catch (err) { fail(err); }
     },
@@ -312,6 +329,22 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
           .catch((err) => { throw err.key === 'inv.err.duplicate_name' ? bad('lab.duplicate') : err; });
         toast(t('clinic.saved'), null, 'ok'); return loadLabCat();
       }
+      if (kind === 'ref') {
+        const ref = Object.fromEntries(['to_facility', 'to_service', 'urgency', 'reason', 'summary'].map((k) => [k, (data[k] || '').trim()]));
+        x.refOp ||= crypto.randomUUID();
+        try { await api().refer(pid(), x.refOp, data.visit, ref); } finally { x.refOp = null; }
+        toast(t('ref.saved'), null, 'ok'); return loadRecords(x.recordsFor, true);
+      }
+      if (kind === 'refClose') { await api().closeRef(pid(), data.id, data.status, data.outcome.trim()); toast(t('care.saved'), null, 'ok'); return loadRecords(x.recordsFor, true); }
+      if (kind === 'doc') {
+        const file = data.file;
+        if (!file?.size) throw bad('doc.pick');
+        if (!DOC_TYPES.includes(file.type)) throw bad('doc.badType');
+        if (file.size > MAX_DOC) throw bad('doc.tooBig');
+        await api().uploadDoc(pid(), crypto.randomUUID(), data.patient, x.visit?.patient.id === data.patient ? x.visit.id : null, file, { title: data.title.trim(), kind: data.kind });
+        toast(t('doc.saved'), null, 'ok'); return loadRecords(data.patient, true);
+      }
+      if (kind === 'docRemove') { await api().removeDoc(pid(), data.id, data.reason.trim()); toast(t('care.saved'), null, 'ok'); return loadRecords(x.recordsFor, true); }
       if (kind === 'assign') { await api().assign(pid(), data.visit, data.user || null); return afterVisit('care.saved'); }
       if (kind === 'downgrade') { await api().downgrade(pid(), data.visit, data.reason.trim()); return afterVisit('care.downgraded'); }
       if (kind === 'appt') {

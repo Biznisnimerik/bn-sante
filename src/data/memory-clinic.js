@@ -5,7 +5,7 @@ import { labFlag, LAB_SEED } from '../core/lab.js';
 // Klinik an memwa pou vèsyon demonstrasyon an (menm repons ak RPC 0015_clinic_foundation.sql ak 0017_clinic_visits.sql yo).
 export function createMemoryClinic({ clinical = false } = {}) {
   const patients = [], departments = [], services = [], ops = new Map();
-  const visits = [], appts = [], allergies = [], rxs = [], labTests = [], labOrders = [];
+  const visits = [], appts = [], allergies = [], rxs = [], labTests = [], labOrders = [], refs = [], docs = [];
   let seq = 0, ticket = 0;
   const me = 'demo@bn-sante.ht';
   const fail = (code) => { throw Object.assign(new Error(code), { key: `inv.err.${code}` }); };
@@ -253,6 +253,46 @@ export function createMemoryClinic({ clinical = false } = {}) {
       });
     },
     async patientLabs(_id, pid) { return copy(labOrders.filter((o) => o.patient_id === pid).sort((a, b) => b.at.localeCompare(a.at))); },
+    // Referans ak dokiman (menm repons ak 0023_clinic_referrals_docs.sql)
+    async records(_id, pid) {
+      return copy({ referrals: refs.filter((r) => r.patient_id === pid).sort((a, b) => b.at.localeCompare(a.at)),
+        documents: docs.filter((d) => d.patient_id === pid).sort((a, b) => b.is_active - a.is_active || b.at.localeCompare(a.at)).map(({ url, ...d }) => d) });
+    },
+    async refer(_id, op, vid, x) {
+      return once(op, () => {
+        const v = visit(vid);
+        if (v.status === 'cancelled') fail('visit_closed');
+        const s = (k) => String(x[k] || '').trim();
+        if (s('to_facility').length < 2 || s('reason').length < 3 || !['routine', 'urgent', 'emergency'].includes(x.urgency || 'routine')) fail('referral_invalid');
+        const r = { id: crypto.randomUUID(), ref_no: `R${year()}-${String(refs.length + 1).padStart(6, '0')}`, visit_id: vid, patient_id: v.patient_id,
+          to_facility: s('to_facility'), to_service: s('to_service') || null, urgency: x.urgency || 'routine', reason: s('reason'), summary: s('summary') || null,
+          status: 'open', outcome: null, at: now(), closed_at: null, by: me };
+        refs.push(r);
+        return { status: 'saved', referral: r };
+      });
+    },
+    async closeRef(_id, rid, status, outcome) {
+      if (String(outcome || '').trim().length < 3) fail('reason_required');
+      const r = refs.find((y) => y.id === rid && y.status === 'open') || fail('referral_state');
+      Object.assign(r, { status, outcome: outcome.trim(), closed_at: now() });
+      return copy(r);
+    },
+    async uploadDoc(_id, op, pid, vid, file, meta) {
+      return once(op, () => {
+        const d = { id: crypto.randomUUID(), patient_id: pid, visit_id: vid || null, kind: meta.kind || 'other', title: String(meta.title || '').trim(), mime: file.type,
+          size: file.size, is_active: true, removed_reason: null, at: now(), by: me, url: URL.createObjectURL(file) };
+        if (d.title.length < 2) fail('document_invalid');
+        docs.push(d);
+        return { status: 'saved', document: { ...d, url: undefined } };
+      });
+    },
+    async removeDoc(_id, did, reason) {
+      if (String(reason || '').trim().length < 3) fail('reason_required');
+      const d = docs.find((y) => y.id === did && y.is_active) || fail('not_found');
+      Object.assign(d, { is_active: false, removed_reason: reason.trim() });
+      return copy({ ...d, url: undefined });
+    },
+    async openDoc(_id, did) { return (docs.find((y) => y.id === did) || fail('not_found')).url; },
     async setAppointment(_id, aid, status) {
       const a = appts.find((y) => y.id === aid && y.status === 'booked') || fail('appointment_state');
       a.status = status;
