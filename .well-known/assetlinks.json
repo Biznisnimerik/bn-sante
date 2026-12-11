@@ -1,0 +1,5 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": { "namespace": "android_app", "package_name": "com.biznimerik.sante",
+    "sha256_cert_fingerprints": ["B2:6A:DE:4D:65:55:22:48:6A:FA:8A:83:C3:4A:DC:CD:24:1B:8F:4C:92:2B:C6:C1:A6:9A:B8:BA:7B:05:F9:DB"] }
+}]

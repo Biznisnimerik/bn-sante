@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(root, 'dist');
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
-for (const item of ['index.html', 'manifest.webmanifest', 'public', 'src']) await cp(join(root, item), join(dist, item), { recursive: true });
+for (const item of ['index.html', 'manifest.webmanifest', 'public', 'src', '.well-known']) await cp(join(root, item), join(dist, item), { recursive: true });
 const walk = async (dir) => (await Promise.all((await readdir(dir, { withFileTypes: true }))
   .map((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])))).flat();
 const files = (await walk(dist)).sort();
