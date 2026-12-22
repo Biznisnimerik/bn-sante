@@ -57,7 +57,7 @@ export function receiptLines(sale, t, paper = 80, when = (iso) => new Date(iso).
   for (const r of sale.returns || []) out.push(rule, ...pair(t('receipt.refund'), money(r.refund_minor), cols));
   out.push(rule);
   if (sale.footer) out.push(...center(sale.footer, cols));
-  out.push(...center(t('receipt.thanks'), cols), ...center('BN Santé - Biznis Nimerik', cols));
+  out.push(...center(t('receipt.thanks'), cols), ...center('BN Santé - BizNimerik', cols));
   return out;
 }
 

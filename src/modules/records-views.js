@@ -50,7 +50,7 @@ export function recordsSection(s, c, patientId) {
   if (!c.records) return html`<section class="card panel"><h2 class="h2">${t('doc.title')}</h2>${skeleton(1)}</section>`;
   const { referrals, documents } = c.records, write = canClinic(s, 'clinical.write');
   return html`${referrals.length ? html`<section class="card panel"><h2 class="h2">${icon('send')} ${t('ref.title')}</h2>${referrals.map((r) => refCard(s, r))}</section>` : ''}
-    <section class="card panel"><h2 class="h2">${icon('note')} ${t('doc.title')}</h2>
+    <section class="card panel"><h2 class="h2">${icon('records')} ${t('doc.title')}</h2>
     ${documents.length ? html`<ul class="plain doc-list">${documents.map((d) => html`<li class="${d.is_active ? '' : 'removed'}">
       <span class="grow"><b>${d.title}</b><span class="meta block">${t(`doc.kind.${d.kind}`)} · ${d.mime === 'application/pdf' ? 'PDF' : t('doc.photo')} · ${kb(d.size)} · ${day(d.at)}</span>
         ${d.is_active ? '' : html`<span class="meta block">${t('doc.removed')}: ${d.removed_reason}</span>`}</span>

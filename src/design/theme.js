@@ -4,7 +4,7 @@ export const theme = () => (typeof document === 'undefined' ? 'light' : document
 export function applyTheme(value) {
   const v = value === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = v;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', v === 'dark' ? '#0b1622' : '#3a5f7e');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', v === 'dark' ? '#041911' : '#1f674d');
   return v;
 }
 export function initTheme() {

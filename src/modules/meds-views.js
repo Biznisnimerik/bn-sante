@@ -70,7 +70,7 @@ export function rxSection(s, c, v) {
   const mine = c.meds.prescriptions.filter((r) => r.visit_id === v.id);
   const n = c.rxLines || 1, conflict = c.rxConflict;
   const products = (s.products || []).filter((p) => p.status !== 'archived');
-  return html`<section class="card panel"><h2 class="h2">${icon('receipt')} ${t('rx.title')}</h2>
+  return html`<section class="card panel"><h2 class="h2">${icon('rx')} ${t('rx.title')}</h2>
     ${mine.length ? mine.map((r) => rxCard(s, r)) : html`<p class="meta">${t('rx.none')}</p>`}
     ${canClinic(s, 'clinical.write') && v.status !== 'cancelled' ? html`<details class="sheet" ${raw(conflict || c.rxOpen ? 'open' : '')}><summary><b>${t('rx.new')}</b></summary>
       <form class="stack" data-form="cl:rx"><input type="hidden" name="visit" value="${v.id}">

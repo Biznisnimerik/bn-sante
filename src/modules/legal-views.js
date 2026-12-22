@@ -17,6 +17,6 @@ export function legalScreen(doc) {
     <nav class="legal-tabs" aria-label="${t('legal.title')}">${['privacy', 'terms'].map((k) => html`<a href="#/legal/${k}" ${k === doc ? html`aria-current="page"` : ''}>${all[k].title}</a>`)}</nav>
     <article class="card legal-doc"><h1 tabindex="-1">${d.title}</h1><p class="legal-upd">${d.updated}</p><p class="legal-lead">${d.intro}</p>
       ${d.sections.map((s) => html`<section><h2>${s.h}</h2>${(s.p || []).map((x) => html`<p>${x}</p>`)}${s.li ? html`<ul>${s.li.map((x) => html`<li>${x}</li>`)}</ul>` : ''}</section>`)}
-      <section class="legal-contact"><h2>${t('legal.contact')}</h2><p>Biznis Nimerik · <a href="mailto:${SUPPORT}">${SUPPORT}</a> · <a href="https://www.biznimerik.com" target="_blank" rel="noopener">www.biznimerik.com</a></p></section>
+      <section class="legal-contact"><h2>${t('legal.contact')}</h2><p>BizNimerik · <a href="mailto:${SUPPORT}">${SUPPORT}</a> · <a href="https://www.biznimerik.com" target="_blank" rel="noopener">www.biznimerik.com</a></p></section>
     </article></div>`;
 }

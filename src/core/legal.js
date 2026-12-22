@@ -8,11 +8,11 @@ const ht = {
   privacy: {
     title: 'Politik Konfidansyalite',
     updated: 'An aplikasyon depi 5 desanm 2026',
-    intro: 'BN Santé se yon aplikasyon Biznis Nimerik fè pou jere etablisman sante ann Ayiti: famasi, klinik ak lòt sant swen. Paj sa a eksplike ki done nou kenbe, poukisa, ki moun ki ka wè yo, ak ki pwoteksyon espesyal done sante yo genyen.',
+    intro: 'BN Santé se yon aplikasyon BizNimerik fè pou jere etablisman sante ann Ayiti: famasi, klinik ak lòt sant swen. Paj sa a eksplike ki done nou kenbe, poukisa, ki moun ki ka wè yo, ak ki pwoteksyon espesyal done sante yo genyen.',
     sections: [
       { h: '1. Ki moun ki responsab done yo', p: [
         'Etablisman ki kreye kont lan (famasi a, klinik la) responsab done pasyan ak kliyan li yo. Se li ki deside kiyès li anrejistre, poukisa, epi se li ki dwe respekte sekrè medikal la.',
-        'Biznis Nimerik responsab done kont etablisman an (imèl, non, abònman). Pou done pasyan yo, nou aji sèlman pou bay sèvis la, dapre enstriksyon etablisman an. Nou pa itilize yo pou pwòp bezwen nou.'] },
+        'BizNimerik responsab done kont etablisman an (imèl, non, abònman). Pou done pasyan yo, nou aji sèlman pou bay sèvis la, dapre enstriksyon etablisman an. Nou pa itilize yo pou pwòp bezwen nou.'] },
       { h: '2. Ki done nou kolekte', li: [
         'Kont lan: imèl, non etablisman an, vil, kalite etablisman, plan, ak wòl chak manm ekip la.',
         'Jesyon: pwodui, lo, dat ekspirasyon, stock, vant, acha, founisè, depans ak rapò.',
@@ -25,7 +25,7 @@ const ht = {
         'Chak wòl (doktè, enfimyè, resepsyonis, kesye, laboratwa) wè sèlman sa travay li mande.',
         'Chak fwa yon moun louvri yon dosye pasyan, sa ekri nan jounal aksè a. Etablisman an ka verifye kiyès ki gade ki dosye.',
         'Dosye pasyan yo pa kenbe sou telefòn nan pou mòd san entènèt: yo rete sou sèvè a sèlman.',
-        'Verifikasyon an 2 etap disponib pou tout kont nan Paramèt yo (nou rekòmande l fòtman pou pwopriyetè yo); li obligatwa pou administratè Biznis Nimerik.'] },
+        'Verifikasyon an 2 etap disponib pou tout kont nan Paramèt yo (nou rekòmande l fòtman pou pwopriyetè yo); li obligatwa pou administratè BizNimerik.'] },
       { h: '4. Sa nou PA fè', li: [
         'Nou pa vann, nou pa lwe, nou pa pataje done pasyan oswa done etablisman an ak pèsonn pou piblisite.',
         'Nou pa bay done sante a asirans, patwon, bank oswa okenn lòt konpayi.',
@@ -43,7 +43,7 @@ const ht = {
         'Pou vann san entènèt (famasi), yon kopi katalòg pwodui ak vant ki poko senkronize rete sou aparèy la. Si w efase done navigatè a, kopi sa a efase; sa ki sou sèvè a rete.'] },
       { h: '7. Ki moun ki ka wè done yo', li: [
         'Ekip etablisman an: chak moun selon wòl li (gade pwen 3).',
-        'Administratè Biznis Nimerik: sèlman sa ki nesesè pou sipò, abònman ak sekirite. Yo pa louvri dosye medikal pou pwòp kont yo, epi yo respekte konfidansyalite.',
+        'Administratè BizNimerik: sèlman sa ki nesesè pou sipò, abònman ak sekirite. Yo pa louvri dosye medikal pou pwòp kont yo, epi yo respekte konfidansyalite.',
         'Otorite: sèlman si yon lwa ann Ayiti oblije nou, oswa sou demann yon tribinal. N ap avèti etablisman an si lalwa pèmèt sa.'] },
       { h: '8. Konbyen tan nou kenbe done yo', p: [
         'Pandan kont lan ap mache, nou pa efase dosye pasyan, vant ni jounal yo: istwa a dwe rete konplè pou swen ak pou kontwòl.',
@@ -62,7 +62,7 @@ const ht = {
   terms: {
     title: 'Kondisyon Itilizasyon',
     updated: 'An aplikasyon depi 5 desanm 2026',
-    intro: 'Kondisyon sa yo se akò ant etablisman ki itilize BN Santé a ak Biznis Nimerik. Lè w kreye yon kont oswa w itilize app la, ou dakò avè yo.',
+    intro: 'Kondisyon sa yo se akò ant etablisman ki itilize BN Santé a ak BizNimerik. Lè w kreye yon kont oswa w itilize app la, ou dakò avè yo.',
     sections: [
       { h: '1. Sèvis la', p: [
         'BN Santé se yon zouti JESYON pou famasi ak klinik: stock, lo ak ekspirasyon, vant ak kès, acha, finans, ekip, sèvis ak dosye pasyan.',
@@ -90,13 +90,13 @@ const ht = {
         'Eseye kontoune sekirite app la oswa antre nan done yon lòt etablisman.'] },
       { h: '7. Abònman ak peman', li: [
         'Pri ak limit chak plan parèt nan paj Plan yo. Plan gratis la gen limit sou kantite manm ak fonksyon.',
-        'Peman yo verifye pa yon administratè Biznis Nimerik. Plan an aktive lè peman an konfime. Pa voye lajan bay okenn moun ki pa sou paj ofisyèl la.'] },
+        'Peman yo verifye pa yon administratè BizNimerik. Plan an aktive lè peman an konfime. Pa voye lajan bay okenn moun ki pa sou paj ofisyèl la.'] },
       { h: '8. Done ou', p: [
         'Etablisman an rete pwopriyetè done li. Vant ak jounal yo pa ka efase; yon erè korije ak yon operasyon ki parèt klè. Gade Politik Konfidansyalite a pou plis detay.'] },
       { h: '9. Disponiblite', p: [
         'Nou fè tout efò pou app la toujou disponib epi pou done yo pa pèdi, men gen moman antretyen oswa pwoblèm entènèt ki ka rive. Ak plan peye yo, famasi a ka kontinye vann san entènèt; dosye pasyan yo bezwen koneksyon. Chak etablisman dwe gen yon plan sou papye pou kontinye swen si app la pa disponib.'] },
       { h: '10. Limit responsablite', p: [
-        'Nan limit lalwa pèmèt, Biznis Nimerik pa responsab domaj ki soti nan desizyon klinik oswa famasetik, nan done ki pa t kòrèk, nan yon move itilizasyon, oswa nan yon kont ki pa t byen pwoteje.'] },
+        'Nan limit lalwa pèmèt, BizNimerik pa responsab domaj ki soti nan desizyon klinik oswa famasetik, nan done ki pa t kòrèk, nan yon move itilizasyon, oswa nan yon kont ki pa t byen pwoteje.'] },
       { h: '11. Sispansyon ak fèmti', li: [
         'Ou ka sispann itilize app la nenpòt lè epi mande pou fèmen kont ou.',
         'Nou ka sispann yon kont ki itilize pou aktivite ilegal oswa ki mete pasyan oswa lòt itilizatè an danje. Si sa posib, n ap avèti w anvan epi eksplike w poukisa.'] },
@@ -110,11 +110,11 @@ const fr = {
   privacy: {
     title: 'Politique de confidentialité',
     updated: 'En vigueur depuis le 5 décembre 2026',
-    intro: 'BN Santé est une application de Biznis Nimerik pour gérer les établissements de santé en Haïti : pharmacies, cliniques et autres centres de soins. Cette page explique quelles données nous conservons, pourquoi, qui peut les voir, et les protections particulières des données de santé.',
+    intro: 'BN Santé est une application de BizNimerik pour gérer les établissements de santé en Haïti : pharmacies, cliniques et autres centres de soins. Cette page explique quelles données nous conservons, pourquoi, qui peut les voir, et les protections particulières des données de santé.',
     sections: [
       { h: '1. Qui est responsable des données', p: [
         'L’établissement qui crée le compte (pharmacie, clinique) est responsable des données de ses patients et clients. C’est lui qui décide qui il enregistre et pourquoi, et c’est lui qui doit respecter le secret médical.',
-        'Biznis Nimerik est responsable des données du compte de l’établissement (e-mail, nom, abonnement). Pour les données des patients, nous agissons uniquement pour fournir le service, selon les instructions de l’établissement. Nous ne les utilisons pas pour nos propres besoins.'] },
+        'BizNimerik est responsable des données du compte de l’établissement (e-mail, nom, abonnement). Pour les données des patients, nous agissons uniquement pour fournir le service, selon les instructions de l’établissement. Nous ne les utilisons pas pour nos propres besoins.'] },
       { h: '2. Données collectées', li: [
         'Compte : e-mail, nom de l’établissement, ville, type d’établissement, plan et rôle de chaque membre de l’équipe.',
         'Gestion : produits, lots, dates de péremption, stock, ventes, achats, fournisseurs, dépenses et rapports.',
@@ -127,7 +127,7 @@ const fr = {
         'Chaque rôle (médecin, infirmier, réceptionniste, caissier, laboratoire) voit seulement ce que son travail exige.',
         'Chaque ouverture d’un dossier patient est inscrite au journal d’accès. L’établissement peut vérifier qui a consulté quel dossier.',
         'Les dossiers patients ne sont pas conservés sur le téléphone pour le mode hors ligne : ils restent uniquement sur le serveur.',
-        'La vérification en 2 étapes est disponible pour tous les comptes dans les Paramètres (fortement recommandée pour les propriétaires) ; elle est obligatoire pour les administrateurs de Biznis Nimerik.'] },
+        'La vérification en 2 étapes est disponible pour tous les comptes dans les Paramètres (fortement recommandée pour les propriétaires) ; elle est obligatoire pour les administrateurs de BizNimerik.'] },
       { h: '4. Ce que nous ne faisons PAS', li: [
         'Nous ne vendons, ne louons et ne partageons pas les données des patients ou de l’établissement à des fins publicitaires.',
         'Nous ne transmettons pas les données de santé aux assureurs, employeurs, banques ou autres entreprises.',
@@ -145,7 +145,7 @@ const fr = {
         'Pour vendre hors ligne (pharmacie), une copie du catalogue et des ventes non encore synchronisées reste sur l’appareil. Si vous effacez les données du navigateur, cette copie est effacée ; ce qui est sur le serveur reste.'] },
       { h: '7. Qui peut voir les données', li: [
         'L’équipe de l’établissement : chacun selon son rôle (voir le point 3).',
-        'Les administrateurs de Biznis Nimerik : uniquement ce qui est nécessaire pour le support, l’abonnement et la sécurité. Ils n’ouvrent pas les dossiers médicaux pour leur propre compte et respectent la confidentialité.',
+        'Les administrateurs de BizNimerik : uniquement ce qui est nécessaire pour le support, l’abonnement et la sécurité. Ils n’ouvrent pas les dossiers médicaux pour leur propre compte et respectent la confidentialité.',
         'Les autorités : uniquement si une loi haïtienne nous y oblige ou sur décision de justice. Nous préviendrons l’établissement si la loi le permet.'] },
       { h: '8. Durée de conservation', p: [
         'Tant que le compte est actif, nous n’effaçons ni les dossiers patients, ni les ventes, ni les journaux : l’historique doit rester complet pour les soins et les contrôles.',
@@ -164,7 +164,7 @@ const fr = {
   terms: {
     title: 'Conditions d’utilisation',
     updated: 'En vigueur depuis le 5 décembre 2026',
-    intro: 'Ces conditions constituent l’accord entre l’établissement qui utilise BN Santé et Biznis Nimerik. En créant un compte ou en utilisant l’application, vous les acceptez.',
+    intro: 'Ces conditions constituent l’accord entre l’établissement qui utilise BN Santé et BizNimerik. En créant un compte ou en utilisant l’application, vous les acceptez.',
     sections: [
       { h: '1. Le service', p: [
         'BN Santé est un outil de GESTION pour pharmacies et cliniques : stock, lots et péremptions, ventes et caisse, achats, finances, équipe, services et dossiers patients.',
@@ -192,13 +192,13 @@ const fr = {
         'Tenter de contourner la sécurité de l’application ou d’accéder aux données d’un autre établissement.'] },
       { h: '7. Abonnement et paiement', li: [
         'Les prix et limites de chaque plan figurent sur la page Plans. Le plan gratuit est limité en nombre de membres et en fonctions.',
-        'Les paiements sont vérifiés par un administrateur de Biznis Nimerik. Le plan est activé une fois le paiement confirmé. N’envoyez d’argent à personne en dehors de la page officielle.'] },
+        'Les paiements sont vérifiés par un administrateur de BizNimerik. Le plan est activé une fois le paiement confirmé. N’envoyez d’argent à personne en dehors de la page officielle.'] },
       { h: '8. Vos données', p: [
         'L’établissement reste propriétaire de ses données. Les ventes et les journaux ne peuvent pas être effacés ; une erreur se corrige par une opération visible. Voir la Politique de confidentialité pour plus de détails.'] },
       { h: '9. Disponibilité', p: [
         'Nous faisons tout notre possible pour que l’application reste disponible et que les données ne soient jamais perdues, mais des maintenances ou des problèmes de réseau peuvent survenir. Avec les plans payants, la pharmacie peut continuer à vendre hors ligne ; les dossiers patients nécessitent une connexion. Chaque établissement doit disposer d’une procédure papier pour poursuivre les soins si l’application est indisponible.'] },
       { h: '10. Limitation de responsabilité', p: [
-        'Dans les limites permises par la loi, Biznis Nimerik n’est pas responsable des dommages résultant de décisions cliniques ou pharmaceutiques, de données inexactes, d’une mauvaise utilisation ou d’un compte mal protégé.'] },
+        'Dans les limites permises par la loi, BizNimerik n’est pas responsable des dommages résultant de décisions cliniques ou pharmaceutiques, de données inexactes, d’une mauvaise utilisation ou d’un compte mal protégé.'] },
       { h: '11. Suspension et fermeture', li: [
         'Vous pouvez cesser d’utiliser l’application à tout moment et demander la fermeture de votre compte.',
         'Nous pouvons suspendre un compte utilisé pour une activité illégale ou qui met en danger des patients ou d’autres utilisateurs. Lorsque c’est possible, nous vous prévenons avant et vous expliquons pourquoi.'] },
@@ -212,11 +212,11 @@ const en = {
   privacy: {
     title: 'Privacy Policy',
     updated: 'Effective December 5, 2026',
-    intro: 'BN Santé is an app by Biznis Nimerik for running healthcare facilities in Haiti: pharmacies, clinics and other care centers. This page explains what data we keep, why, who can see it, and the special protections for health data.',
+    intro: 'BN Santé is an app by BizNimerik for running healthcare facilities in Haiti: pharmacies, clinics and other care centers. This page explains what data we keep, why, who can see it, and the special protections for health data.',
     sections: [
       { h: '1. Who is responsible for the data', p: [
         'The facility that creates the account (pharmacy, clinic) is responsible for its patients’ and customers’ data. It decides whom it records and why, and it must respect medical confidentiality.',
-        'Biznis Nimerik is responsible for the facility’s account data (email, name, subscription). For patient data, we act only to provide the service, following the facility’s instructions. We do not use it for our own purposes.'] },
+        'BizNimerik is responsible for the facility’s account data (email, name, subscription). For patient data, we act only to provide the service, following the facility’s instructions. We do not use it for our own purposes.'] },
       { h: '2. What data we collect', li: [
         'Account: email, facility name, city, facility type, plan, and the role of each team member.',
         'Operations: products, batches, expiry dates, stock, sales, purchases, suppliers, expenses and reports.',
@@ -229,7 +229,7 @@ const en = {
         'Each role (doctor, nurse, receptionist, cashier, lab) sees only what its work requires.',
         'Every time someone opens a patient record, it is written to the access log. The facility can check who viewed which record.',
         'Patient records are not kept on the phone for offline mode: they stay on the server only.',
-        'Two-step verification is available to every account in Settings (strongly recommended for owners); it is mandatory for Biznis Nimerik administrators.'] },
+        'Two-step verification is available to every account in Settings (strongly recommended for owners); it is mandatory for BizNimerik administrators.'] },
       { h: '4. What we do NOT do', li: [
         'We do not sell, rent or share patient or facility data for advertising.',
         'We do not give health data to insurers, employers, banks or any other company.',
@@ -247,7 +247,7 @@ const en = {
         'To sell offline (pharmacy), a copy of the product catalog and unsynced sales stays on the device. If you clear the browser data, that copy is erased; what is on the server remains.'] },
       { h: '7. Who can see the data', li: [
         'The facility’s team: each person according to their role (see point 3).',
-        'Biznis Nimerik administrators: only what is needed for support, subscriptions and security. They do not open medical records for their own purposes and they respect confidentiality.',
+        'BizNimerik administrators: only what is needed for support, subscriptions and security. They do not open medical records for their own purposes and they respect confidentiality.',
         'Authorities: only if a Haitian law requires it or under a court order. We will notify the facility if the law allows.'] },
       { h: '8. How long we keep data', p: [
         'While the account is active, we do not delete patient records, sales or logs: the history must stay complete for care and for audits.',
@@ -266,7 +266,7 @@ const en = {
   terms: {
     title: 'Terms of Use',
     updated: 'Effective December 5, 2026',
-    intro: 'These terms are the agreement between the facility using BN Santé and Biznis Nimerik. By creating an account or using the app, you accept them.',
+    intro: 'These terms are the agreement between the facility using BN Santé and BizNimerik. By creating an account or using the app, you accept them.',
     sections: [
       { h: '1. The service', p: [
         'BN Santé is a MANAGEMENT tool for pharmacies and clinics: stock, batches and expiry, sales and cash register, purchasing, finances, team, services and patient records.',
@@ -294,13 +294,13 @@ const en = {
         'Trying to bypass the app’s security or access another facility’s data.'] },
       { h: '7. Subscription and payment', li: [
         'The prices and limits of each plan appear on the Plans page. The free plan is limited in team size and features.',
-        'Payments are verified by a Biznis Nimerik administrator. The plan is activated once the payment is confirmed. Never send money to anyone outside the official page.'] },
+        'Payments are verified by a BizNimerik administrator. The plan is activated once the payment is confirmed. Never send money to anyone outside the official page.'] },
       { h: '8. Your data', p: [
         'The facility remains the owner of its data. Sales and logs cannot be deleted; a mistake is corrected with a visible operation. See the Privacy Policy for details.'] },
       { h: '9. Availability', p: [
         'We do our best to keep the app available and never lose data, but maintenance or network problems can happen. With paid plans, the pharmacy can keep selling offline; patient records need a connection. Every facility should have a paper procedure to continue care if the app is unavailable.'] },
       { h: '10. Limitation of liability', p: [
-        'To the extent the law allows, Biznis Nimerik is not liable for damage resulting from clinical or pharmaceutical decisions, inaccurate data, misuse, or a poorly protected account.'] },
+        'To the extent the law allows, BizNimerik is not liable for damage resulting from clinical or pharmaceutical decisions, inaccurate data, misuse, or a poorly protected account.'] },
       { h: '11. Suspension and closure', li: [
         'You can stop using the app at any time and ask to close your account.',
         'We may suspend an account used for illegal activity or that puts patients or other users at risk. Where possible, we will warn you first and explain why.'] },

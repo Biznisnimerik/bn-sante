@@ -1,20 +1,20 @@
 /* Sèl kote koulè, espas ak fòm yo defini. Baz: modèl UI ki apwouve a. */
 :root{
-  /* Nivo 1 — koulè brit yo (imaj referans la) */
-  --navy-900:#122c4a; --navy-700:#1f3f63; --steel-600:#3a5f7e; --steel-500:#4c7699;
-  --teal-600:#34707f; --teal-400:#6aa6b3; --teal-200:#b9dce1; --teal-100:#d9ecef;
-  --mist-100:#e6eff4; --mist-50:#f3f8fa; --white:#fff;
+  /* Nivo 1 — koulè brit yo (vèt medikal depi 2026-12-22; non navy/steel/teal yo rete pou konpozan yo pa chanje) */
+  --navy-900:#083122; --navy-700:#0b4731; --steel-600:#1f674d; --steel-500:#2c7f61;
+  --teal-600:#1d7555; --teal-400:#3faf86; --teal-200:#9be5ca; --teal-100:#caf1e3;
+  --mist-100:#d7f4e9; --mist-50:#edfaf6; --white:#fff;
   /* Nivo 2 — wòl yo: se sa yo konpozan yo sipoze itilize */
-  --text:var(--navy-900); --muted:#56697d; --line:#dbe6ec;
+  --text:var(--navy-900); --muted:#4c6e62; --line:#ccece0;
   --primary:var(--steel-600); --primary-strong:var(--navy-700); --accent:var(--teal-600);
   --surface:var(--white); --surface-soft:var(--mist-100); --surface-input:var(--mist-50);
   --ok:#216b4b; --ok-bg:#e1f3ea; --warn:#80530a; --warn-bg:#fcefd5; --danger:#a52f35; --danger-bg:#fbe5e6;
   --grad-header:linear-gradient(150deg,var(--steel-600),var(--teal-600));
   /* Fòm ak lonbraj: 3 wotè */
   --r-sm:12px; --r-md:18px; --r-lg:28px; --r-pill:999px;
-  --shadow-card:0 1px 2px rgba(18,44,74,.05),0 10px 24px -16px rgba(26,64,92,.42);
-  --shadow-raised:0 2px 4px rgba(18,44,74,.06),0 18px 32px -18px rgba(26,64,92,.5);
-  --shadow-float:0 22px 44px -22px rgba(18,44,74,.55);
+  --shadow-card:0 1px 2px rgba(8,49,34,.05),0 10px 24px -16px rgba(11,70,48,.42);
+  --shadow-raised:0 2px 4px rgba(8,49,34,.06),0 18px 32px -18px rgba(11,70,48,.5);
+  --shadow-float:0 22px 44px -22px rgba(8,49,34,.55);
   /* Mouvman */
   --dur-press:120ms; --dur-ui:200ms; --dur-enter:360ms;
   --ease:cubic-bezier(.2,.75,.25,1); --ease-spring:cubic-bezier(.34,1.4,.5,1);
@@ -29,10 +29,10 @@
 @font-face{font-family:Poppins;font-weight:700;font-display:swap;src:url(../../public/fonts/poppins-latin-700-normal.woff2) format("woff2")}
 /* Mòd nwa: menm wòl yo, lòt valè */
 [data-theme=dark]{color-scheme:dark;
-  --mist-100:#132131; --mist-50:#0f1b28; --teal-100:#16303a;
-  --text:#e4edf4; --muted:#9db0c2; --line:#24374a;
-  --primary:#3d7299; --primary-strong:#6aa0c6; --btn-bg-hover:#2f5a7a; --accent:#6aa6b3;
-  --surface:#15212f; --surface-soft:#1a2939; --surface-input:#101b27;
+  --mist-100:#08241a; --mist-50:#061e16; --teal-100:#0b3325;
+  --text:#cff4e6; --muted:#8bb7a7; --line:#143c2e;
+  --primary:#1d7c59; --primary-strong:#25ae7c; --btn-bg-hover:#156246; --accent:#3faf86;
+  --surface:#0a251b; --surface-soft:#0e2e22; --surface-input:#071e16;
   --ok:#7fd3a8; --ok-bg:#15372a; --warn:#f2c26b; --warn-bg:#3a2c12; --danger:#f29a9e; --danger-bg:#3d1b1e;
   --shadow-card:0 1px 2px rgba(0,0,0,.3),0 10px 24px -16px rgba(0,0,0,.7);
   --shadow-raised:0 2px 4px rgba(0,0,0,.3),0 18px 32px -18px rgba(0,0,0,.75);

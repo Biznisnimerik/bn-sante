@@ -415,7 +415,7 @@ export async function start(makeBackend, { preview = false } = {}) {
   let storageFailed = false;
   try { await loadLocalData(); }
   catch (err) { console.error(err); storageFailed = true; }
-  const splash = bnSplash({ name: 'BN Santé', colors: ['#2f5270', '#8fe3d6', '#5fa3cf'], lang: getLang() }), started = performance.now();
+  const splash = bnSplash({ name: 'BN Santé', colors: ['#175941', '#75e8be', '#1db17b'], lang: getLang() }), started = performance.now();
   backend = { ...makeBackend(), preview };
   backend.onAuth((event) => {
     if (event === 'PASSWORD_RECOVERY') showAuth('password');

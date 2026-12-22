@@ -149,7 +149,7 @@ function list(a) {
     <form class="card search" data-form="adminSearch"><span class="sr-only">${t('admin.search')}</span><input name="q" type="search" maxlength="120" placeholder="${t('admin.search')}" aria-label="${t('admin.search')}" value="${a.search}"><button class="btn">${t('admin.find')}</button></form>
     ${a.loading ? html`<p class="card empty">${t('auth.wait')}</p>` : a.rows.length ? html`<p class="meta">${t('adm.total', { n: total })}</p>
       <ul class="list adm-list">${a.rows.map((p) => html`<li><button class="card row adm-row" data-admin="open" data-value="${p.id}">
-        <span class="adm-avatar ${p.kind === 'clinic' ? 'clinic' : ''}">${icon(p.kind === 'clinic' ? 'pulse' : 'care')}</span>
+        <span class="adm-avatar ${p.kind === 'clinic' ? 'clinic' : ''}">${icon(p.kind === 'clinic' ? 'stetho' : 'medicines')}</span>
         <span class="grow"><b>${p.name}</b><span class="meta">${t(`kind.${p.kind || 'pharmacy'}`)} · ${place(p)}</span><span class="meta wrapword">${p.owner_email}</span><span class="meta">${subscription(p)}</span></span>${badge(p.verification)}</button></li>`)}</ul>
       <div class="pager"><button class="btn ghost" data-admin="page" data-value="${a.offset - PAGE}" ${raw(a.offset ? '' : 'disabled')}>${t('admin.prev')}</button>
         <button class="btn ghost" data-admin="page" data-value="${a.offset + PAGE}" ${raw(a.offset + PAGE < total ? '' : 'disabled')}>${t('admin.next')}</button></div>`
@@ -161,7 +161,7 @@ function detail(a) {
   const states = ['verified', 'rejected', 'suspended'].filter((v) => v !== p.verification);
   const u = x?.usage || {}, cur = x || p;
   return html`<button class="btn ghost back" data-admin="back">${icon('back')} ${t('admin.back')}</button>
-    <section class="card adm-panel adm-est-head"><span class="adm-avatar big ${p.kind === 'clinic' ? 'clinic' : ''}">${icon(p.kind === 'clinic' ? 'pulse' : 'care')}</span>
+    <section class="card adm-panel adm-est-head"><span class="adm-avatar big ${p.kind === 'clinic' ? 'clinic' : ''}">${icon(p.kind === 'clinic' ? 'stetho' : 'medicines')}</span>
       <div class="grow"><div class="section-head"><h2 class="h2">${p.name}</h2>${badge(p.verification)}</div>
         <p><span class="tag">${t(`kind.${p.kind || 'pharmacy'}`)}</span> ${place(p)}</p><p class="meta wrapword">${p.owner_email}</p>
         <p class="meta">${subscription(cur)}${cur.valid_until ? ` (${t('plan.until', { d: day(cur.valid_until) })})` : ''}</p>
