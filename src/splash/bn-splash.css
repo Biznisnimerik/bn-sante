@@ -1,0 +1,28 @@
+/* BizNimerik splash, shared by every app. Source: Desktop/BizNimerik Splash. Change it there, then copy. */
+@property --hole{syntax:'<length>';inherits:false;initial-value:0px}
+.bns{position:fixed;inset:0;z-index:1000;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--b);color:#fff;text-align:center;overflow:hidden;font-family:"IBM Plex Sans",system-ui,sans-serif}
+.bns .stage{position:relative;width:clamp(190px,46cqmin,400px);aspect-ratio:851/746;perspective:1100px;transform-origin:37.6% 67%;animation:bns-cam 1.7s 1s cubic-bezier(.65,0,.15,1) both}
+.bns .obj{position:absolute;inset:0;transform-style:preserve-3d;animation:bns-turn 1.9s 1s cubic-bezier(.5,0,.1,1) both}
+.bns svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bns .side{fill:color-mix(in srgb,var(--a) 62%,var(--b));transform:translateZ(calc(var(--z)*3px));animation:bns-in .3s 1.35s both,bns-out .3s 2.6s forwards}
+.bns .bn{fill:#fff}.bns .dot{fill:var(--a);transform-box:fill-box;transform-origin:center;animation:bns-sun 1s cubic-bezier(.75,0,.15,1) both}
+.bns .r{position:absolute;left:37.6%;top:67%;width:var(--w);height:var(--w);margin:calc(var(--w)/-2) 0 0 calc(var(--w)/-2);border-radius:50%;animation:bns-ring 2.2s cubic-bezier(.15,.7,.2,1) both}
+.bns .r1{--w:62cqmax;background:color-mix(in srgb,var(--c) 62%,var(--b));animation-delay:.75s}.bns .r2{--w:105cqmax;background:color-mix(in srgb,var(--c) 38%,var(--b));animation-delay:.6s}.bns .r3{--w:160cqmax;background:color-mix(in srgb,var(--c) 18%,var(--b));animation-delay:.45s}
+.bns .s1,.bns .s2,.bns .s3{stroke-dasharray:1 1;stroke-dashoffset:1;animation:bns-draw .5s cubic-bezier(.6,0,.3,1) forwards}
+.bns .s2{animation-delay:.65s}.bns .s1{animation-delay:.75s}.bns .s3{animation-delay:.95s}.bns .all{animation:bns-in .1s 1.4s both}
+.bns .light{animation:bns-light .9s 2.15s ease-in-out both}
+.bns h1{position:relative;margin:clamp(22px,5cqmin,44px) 0 0;font-size:clamp(36px,9.5cqmin,84px);line-height:1.1;font-weight:700;letter-spacing:-.025em;overflow:hidden;white-space:nowrap}
+.bns h1 span{display:inline-block;animation:bns-rise .7s calc(1.95s + var(--i)*.035s) cubic-bezier(.2,.9,.2,1) both}
+.bns p{position:relative;margin:10px 0 0;font-size:clamp(16px,2.9cqmin,24px);font-weight:500;color:var(--a);animation:bns-in .7s 2.5s both}
+.bns.off{-webkit-mask:radial-gradient(circle at var(--cx,50%) var(--cy,46%),transparent var(--hole),#000 calc(var(--hole) + 1px));mask:radial-gradient(circle at var(--cx,50%) var(--cy,46%),transparent var(--hole),#000 calc(var(--hole) + 1px));animation:bns-open .85s cubic-bezier(.7,0,.25,1) forwards;pointer-events:none}
+@keyframes bns-sun{from{transform:scale(60)}}@keyframes bns-cam{from{transform:translateY(9cqh) scale(1.75)}}
+@keyframes bns-turn{0%{transform:none}38%{transform:rotateY(-46deg) rotateX(14deg)}to{transform:none}}
+@keyframes bns-ring{from{transform:scale(0)}}@keyframes bns-draw{to{stroke-dashoffset:0}}@keyframes bns-in{from{opacity:0}}@keyframes bns-out{to{opacity:0}}
+@keyframes bns-light{to{transform:translateX(1500px)}}@keyframes bns-rise{from{transform:translateY(110%)}}@keyframes bns-open{to{--hole:150vmax}}
+
+.bns .stage,.bns h1,.bns p{z-index:1}.bns .stage:first-child{z-index:0;margin-bottom:calc(clamp(190px,46cqmin,400px)*-.8766)}
+@container (max-aspect-ratio:4/5){.bns .stage{width:min(60cqw,420px)}.bns .stage:first-child{margin-bottom:calc(min(60cqw,420px)*-.8766)}.bns h1{font-size:min(13.5cqw,84px)}.bns p{font-size:min(5cqw,26px)}}
+/* already seen this session: the finished picture at once, then the app */
+.bns.short *{animation-duration:.01s!important;animation-delay:0s!important}
+@media(prefers-reduced-motion:reduce){.bns *{animation:none!important}.bns .side,.bns .light{display:none}.bns .s1,.bns .s2,.bns .s3{stroke-dashoffset:0}.bns.off{animation:none;opacity:0}}
+@media print{.bns{display:none}}

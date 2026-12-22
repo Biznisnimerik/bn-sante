@@ -35,6 +35,7 @@ import { billingScreen, createBillingController } from './modules/billing.js';
 import { rxScreen } from './modules/meds-views.js';
 import { labScreen } from './modules/lab-views.js';
 import { vaxScreen, reportScreen } from './modules/vax-views.js';
+import { bnSplash } from './splash/bn-splash.js';
 import { supportScreen, createSubscribeController } from './modules/subscribe.js';
 
 const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans', patients: 'patients', services: 'services', queue: 'queue', appointments: 'appointments', security: 'security', billing: 'billing', support: 'support', rx: 'rx', lab: 'lab', vax: 'vax', report: 'report' };
@@ -411,10 +412,10 @@ window.addEventListener('beforeinstallprompt', (e) => {
 
 export async function start(makeBackend, { preview = false } = {}) {
   initTheme();
-  const started = performance.now();
   let storageFailed = false;
   try { await loadLocalData(); }
   catch (err) { console.error(err); storageFailed = true; }
+  const splash = bnSplash({ name: 'BN Santé', colors: ['#2f5270', '#8fe3d6', '#5fa3cf'], lang: getLang() }), started = performance.now();
   backend = { ...makeBackend(), preview };
   backend.onAuth((event) => {
     if (event === 'PASSWORD_RECOVERY') showAuth('password');
@@ -422,8 +423,8 @@ export async function start(makeBackend, { preview = false } = {}) {
   });
   try { await enter(); }
   catch (err) { console.error(err); await showAuth('login', { error: 'error.generic' }); }
-  const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.max(0, 1100 - (performance.now() - started));
-  setTimeout(() => { $('#splash').classList.add('done'); playEnter($('#main')); }, wait);
+  const wait = Math.max(0, splash.min - (performance.now() - started));
+  setTimeout(() => { $('#splash').classList.add('done'); splash.done(); playEnter($('#main')); }, wait);
   if (storageFailed) toast(t('err.storage'));
   if (!preview) registerServiceWorker().catch((e) => console.warn('Service worker', e));
 }

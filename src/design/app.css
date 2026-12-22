@@ -134,14 +134,9 @@ a{color:inherit;text-decoration:none}
 .toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .toast button{color:var(--teal-200);font-weight:600}
 
-/* ---- Moman prensipal la: batman kè ki ouvri app la ---- */
-.splash{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:12px;background:radial-gradient(circle at 50% 38%,#fff,var(--mist-100) 55%,var(--teal-200));transition:opacity .45s,visibility .45s}
-.splash.done{opacity:0;visibility:hidden}
-.splash img{width:112px;height:112px;border-radius:28px;box-shadow:var(--shadow-float);animation:rise .7s var(--ease) both}
-.splash strong{font-size:27px;font-weight:700;letter-spacing:-.01em}
-.splash p{color:var(--muted);font-size:14px}
-.splash svg{width:230px;height:50px;fill:none;stroke:var(--teal-600);stroke-width:2.2;stroke-linejoin:round}
-.splash path{stroke-dasharray:420;stroke-dashoffset:420;animation:draw 1.15s .2s ease-in-out forwards}
+/* ---- Koulè splash la anvan JavaScript chaje; mouvman an nan src/splash ---- */
+.splash{position:fixed;inset:0;z-index:80;background:#2f5270}
+.splash.done{display:none}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.9)}}
 .bump{animation:bump .36s var(--ease)}
