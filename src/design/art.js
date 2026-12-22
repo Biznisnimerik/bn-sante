@@ -13,5 +13,4 @@ export const productArt = (kind, tone) => {
   const [a, b] = TONES[tone] || TONES.teal;
   return raw(`<svg viewBox="0 0 120 98" aria-hidden="true">${shadow}${(SHAPES[kind] || SHAPES.box)(a, b)}</svg>`);
 };
-export const bannerArt = raw(`<svg viewBox="0 0 112 104" aria-hidden="true"><ellipse cx="56" cy="96" rx="48" ry="6" fill="#06271b" opacity=".25"/><rect x="40" y="10" width="34" height="14" rx="4" fill="#c0eedd"/><rect x="32" y="22" width="50" height="72" rx="12" fill="#fff"/><rect x="32" y="42" width="50" height="34" fill="#0b4731"/>${cross(57, 59, 21, '#9be5ca')}<g transform="rotate(-32 24 78)"><rect x="4" y="70" width="42" height="18" rx="9" fill="#fff"/><path fill="#3faf86" d="M25 70h12a9 9 0 0 1 0 18H25Z"/></g><circle cx="94" cy="80" r="13" fill="#ddf6ec"/><path stroke="#91d4bc" stroke-width="2" d="m85 87 18-14"/></svg>`);
 export const ecgPath = 'M0 25H70l9-10 8 10h16l8-22 11 42 9-27 7 7h20l8-9 9 9H230';

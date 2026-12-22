@@ -16,6 +16,10 @@ for (const n of [64, 192]) {
   // nan JavaScript la, adrès yo anndan "template literals"
   js = `var BN_ICON_${n}="${data}";` + js.replaceAll(`public/icons/icon-${n}.png`, `\${BN_ICON_${n}}`);
 }
+// objè 3D yo: "public/art/${name}.webp" vin yon tablo done anndan paj la
+const ART = {};
+for (const n of ['famasi', 'klinik', 'sante', 'medikaman']) ART[n] = await uri(`public/art/${n}.webp`, 'image/webp');
+js = `var BN_ART=${JSON.stringify(ART)};` + js.replace(/public\/art\/\$\{(\w+)\}\.webp/g, '${BN_ART[$1]}');
 await mkdir(new URL('preview/out/', root), { recursive: true });
 await writeFile(new URL('preview/out/bn-sante-apercu.html', root),
   `<meta charset="utf-8">

@@ -39,6 +39,8 @@ export const syncPill = (s) => {
     ${s.queue.review ? html`<a class="pill demo" href="#/sell/sync">${t('sync.conflict', { n: s.queue.review })}</a>` : ''}`;
 };
 export const themeButton = () => html`<button type="button" class="iconbtn themebtn" data-darkmode aria-pressed="${String(theme() === 'dark')}" aria-label="${t('theme.toggle')}" title="${t('theme.toggle')}">${icon(theme() === 'dark' ? 'sun' : 'moon')}</button>`;
+// Objè 3D: imaj ki deja rann (scripts/art3d), dekorasyon sèlman.
+export const art3d = (name, cls = '') => html`<img class="art3d ${cls}" src="public/art/${name}.webp" alt="" width="480" height="480" decoding="async">`;
 export const appbar = (s, title, sub, back) => html`<header class="appbar">
   <svg class="ecg" viewBox="0 0 230 50" preserveAspectRatio="none" aria-hidden="true"><path d="${raw(ecgPath)}" vector-effect="non-scaling-stroke"/></svg>
   <div class="appbar-row">${back ? html`<a class="iconbtn" href="${back}" aria-label="${t('inv.back')}">${icon('back')}</a>` : html`<img src="public/icons/icon-64.png" alt="BN Santé" width="42" height="42">`}

@@ -7,7 +7,7 @@ import { stockState } from '../core/stock-status.js';
 import { expiryAlerts } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
 import { canClinic } from './clinic-views.js';
-import { appbar, statusline, skeleton } from './ui.js';
+import { appbar, art3d, statusline, skeleton } from './ui.js';
 
 const TZ = 'America/Port-au-Prince';
 const OPEN = ['waiting', 'triaged', 'in_consult'];
@@ -31,7 +31,26 @@ const PULSE = 'M0 40 H70 l8 -6 l6 6 H120 l6 -26 l8 46 l7 -32 l5 12 H210 l7 -5 l6
 
 function stat(key, value, label, ic, href, tone = '') {
   const body = html`<span class="hs-ico">${icon(ic)}</span><b class="hs-num" data-count="${key}:${value}">${value}</b><span class="hs-label">${label}</span>`;
-  return href ? html`<a class="hs ${tone}" href="${href}">${body}</a>` : html`<div class="hs ${tone}">${body}</div>`;
+  return href ? html`<a class="hs ${tone}" href="${href}" ${key === 'low' ? html`data-low` : ''}>${body}</a>` : html`<div class="hs ${tone}">${body}</div>`;
+}
+
+// Gwo banyè akèy la: menm bagay pou klinik ak famasi
+function banner(n, art, lead, stats) {
+  return html`<section class="care-hero" aria-labelledby="hero-title">
+    <svg class="hero-pulse" viewBox="0 0 460 60" preserveAspectRatio="none" aria-hidden="true"><path d="${raw(PULSE)}"/></svg>
+    <div class="hero-head"><div><p class="hero-date">${dateLabel(n)}</p>
+      <h2 id="hero-title">${greeting(n.hour)}</h2>
+      <p class="ch-lead">${lead}</p></div>${art3d(art)}</div>
+    ${stats ? html`<div class="hero-stats">${stats}</div>` : ''}
+  </section>`;
+}
+export function pharmacyHero(s, low, alerts) {
+  const ready = Boolean(s.inv.data), v = (x) => (ready ? x : '·');
+  return banner(haitiNow(), 'famasi', ready ? t(!s.products.length ? 'inv.emptyCatalog' : low ? 'home.bannerText' : 'home.stockOk', { n: low }) : '', html`
+    ${stat('prod', v(s.products.length), t('home.prodCount'), 'medicines', '#/stock')}
+    ${stat('low', v(low), t('home.lowCount'), 'stock', '#/stock', low ? 'alert' : '')}
+    ${stat('exp', v(alerts), t('home.expShort'), 'clock', '#/stock/expiry', alerts ? 'alert' : '')}
+    ${can(s.account?.role || 'owner', 'sales.create') ? stat('sell', t('nav.sell'), t('home.newSale'), 'cart', '#/sell') : ''}`);
 }
 
 function hero(s, canSee) {
@@ -45,17 +64,12 @@ function hero(s, canSee) {
   const emerg = open.filter((v) => v.is_emergency).length;
   const ready = Boolean(c.queue);
   const dash = (v) => (ready ? v : '·');
-  return html`<section class="care-hero" aria-labelledby="hero-title">
-    <svg class="hero-pulse" viewBox="0 0 460 60" preserveAspectRatio="none" aria-hidden="true"><path d="${raw(PULSE)}"/></svg>
-    <div class="hero-head"><p class="hero-date">${dateLabel(n)}</p>
-      <h2 id="hero-title">${greeting(n.hour)}</h2>
-      <p class="ch-lead">${canSee ? t(emerg ? 'home.leadEmergency' : open.length ? 'home.leadBusy' : 'home.leadCalm', { n: open.length, e: emerg }) : t('home.leadStaff')}</p></div>
-    ${canSee ? html`<div class="hero-stats">
+  const lead = canSee ? t(emerg ? 'home.leadEmergency' : open.length ? 'home.leadBusy' : 'home.leadCalm', { n: open.length, e: emerg }) : t('home.leadStaff');
+  return banner(n, 'klinik', lead, canSee ? html`
       ${stat('open', dash(open.length), t('home.stWaiting'), 'clock', '#/queue')}
       ${stat('emerg', dash(emerg), t('home.stEmergency'), 'siren', '#/queue', emerg ? 'alert' : '')}
       ${stat('appt', booked ?? '·', t('home.stAppts'), 'calendar', '#/appointments')}
-      ${stat('done', dash(done), t('home.stDone'), 'check', '#/queue')}</div>` : ''}
-  </section>`;
+      ${stat('done', dash(done), t('home.stDone'), 'check', '#/queue')}` : '');
 }
 
 function triageMix(open) {

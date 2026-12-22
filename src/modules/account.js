@@ -5,7 +5,7 @@ import { ROLES_FOR } from '../core/permissions.js';
 import { formatMoney } from '../core/money.js';
 import { ecgPath } from '../design/art.js';
 import { icon } from '../design/icons.js';
-import { appbar, formatDate, themeButton } from './ui.js';
+import { appbar, art3d, formatDate, themeButton } from './ui.js';
 import { captchaOn } from './captcha.js';
 import { KINDS, CYCLES, planAmount, monthPrice, tierOf, plansFor, DEFAULT_PLANS } from '../core/plans.js';
 
@@ -25,7 +25,7 @@ const shell = (title, lead, body, view = '') => html`<div class="auth">
   <section class="auth-hero"><div class="auth-top"><span class="auth-brand"><img src="public/icons/icon-64.png" alt="" width="34" height="34">BN Santé</span><span class="auth-tools">${themeButton()}${langBar()}</span></div>
     <p class="hero-title">${t('hero.title')}</p><p class="hero-lead">${t('hero.lead')}</p>
     <ul class="hero-points">${['p1', 'p2', 'p3'].map((k) => html`<li>${icon('check')}<span>${t(`hero.${k}`)}</span></li>`)}</ul>
-    <div class="hero-deco" aria-hidden="true"><i class="d-cross"></i><i class="d-cross s"></i><i class="d-capsule"></i><i class="d-heart"></i><i class="d-ring"></i></div>
+    ${art3d('sante', 'hero-art')}
     <svg class="hero-ecg" viewBox="0 0 230 50" aria-hidden="true"><path d="${raw(ecgPath)}"/></svg></section>
   <main class="auth-panel"><div class="card auth-card">${tabs(view)}<h1 tabindex="-1">${title}</h1>${lead ? html`<p class="meta">${lead}</p>` : ''}${body}
     <p class="meta auth-legal">${t('hero.legal')} <a href="#/legal/terms">${t('legal.terms')}</a> · <a href="#/legal/privacy">${t('legal.privacy')}</a></p></div></main></div>`;
@@ -103,7 +103,7 @@ const planFeatures = (p) => {
   if (f.offline) out.push('offline');
   if (f.forecast) out.push('forecast');
   if (f.scan && f.scan !== 'none') out.push('scan');
-  if (f.multi_branch) out.push('branches');
+  // multi_branch: ekran siksisal yo poko egziste, kidonk nou pa pwomèt li isit la
   return out;
 };
 export const planName = (code) => t(`plan.${tierOf(code)}`);

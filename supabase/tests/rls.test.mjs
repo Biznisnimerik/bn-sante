@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql', '0026_vaccine_source.sql', '0027_drop_kapital_leftovers.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql', '0026_vaccine_source.sql', '0027_drop_kapital_leftovers.sql', '0028_bn_enterprise_link.sql', '0029_basic_full_access.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -170,12 +170,13 @@ test('yon sèl esè gratis pa kont', async () => {
   const id = (await as(s.owner, `select create_establishment('Dezyèm', 1) id`))[0].id;
   assert.equal((await ent({ ...s, id })).status, 'read_only');
 });
-test('Basic: 5 kont, san entènèt, yon sèl siksisal', async () => {
+test('Basic: 5 kont, tout fonksyon yo', async () => {
   const s = await shop(); await expire(s); await pay(s, 'basic');
   for (let i = 0; i < 4; i++) await add(s);
   await assert.rejects(add(s), /Limit itilizatè/);
   await as(s.owner, `select set_offline_register($1,'Kès')`, [s.id]);
-  await denied(as(s.owner, `insert into branches (establishment_id,name) values ($1,'De')`, [s.id]));
+  await as(s.owner, `insert into branches (establishment_id,name) values ($1,'De')`, [s.id]);
+  assert.equal((await ent(s)).features.forecast, true);
 });
 test('Plus: egzakteman 20 kont ak plizyè siksisal', async () => {
   const s = await shop(); await pay(s, 'plus');

@@ -35,11 +35,12 @@ import { billingScreen, createBillingController } from './modules/billing.js';
 import { rxScreen } from './modules/meds-views.js';
 import { labScreen } from './modules/lab-views.js';
 import { vaxScreen, reportScreen } from './modules/vax-views.js';
+import { healthScreen } from './modules/health-views.js';
 import { bnSplash } from './splash/bn-splash.js';
 import { supportScreen, createSubscribeController } from './modules/subscribe.js';
 
-const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans', patients: 'patients', services: 'services', queue: 'queue', appointments: 'appointments', security: 'security', billing: 'billing', support: 'support', rx: 'rx', lab: 'lab', vax: 'vax', report: 'report' };
-const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans, patients: patientsScreen, services: servicesScreen, queue: queueScreen, appointments: appointmentsScreen, security: securityScreen, billing: billingScreen, support: supportScreen, rx: rxScreen, lab: labScreen, vax: vaxScreen, report: reportScreen };
+const ROUTES = { home: 'home', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans', patients: 'patients', services: 'services', queue: 'queue', appointments: 'appointments', security: 'security', billing: 'billing', support: 'support', rx: 'rx', lab: 'lab', vax: 'vax', report: 'report', health: 'health' };
+const SCREENS = { ...views, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans, patients: patientsScreen, services: servicesScreen, queue: queueScreen, appointments: appointmentsScreen, security: securityScreen, billing: billingScreen, support: supportScreen, rx: rxScreen, lab: labScreen, vax: vaxScreen, report: reportScreen, health: healthScreen };
 const freshAuth = (view, extra = {}) => ({ view, error: '', info: '', busy: false, email: '', cities: [], invitations: [], establishmentName: '', user: null, ...extra });
 const NAV_PHARMACY = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['buy', 'receipt'], ['more', 'more']];
 // Klinik: pasyan an premye. Kès la vini nan S6.

@@ -31,7 +31,6 @@ const city = (await one('select id from public.cities where not is_other limit 1
 const A = await rpc('alice', 'create_establishment', 'Famasi A', city);
 const B = await rpc('bob', 'create_establishment', 'Famasi B', city);
 await as('admin', `select admin_record_payment($1,'plus','month',100000,'cash','INV-A')`, [A]);
-await as('admin', `select admin_record_payment($1,'basic','month',50000,'cash','INV-B')`, [B]);
 for (const [n, role] of [['cash', 'cashier'], ['cash2', 'cashier'], ['mgr', 'manager'], ['phar', 'pharmacist'], ['stk', 'stock']]) {
   const inv = await rpc('alice', 'invite_member', A, `${n}@test.ht`, role);
   await rpc(n, 'accept_invitation', inv);
@@ -54,7 +53,7 @@ const P = await make('Pwodwi P', 500);
 const Q = await make('Pwodwi Q', 500);
 await rpc('cash', 'open_cash', A, randomUUID(), { HTG: 100000 });
 
-test('dwa ak plan: Basic pa gen aksè, moun deyò pa gen aksè, jou valab', async () => {
+test('dwa ak plan: Free pa gen aksè, moun deyò pa gen aksè, jou valab', async () => {
   await fails(hist('bob', B), /BN:plan_required/);
   await fails(hist('bob', A), /BN:forbidden/);
   await fails(hist('alice', A, 5), /BN:invalid_range/);

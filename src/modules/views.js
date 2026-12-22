@@ -5,12 +5,12 @@ import { can, isCare } from '../core/permissions.js';
 import { stockState } from '../core/stock-status.js';
 import { expiryAlerts } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
-import { bannerArt, productArt } from '../design/art.js';
+import { productArt } from '../design/art.js';
 import { planBadge } from './account.js';
 import { canClinic } from './clinic-views.js';
-import { clinicHome } from './clinic-home.js';
+import { clinicHome, pharmacyHero } from './clinic-home.js';
 import { labScreen } from './lab-views.js';
-import { appbar, statusline, productCard, stockRow, skeleton } from './ui.js';
+import { appbar, art3d, statusline, productCard, stockRow, skeleton } from './ui.js';
 
 const CATS = ['all', 'pain', 'antibiotic', 'vitamin', 'digestive', 'care'];
 const cats = (active) => html`<div class="cats">${CATS.map((c) => html`<button class="cat" data-cat="${c}" aria-pressed="${String(active === c)}"><span>${icon(c)}</span>${t(`cat.${c}`)}</button>`)}</div>`;
@@ -25,17 +25,11 @@ export function home(s) {
   const exp = s.products.filter((p) => expiring.has(p.id));
   const watch = [...new Set([...low, ...exp, ...s.products])].slice(0, 6);
   return html`${appbar(s, s.account?.establishment.name || t('home.establishment'), t('home.greeting'))}<div class="content">
+    ${pharmacyHero(s, low.length, alerts.length)}
     <section aria-labelledby="h-watch"><div class="section-head"><h2 id="h-watch" class="sr-only">${t('home.watch')}</h2></div>
-      <div class="rail-scroll">${watch.length ? watch.map((p) => productCard(s, p)) : s.inv.data ? html`<div class="card panel emptycard"><p>${t('inv.emptyCatalog')}</p><a class="btn" href="#/stock">${t('nav.stock')}</a></div>` : skeleton(1)}</div></section>
+      <div class="rail-scroll">${watch.length ? watch.map((p) => productCard(s, p)) : s.inv.data ? html`<div class="card panel emptycard">${art3d('medikaman')}<p>${t('inv.emptyCatalog')}</p><a class="btn" href="#/stock">${t('nav.stock')}</a></div>` : skeleton(1)}</div></section>
     ${statusline(s)}
     <section><div class="section-head"><h2>${t('home.categories')}</h2><a class="link" href="#/stock" data-cat="all">${t('home.viewAll')}</a></div>${cats(null)}</section>
-    <div class="two">
-      <section class="banner"><div><h2>${t('home.bannerTitle')}</h2><p>${t('home.bannerText', { n: low.length })}</p><a class="btn light" href="#/stock" data-low>${t('home.bannerCta')}</a></div>${bannerArt}</section>
-      <section class="card stats">
-        <div class="stat"><b>${s.products.length}</b><span>${t('home.prodCount')}</span></div>
-        <div class="stat"><b>${low.length}</b><span>${t('home.lowCount')}</span></div>
-        <a class="stat" href="#/stock/expiry"><b>${alerts.length}</b><span>${t('inv.alertCard')}</span></a></section>
-    </div>
     ${exp.length ? html`<section><div class="section-head"><h2>${t('home.expiring')}</h2><a class="link" href="#/stock/expiry">${t('home.viewAll')}</a></div><ul class="list">${exp.slice(0, 6).map((p) => stockRow(s, p))}</ul></section>` : ''}
     ${s.account ? '' : html`<p class="meta">${t('demo.note')}</p>`}</div>`;
 }
@@ -44,6 +38,7 @@ export function home(s) {
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
 export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, BizNimerik')}<div class="content">
   ${statusline(s)}<ul class="list one more-list">
+  <li><a class="card row" href="#/health"><span class="qicon">${icon('care')}</span><span class="grow block"><b class="name">${t('health.title')}</b><span class="meta block">${t('health.moreHelp')}</span></span>${icon('chevron')}</a></li>
   ${s.account?.establishment.kind === 'clinic' && can(s.account.role, 'stock.view') ? html`<li><a class="card row" href="#/stock"><span class="qicon">${icon('stock')}</span><span class="grow block"><b class="name">${t('nav.stock')}</b><span class="meta block">${t('home.qStock')}</span></span>${icon('chevron')}</a></li>` : ''}
   ${s.account?.establishment.kind === 'clinic' && canClinic(s, 'services.manage') ? html`<li><a class="card row" href="#/services"><span class="qicon">${icon('layers')}</span><span class="grow block"><b class="name">${t('clinic.services')}</b><span class="meta block">${t('more.servicesHelp')}</span></span>${icon('chevron')}</a></li>` : ''}
   ${can(s.account?.role || 'owner', 'stock.view') ? html`<li><a class="card row" href="#/intel"><span class="qicon">${icon('chart')}</span><span class="grow block"><b class="name">${t('mod.intel')}</b><span class="meta block">${t('more.intelHelp')}</span></span>${icon('chevron')}</a></li>` : ''}
