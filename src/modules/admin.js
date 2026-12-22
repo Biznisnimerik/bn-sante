@@ -4,7 +4,7 @@ import { html, raw } from '../core/html.js';
 import { t, getLang } from '../core/i18n.js';
 import { formatMoney } from '../core/money.js';
 import { icon } from '../design/icons.js';
-import { formatDate, themeButton } from './ui.js';
+import { formatDate, longDate, themeButton } from './ui.js';
 import { CYCLES, planAmount, monthPrice, tierOf, plansFor, KINDS } from '../core/plans.js';
 
 export const PAGE = 20;
@@ -77,7 +77,7 @@ function dashboard(a) {
   const series = s.series || [];
   return html`<section class="adm-hero">
       <svg class="hero-pulse" viewBox="0 0 460 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 H120 l6 -26 l8 46 l7 -32 l5 12 H290 l6 -26 l8 46 l7 -32 l5 12 H460"/></svg>
-      <div class="adm-hero-txt"><p class="adm-hero-date">${new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ })}</p>
+      <div class="adm-hero-txt"><p class="adm-hero-date">${longDate(new Date().toLocaleDateString('en-CA', { timeZone: TZ }))}</p>
         <h2>${t(h < 12 ? 'home.hello.morning' : h < 18 ? 'home.hello.afternoon' : 'home.hello.evening')}</h2><p>${t('adm.heroSub')}</p></div>
       <div class="adm-hero-nums"><div><span>${t('adm.k.establishments')}</span><b>${num(s.establishments)}</b></div>
         <div><span>${t('adm.k.users')}</span><b>${num(s.users)}</b></div>

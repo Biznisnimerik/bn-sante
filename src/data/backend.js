@@ -31,6 +31,8 @@ export function errorKey(error) {
   if (has('limit kantite etablisman')) return 'error.establishmentLimit';
   if (has('pa mache pou kalite')) return 'error.roleKind';
   if (has('pgrst202', 'pgrst205', '42p01', 'could not find the')) return 'error.notInstalled';
+  if (has('bn:too_many')) return 'care.err.many';
+  if (has('bn:not_available')) return 'care.err.closed';
   if (has('42501')) return 'error.denied';
   return 'error.generic';
 }
@@ -72,6 +74,15 @@ export function createBackend(client) {
     signOut: () => auth(client.auth.signOut({ scope: 'local' })),
     // 2 etap (TOTP). Sèvè a refize done yo si sesyon an pa fini 2 etap (0013_mfa.sql).
     securityStatus: () => rpc('security_status'),
+    // Vitrin piblik ak demann randevou (0030_public_care.sql); directory ak request mache san kont
+    care: {
+      directory: () => rpc('public_directory'),
+      request: (id, x) => rpc('request_appointment', { p_establishment: id, p_name: x.name, p_phone: x.phone, p_day: x.day, p_need: x.need || null }),
+      profile: (id) => rpc('get_public_profile', { p_establishment: id }),
+      saveProfile: (id, p) => rpc('save_public_profile', { p_establishment: id, p_profile: p }),
+      inbox: (id) => rpc('appointment_requests_inbox', { p_establishment: id }),
+      answer: (id, req, accept) => rpc('answer_appointment_request', { p_establishment: id, p_id: req, p_accept: accept }),
+    },
     async mfaEnroll() {
       // yon tantativ ki pa t fini bloke yon lòt: nou efase l anvan
       const { data: list } = await client.auth.mfa.listFactors();

@@ -4,7 +4,7 @@ import { t } from '../core/i18n.js';
 import { can } from '../core/permissions.js';
 import { formatMoney } from '../core/money.js';
 import { icon } from '../design/icons.js';
-import { appbar, statusline, skeleton, formatDate } from './ui.js';
+import { appbar, art3d, statusline, skeleton, formatDate } from './ui.js';
 import { patientCareActions, patientHistory } from './care-views.js';
 import { allergySection, rxPrint } from './meds-views.js';
 import { labHistory, labWalkIn, labPrint } from './lab-views.js';
@@ -36,7 +36,7 @@ function list(s, c) {
     ${canClinic(s, 'patient.edit') ? html`<a class="btn block" href="#/patients/new">${icon('plus')} ${t('clinic.new')}</a>` : ''}
     ${err(c)}
     ${c.results === null ? skeleton(3) : c.results.length ? html`<ul class="list">${c.results.map(row)}</ul>`
-      : html`<p class="card empty">${t(c.query ? 'clinic.noMatch' : 'clinic.empty')}</p>`}
+      : html`<p class="card empty art">${art3d('pasyan')}${t(c.query ? 'clinic.noMatch' : 'clinic.empty')}</p>`}
     <p class="meta">${t('clinic.privacy')}</p>`;
 }
 

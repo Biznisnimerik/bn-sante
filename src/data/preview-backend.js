@@ -12,7 +12,7 @@ import { createMemoryClinic } from './memory-clinic.js';
 import { createMemoryAdmin } from './memory-admin.js';
 export function createPreviewBackend() {
   let user = null, establishment = null, seq = 0;
-  let team = [], invites = [], mfaOn = false;
+  let team = [], invites = [], mfaOn = false, requests = [], profile = null;
   // ?offline dans l'URL: apèsi a montre vant san entènèt (sèlman pou tès yo)
   const FEATURES = { offline: typeof location !== 'undefined' && /[?&]offline/.test(location.search), patients: 'none', multi_branch: false };
   // Egzanp envante pou montre panèl admin lan
@@ -48,6 +48,12 @@ export function createPreviewBackend() {
     resetPassword: async () => ({}), updatePassword: async () => ({}),
     signOut: async () => { user = null; },
     isAdmin: async () => Boolean(user?.email.startsWith('admin@')),
+    care: {
+      directory: async () => [{ id: 'demo-klinik', n: 'Klinik Egzanp BN', k: 'clinic', a: 18.5402, o: -72.3331, c: 'Port-au-Prince', p: '3700 0000', h: false, s: ['gwoses', 'timoun', 'swivi'], about: 'Egzanp: etablisman an ekri prezantasyon li isit la.', book: true }],
+      request: async (id, x) => { requests.push({ id: `r${requests.length}`, name: x.name, phone: x.phone, day: x.day, need: x.need || null }); },
+      profile: async () => ({ verified: false, profile }), saveProfile: async (id, p) => { profile = p; },
+      inbox: async () => requests.map((r) => ({ ...r })), answer: async (id, req) => { requests = requests.filter((r) => r.id !== req); },
+    },
     securityStatus: async () => ({ has_factor: mfaOn, required: false, aal2: mfaOn, need_code: false, need_enroll: false }),
     mfaEnroll: async () => ({ factorId: 'demo', qr: '', secret: 'DEMO SECRET KEY' }),
     mfaVerify: async (factorId) => { if (factorId === 'demo') mfaOn = true; },

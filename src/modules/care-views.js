@@ -3,7 +3,7 @@
 import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { icon } from '../design/icons.js';
-import { appbar, statusline, skeleton, formatDate } from './ui.js';
+import { appbar, art3d, longDate, statusline, skeleton, formatDate } from './ui.js';
 import { canClinic } from './clinic-views.js';
 import { allergyBanner, rxSection, rxPrint } from './meds-views.js';
 import { labSection, labPrint } from './lab-views.js';
@@ -49,7 +49,7 @@ function board(s, c) {
       <div class="stat"><b>${count('triaged')}</b><span>${t('care.st.triaged')}</span></div>
       <div class="stat"><b>${open.filter((v) => v.is_emergency).length}</b><span>${t('care.emergencies')}</span></div></div>
     <p class="meta">${t('care.howTo')}</p>
-    ${open.length ? html`<ul class="list one">${open.map(ticket)}</ul>` : html`<p class="card empty">${t('care.emptyQueue')}</p>`}
+    ${open.length ? html`<ul class="list one">${open.map(ticket)}</ul>` : html`<p class="card empty art">${art3d('klinik')}${t('care.emptyQueue')}</p>`}
     ${closed.length ? html`<details class="card panel"><summary>${t('care.closedToday', { n: closed.length })}</summary><ul class="list one">${closed.map(ticket)}</ul></details>` : ''}
     <p class="meta">${t('care.refresh')}</p>`;
 }
@@ -144,7 +144,7 @@ export function patientHistory(c) {
 }
 
 // ---------- Randevou ----------
-const dayLabel = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+const dayLabel = (d) => longDate(d, false);
 function apptForm(s, c, pid) {
   const p = c.file?.patient?.id === pid ? c.file.patient : null;
   const services = (c.setup?.services || []).filter((x) => x.is_active);
@@ -171,6 +171,6 @@ export function appointmentsScreen(s) {
       <span class="tag ${x.status === 'arrived' ? 'ok' : x.status === 'booked' ? 'low' : ''}">${t(`care.ap.${x.status}`)}</span></div>
       ${x.status === 'booked' && canClinic(s, 'queue.manage') ? html`<div class="actions"><button type="button" class="btn" data-cl="arrive" data-value="${x.id}">${t('care.arrive')}</button>
         <button type="button" class="btn ghost" data-cl="noShow" data-value="${x.id}">${t('care.noShow')}</button><button type="button" class="btn ghost" data-cl="apptCancel" data-value="${x.id}">${t('care.cancelAppt')}</button></div>` : ''}</li>`)}</ul>`
-      : html`<p class="card empty">${t('care.noAppts')}</p>`}
+      : html`<p class="card empty art">${art3d('pasyan')}${t('care.noAppts')}</p>`}
     <p class="meta">${t('care.bookHow')}</p></section></div>`;
 }

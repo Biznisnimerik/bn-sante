@@ -6,7 +6,7 @@ import { can } from '../core/permissions.js';
 import { valuation } from '../core/inventory.js';
 import { PERIODS, groupDaily, marginPct } from '../core/finance.js';
 import { icon } from '../design/icons.js';
-import { appbar, statusline, skeleton } from './ui.js';
+import { appbar, longDate, statusline, skeleton } from './ui.js';
 
 export const finPerms = (s) => {
   const r = s.account?.role || 'owner';
@@ -15,7 +15,7 @@ export const finPerms = (s) => {
 };
 const CATS = ['rent', 'salaries', 'utilities', 'transport', 'supplies', 'taxes', 'maintenance', 'other'];
 const METHODS = ['cash', 'moncash', 'natcash', 'bank', 'check', 'other'];
-const day = (iso) => new Date(`${String(iso).slice(0, 10)}T00:00:00`).toLocaleDateString('fr-HT', { day: '2-digit', month: 'short' });
+const day = (iso) => longDate(String(iso).slice(0, 10), false).split(' ').slice(1).join(' ');
 const dis = (flag) => raw(flag ? 'disabled' : '');
 const G = (m) => formatMoney(m, 'HTG');
 const select = (name, label, options, current = '') =>

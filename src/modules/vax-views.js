@@ -4,7 +4,7 @@
 import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { icon } from '../design/icons.js';
-import { appbar, statusline, skeleton, formatDate } from './ui.js';
+import { appbar, art3d, statusline, skeleton, formatDate } from './ui.js';
 import { canClinic } from './clinic-views.js';
 
 export const SITES = ['left_arm', 'right_arm', 'left_thigh', 'right_thigh', 'oral', 'other'];
@@ -95,7 +95,7 @@ export function vaxPrint(s, c) {
 function dueList(s, c) {
   const q = c.vaxDue;
   if (!q) return skeleton(2);
-  if (!q.length) return html`<p class="card empty calm">${icon('check')} ${t('vax.dueEmpty')}</p>`;
+  if (!q.length) return html`<p class="card empty art">${art3d('vaksen')}${t('vax.dueEmpty')}</p>`;
   return html`<ul class="list one">${q.map((x) => html`<li class="card panel vax-due"><p class="row-top"><a class="grow" href="#/patients/p/${x.patient.id}">${who(x.patient)}
       <span class="meta block">${x.patient.record_no}${x.patient.birth_date ? ` · ${formatDate(x.patient.birth_date)}` : ''}${x.patient.guardian_name ? ` · ${x.patient.guardian_name}` : ''}</span></a>
       ${x.patient.phone ? html`<a class="btn ghost" href="tel:${x.patient.phone.replace(/[^\d+]/g, '')}">${icon('phone')} ${x.patient.phone}</a>` : ''}</p>

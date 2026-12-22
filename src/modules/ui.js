@@ -88,3 +88,9 @@ export const stockRow = (s, p) => {
       ${p.expiry ? html`<span class="meta block">${t('stock.expiry', { d: formatDate(p.expiry) })}</span>` : ''}${p.lot ? html`<span class="meta block">${t('stock.lot', { l: p.lot })}</span>` : ''}</span>
     <span class="side">${tag(st)}${ex ? tag(ex) : ''}<span class="price">${price(s, p.priceMinor, p.currency)}</span></span></a></li>`;
 };
+// "2026-12-22" → "Madi 22 Desanm 2026". Navigatè yo pa konn Kreyòl: yo ta mete Fransè.
+export function longDate(iso, year = true) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  if (getLang() === 'ht') return `${t('cal.days').split(',')[d.getUTCDay()]} ${d.getUTCDate()} ${t('cal.months').split(',')[d.getUTCMonth()]}${year ? ` ${d.getUTCFullYear()}` : ''}`;
+  return d.toLocaleDateString(getLang() === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+}

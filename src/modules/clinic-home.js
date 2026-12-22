@@ -1,13 +1,13 @@
 // Akèy klinik: banyè jounen an (salitasyon, dat, endikatè), triyaj an kou, pwochen pasyan, aksyon rapid.
 // Tout chif yo soti nan done reyèl klinik la (fil datant ak randevou jodi a). Pa gen okenn chif envante.
 import { html, raw } from '../core/html.js';
-import { t, getLang } from '../core/i18n.js';
+import { t } from '../core/i18n.js';
 import { can } from '../core/permissions.js';
 import { stockState } from '../core/stock-status.js';
 import { expiryAlerts } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
 import { canClinic } from './clinic-views.js';
-import { appbar, art3d, statusline, skeleton } from './ui.js';
+import { appbar, art3d, longDate, statusline, skeleton } from './ui.js';
 
 const TZ = 'America/Port-au-Prince';
 const OPEN = ['waiting', 'triaged', 'in_consult'];
@@ -20,10 +20,7 @@ function haitiNow() {
   const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
   return { hour: Number(p.hour), dow, day: Number(p.day), month: Number(p.month) - 1, year: Number(p.year) };
 }
-function dateLabel(n) {
-  if (getLang() === 'ht') return `${t('cal.days').split(',')[n.dow]} ${n.day} ${t('cal.months').split(',')[n.month]} ${n.year}`;
-  return new Date(Date.UTC(n.year, n.month, n.day, 12)).toLocaleDateString(getLang() === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-}
+const dateLabel = (n) => longDate(new Date(Date.UTC(n.year, n.month, n.day)).toISOString().slice(0, 10));
 const greeting = (h) => t(h < 12 ? 'home.hello.morning' : h < 18 ? 'home.hello.afternoon' : 'home.hello.evening');
 
 // Liy ECG banyè a: yon batman kè ki pase dousman (dekorasyon, aria-hidden)

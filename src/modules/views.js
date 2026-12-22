@@ -1,3 +1,4 @@
+import { seesPublic } from './public-profile.js';
 import { html, raw } from '../core/html.js';
 import { t, getLang, curName } from '../core/i18n.js';
 import { CURRENCY_ORDER, rateToString } from '../core/money.js';
@@ -38,6 +39,7 @@ export function home(s) {
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
 export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, BizNimerik')}<div class="content">
   ${statusline(s)}<ul class="list one more-list">
+  <li><a class="card row" href="#/jwenn"><span class="qicon">${icon('pin')}</span><span class="grow block"><b class="name">${t('find.title')}</b><span class="meta block">${t('find.lead')}</span></span>${icon('chevron')}</a></li>
   <li><a class="card row" href="#/health"><span class="qicon">${icon('care')}</span><span class="grow block"><b class="name">${t('health.title')}</b><span class="meta block">${t('health.moreHelp')}</span></span>${icon('chevron')}</a></li>
   ${s.account?.establishment.kind === 'clinic' && can(s.account.role, 'stock.view') ? html`<li><a class="card row" href="#/stock"><span class="qicon">${icon('stock')}</span><span class="grow block"><b class="name">${t('nav.stock')}</b><span class="meta block">${t('home.qStock')}</span></span>${icon('chevron')}</a></li>` : ''}
   ${s.account?.establishment.kind === 'clinic' && canClinic(s, 'services.manage') ? html`<li><a class="card row" href="#/services"><span class="qicon">${icon('layers')}</span><span class="grow block"><b class="name">${t('clinic.services')}</b><span class="meta block">${t('more.servicesHelp')}</span></span>${icon('chevron')}</a></li>` : ''}
@@ -50,6 +52,7 @@ export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, BizNime
   ${s.account?.establishment.kind === 'clinic' && (canClinic(s, 'lab.write') || canClinic(s, 'lab.manage')) ? html`<li><a class="card row" href="#/lab"><span class="qicon">${icon('flask')}</span><span class="grow block"><b class="name">${t('lab.screen')}</b><span class="meta block">${t('lab.moreHelp')}</span></span>${icon('chevron')}</a></li>` : ''}
   ${isCare(s.account?.establishment.kind) && canClinic(s, 'invoice.view') ? html`<li><a class="card row" href="#/billing"><span class="qicon">${icon('wallet')}</span><span class="grow block"><b class="name">${t('bill.title')}</b><span class="meta block">${t('bill.moreHelp')}</span></span>${icon('chevron')}</a></li>` : ''}
   ${s.account && can(s.account.role, 'support.chat') ? html`<li><a class="card row" href="#/support"><span class="qicon">${icon('chat')}</span><span class="grow block"><b class="name">${t('sup.title')}${s.bn?.unread ? html` <span class="adm-count">${s.bn.unread}</span>` : ''}</b><span class="meta block">${t('sup.moreHelp')}</span></span>${icon('chevron')}</a></li>` : ''}
+  ${seesPublic(s) ? html`<li><a class="card row" href="#/public"><span class="qicon">${icon('building')}</span><span class="grow block"><b class="name">${t('pub.title')}</b><span class="meta block">${t('pub.subtitle')}</span></span>${icon('chevron')}</a></li>` : ''}
   ${s.account ? html`<li><a class="card row" href="#/security"><span class="qicon">${icon('lock')}</span><span class="grow block"><b class="name">${t('sec.title')}</b><span class="meta block">${t('sec.moreHelp')}</span></span>${icon('chevron')}</a></li>` : ''}
   </ul><div class="two">
   <section class="card panel"><h2 class="h2">${t('more.account')}</h2>${s.account ? html`<p><b>${s.account.establishment.name}</b></p><p class="meta wrapword">${s.user.email}, ${t(`role.${s.account.role}`)}</p>${planBadge(s)}` : ''}

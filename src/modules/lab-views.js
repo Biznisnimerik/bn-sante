@@ -2,7 +2,7 @@
 import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { icon } from '../design/icons.js';
-import { appbar, statusline, skeleton, formatDate } from './ui.js';
+import { appbar, art3d, statusline, skeleton, formatDate } from './ui.js';
 import { canClinic } from './clinic-views.js';
 
 const when = (iso) => {
@@ -81,7 +81,7 @@ function itemForm(i) {
 function worklist(s, c) {
   const q = c.labList;
   if (!q) return skeleton(2);
-  if (!q.length) return html`<p class="card empty">${t(c.labTab === 'done' ? 'lab.doneEmpty' : 'lab.todoEmpty')}</p>`;
+  if (!q.length) return html`<p class="card empty art">${art3d('laboratwa')}${t(c.labTab === 'done' ? 'lab.doneEmpty' : 'lab.todoEmpty')}</p>`;
   return html`<ul class="list one">${q.map((o) => html`<li class="card panel lab-work ${critical(o) ? 'has-crit' : ''}">
     <p class="row-top"><span class="grow">${who(o.patient)}<span class="meta block">${o.patient.record_no}${o.patient.sex ? ` · ${t(`clinic.sex.${o.patient.sex}`)}` : ''} · ${o.order_no} · ${when(o.at)}</span></span>
       ${o.urgent ? html`<span class="tag out">${t('lab.urgent')}</span>` : ''}${statusTag(o)}</p>

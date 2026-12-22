@@ -1,0 +1,6 @@
+// node glb.mjs : ekspòte tout modèl scene.html yo an out/<n>.glb pou Blender
+import { chromium } from 'playwright-core'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const R = process.cwd(), T = { js: 'text/javascript', html: 'text/html' }; fs.mkdirSync('out', { recursive: true });
+const s = http.createServer((q, r) => { const f = path.join(R, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(R) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[f.split('.').pop()] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }); await new Promise((k) => s.listen(0, '127.0.0.1', k));
+const b = await chromium.launch({ channel: 'msedge' }); try { const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto(`http://127.0.0.1:${s.address().port}/scene.html?s=64`); await p.waitForFunction('window.ready&&window.glb', null, { timeout: 20000 });
+  for (const n of await p.evaluate('ready')) { fs.writeFileSync(`out/${n}.glb`, Buffer.from(await p.evaluate((x) => glb(x), n), 'base64')); console.log(n, fs.statSync(`out/${n}.glb`).size); } } finally { await b.close(); s.close(); }

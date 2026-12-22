@@ -26,6 +26,7 @@ const shell = (title, lead, body, view = '') => html`<div class="auth">
     <p class="hero-title">${t('hero.title')}</p><p class="hero-lead">${t('hero.lead')}</p>
     <ul class="hero-points">${['p1', 'p2', 'p3'].map((k) => html`<li>${icon('check')}<span>${t(`hero.${k}`)}</span></li>`)}</ul>
     ${art3d('sante', 'hero-art')}
+    <a class="btn light find-cta" href="#/jwenn">${icon('pin')}${t('find.cta')}</a>
     <svg class="hero-ecg" viewBox="0 0 230 50" aria-hidden="true"><path d="${raw(ecgPath)}"/></svg></section>
   <main class="auth-panel"><div class="card auth-card">${tabs(view)}<h1 tabindex="-1">${title}</h1>${lead ? html`<p class="meta">${lead}</p>` : ''}${body}
     <p class="meta auth-legal">${t('hero.legal')} <a href="#/legal/terms">${t('legal.terms')}</a> · <a href="#/legal/privacy">${t('legal.privacy')}</a></p></div></main></div>`;
