@@ -1123,3 +1123,8 @@ table.rep :is(th,td):first-child{text-align:left;position:sticky;left:0;backgrou
 table.rep th{font-size:12px;color:var(--muted);font-weight:600}
 .rep-card .stats{box-shadow:none;margin-bottom:10px}
 #rxprint table.rep :is(th,td):first-child{position:static}
+/* Christmas: a hat on the BN logo, never on a client's own logo. Same hat as BN Kapital. */
+.noel .nav .brand,.noel .auth-brand,.noel .adm-brand{position:relative}
+.noel .nav .brand::before,.noel .auth-brand::before,.noel .adm-brand::before{content:"";position:absolute;z-index:1;left:-8px;top:-12px;width:28px;height:23px;background:url(../../public/noel-hat.svg) center/contain no-repeat;rotate:-16deg;transform-origin:50% 90%;animation:noel-sway 3.6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes noel-sway{from{transform:rotate(-4deg)}to{transform:rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.noel .nav .brand::before,.noel .auth-brand::before,.noel .adm-brand::before{animation:none}}
