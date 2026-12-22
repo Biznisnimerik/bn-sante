@@ -1,0 +1,81 @@
+/* BN Santé 2.0: yon rejis medikal. Fon klè san dekò, liy olye de lonbraj, kwen sere, vèt pou aksyon ak meni sèlman.
+   Wòl yo redefini isit la; app.css kenbe estrikti konpozan yo. */
+:root{
+  --mist-50:#f3f7f5;--mist-100:#e6efeb;--line:#cfded7;--muted:#48665b;--surface-input:#fff;
+  --r-sm:6px;--r-md:8px;--r-lg:12px;
+  --shadow-card:0 0 0 1px var(--line);--shadow-raised:0 0 0 1px var(--line);
+}
+[data-theme=dark]{--mist-50:#081a13;--mist-100:#173a2c;--surface-soft:#173a2c;--surface:#0d241b;--surface-input:#091c14;--line:#1f4334;--muted:#94bcad}
+:root body,[data-theme=dark] body{background:var(--mist-50)}
+.appbar .ecg,.care-hero .hero-pulse,.care-hero::after{display:none}
+.card{transition:none}a.card:hover,.qtile:hover{transform:none;box-shadow:0 0 0 1px var(--primary)}
+.qtile:nth-child(n){transform:none}
+.btn{box-shadow:none}
+.pill{border-radius:4px;box-shadow:0 0 0 1px var(--line)}
+.section-head{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+.section-head:has(>.sr-only:only-child){border:0;padding:0;margin:0}
+table th{border-bottom:2px solid var(--text)}
+
+/* antèt */
+.appbar{padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-radius:0;background:var(--navy-700)}
+.content{margin-top:16px}
+.content>.statusline{margin:0}
+.content>.statusline + section,.content>.statusline + form{margin-top:0}
+
+/* bannyè akèy la: sèl gwo sifas vèt */
+.care-hero{border-radius:var(--r-lg);box-shadow:none;background:var(--navy-700)}
+.hs{border-radius:var(--r-md)}
+
+/* paj Plis ak lis meni yo: ranje ak liy */
+.menu-group h2{font-size:15px;font-weight:600;margin:0 0 6px}
+.menu-group ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.menu-group a{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.menu-group a>.icon:first-child{width:24px;height:24px;color:var(--primary);flex:none}
+.menu-group a>.icon:last-child{width:18px;height:18px;color:var(--muted);flex:none}
+.menu-group .grow{flex:1;min-width:0}
+.nav .phone-set{display:contents}.nav .full-set{display:none}
+
+/* tèks èd ki te kole sou kat yo, ak bann chif Kès la */
+.content>p.meta{margin:0}
+.content>.statusline+.meta{margin-top:0}
+.bill-kpis{background:var(--navy-700);border-radius:var(--r-md)}
+
+/* fòm ki te san stil oswa kole */
+.chat-form textarea{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;font:inherit;font-size:16px;color:var(--text);background:var(--surface-input);resize:vertical}
+form.search:has(.field){padding:14px;align-items:flex-end;flex-wrap:wrap}
+form.search .field input{flex:none;width:100%;border:1.5px solid var(--line);border-radius:var(--r-sm);padding:0 12px;background:var(--surface-input)}
+
+@media (min-width:960px){
+  .shell{padding-left:248px}
+  .main{padding:0 0 56px;max-width:1440px}
+  .appbar,[data-theme=dark] .appbar{margin:0 40px;padding:26px 0 18px;background:none;color:var(--text);border-bottom:1px solid var(--line)}
+  .appbar img{display:none}
+  .appbar h1{font-size:26px;letter-spacing:-.01em}
+  .appbar .sub{font-size:14px;color:var(--muted)}
+  .appbar :is(.iconbtn,.cartlink){background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line);border-radius:var(--r-sm)}
+  .appbar :focus-visible{outline-color:var(--primary)}
+  .content,.content.narrow{padding:0 40px;margin-top:22px;max-width:none;margin-inline:0}
+  .content>form.card.panel,.content>section.card.panel:only-child,.content.narrow>:is(form,section).card.panel{max-width:760px;margin-inline:0}
+  form.panel:has(>.field input[name=from]){display:flex;align-items:flex-end;gap:14px}
+  form.panel:has(>.field input[name=from])>.field{flex:1;margin:0}
+  form.panel:has(>.field input[name=from])>.btn{width:auto;flex:none;margin:0}
+  .rail-scroll{margin:0;padding-inline:1px;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));overflow:visible}
+  .rail-scroll>*{width:auto;min-width:0}
+  .rail-scroll>.emptycard{grid-column:1/-1}
+  .nav{width:248px;padding:20px 12px;gap:0;background:var(--navy-900);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3c6a57 transparent}
+  .nav .phone-set{display:none}.nav .full-set{display:block}
+  .nav .brand{padding:0 10px 14px}
+  .nav h2{margin:14px 12px 4px;font-size:12.5px;font-weight:600;color:#a9cdbd}
+  .nav a,.nav a[aria-current=page]{min-height:40px;padding:0 12px;border-radius:var(--r-sm);font-size:14px;color:#e4f3ec}
+  .nav a .icon{width:20px;height:20px;flex:none}
+  .nav a:hover{background:#12483a}
+  .nav a[aria-current=page]{background:#fff;color:var(--navy-900)}
+  .nav .full-set>a:last-child{margin-top:14px}
+  .menu-group{display:none}
+  .toast{left:calc(50% + 124px)}
+}
+@media print{:root body{background:#fff}}
+.content.narrow>section:not(.card,.stack,.menu-group){display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.content.narrow>section:not(.card,.stack,.menu-group)>.meta{margin:0}
+@media (min-width:1440px){.plans{grid-template-columns:repeat(5,minmax(0,1fr))}}
+[data-theme=dark] .qicon{color:#8fe0bf}

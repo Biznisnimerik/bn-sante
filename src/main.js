@@ -36,6 +36,7 @@ import { rxScreen } from './modules/meds-views.js';
 import { labScreen } from './modules/lab-views.js';
 import { vaxScreen, reportScreen } from './modules/vax-views.js';
 import { finderScreen, createFinder } from './modules/finder.js';
+import { menu } from './modules/menu.js';
 import { publicScreen, createPublicController } from './modules/public-profile.js';
 import { healthScreen } from './modules/health-views.js';
 import { bnSplash } from './splash/bn-splash.js';
@@ -79,9 +80,15 @@ function renderNav() {
   // Paj ki pa nan ba a (Fakti, Sèvis, Ekip, Plan, Mesaj...) soti nan "Plis": se li ki rete aktif
   const current = items.some(([r]) => r === route()) ? route() : 'more';
   $('#nav').setAttribute('aria-label', t('nav.main'));
+  const groups = menu(state), inMenu = groups.some((g) => g.items.some((x) => x.route === route()));
+  const here = (on) => (on ? html`aria-current="page"` : '');
+  const top = $('#nav').scrollTop;
   $('#nav').innerHTML = String(html`<span class="brand"><img src="public/icons/icon-64.png" alt="">BN Santé</span>
-    ${items.map(([r, i]) => html`<a href="#/${r}" class="${r === 'sell' ? 'sell' : ''}" ${r === current ? html`aria-current="page"` : ''}>
-      ${r === current && r !== 'sell' ? html`<i class="navpill" aria-hidden="true"></i>` : ''}${r === 'sell' ? html`<span class="orb">${icon(i)}</span>` : icon(i)}<span>${t(`nav.${r}`)}</span></a>`)}`);
+    <div class="full-set">${groups.map((g) => html`<h2>${g.title}</h2>${g.items.map((x) => html`<a href="#/${x.route}" ${here(x.route === route())}>${icon(x.icon)}<span>${x.label}</span></a>`)}`)}<a href="#/more" ${here(!inMenu)}>${icon('more')}<span>${t('menu.settings')}</span></a></div>
+    <div class="phone-set">${items.map(([r, i]) => html`<a href="#/${r}" class="${r === 'sell' ? 'sell' : ''}" ${r === current ? html`aria-current="page"` : ''}>
+      ${r === current && r !== 'sell' ? html`<i class="navpill" aria-hidden="true"></i>` : ''}${r === 'sell' ? html`<span class="orb">${icon(i)}</span>` : icon(i)}<span>${t(`nav.${r}`)}</span></a>`)}</div>`);
+  $('#nav').scrollTop = top;
+  $('#nav .full-set [aria-current]')?.scrollIntoView({ block: 'nearest' });
 }
 // Re-desine paj la san pèdi kote itilizatè a te ye ak klavye a
 function render() {

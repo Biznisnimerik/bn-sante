@@ -1,0 +1,37 @@
+// Meni konplè a, pa sèvis. Yon sèl sous: kolòn laptop la ak paj "Plis" sou telefòn.
+import { can } from '../core/permissions.js';
+import { t } from '../core/i18n.js';
+import { canClinic } from './clinic-views.js';
+import { seesPublic } from './public-profile.js';
+
+export function menu(s) {
+  const kind = s.account?.establishment.kind, role = s.account?.role || 'owner';
+  const clinic = kind === 'clinic', lab = kind === 'laboratory', care = clinic || lab, may = (p) => can(role, p), cl = (p) => canClinic(s, p);
+  const item = (show, route, icon, label, help) => (show ? [{ route, icon, label: t(label), help: help ? t(help) : '' }] : []);
+  return [
+    { title: t(clinic ? 'menu.care' : lab ? 'menu.lab' : 'menu.pharmacy'), items: [
+      ...item(true, 'home', lab ? 'flask' : 'home', 'nav.home'),
+      ...item(clinic && cl('patient.view'), 'queue', 'clock', 'nav.queue'),
+      ...item(care && cl('patient.view'), 'patients', 'users', 'nav.patients'),
+      ...item(clinic && cl('patient.view'), 'appointments', 'calendar', 'nav.appointments'),
+      ...item(clinic && (cl('lab.write') || cl('lab.manage')), 'lab', 'flask', 'lab.screen', 'lab.moreHelp'),
+      ...item(clinic && cl('rx.dispense'), 'rx', 'rx', 'rx.queue', 'rx.moreHelp'),
+      ...item(clinic && (cl('vaccine.view') || cl('vaccine.manage')), 'vax', 'syringe', 'vax.screen', 'vax.moreHelp'),
+      ...item(!care, 'sell', 'cart', 'nav.sell')] },
+    { title: t('menu.stock'), items: [
+      ...item(!lab && may('stock.view'), 'stock', 'stock', 'nav.stock', clinic ? 'home.qStock' : ''),
+      ...item(may('purchasing.manage') && may('costs.view'), 'buy', 'receipt', 'mod.buy', 'more.buyHelp'),
+      ...item(may('stock.view'), 'intel', 'chart', 'mod.intel', 'more.intelHelp')] },
+    { title: t('menu.manage'), items: [
+      ...item(care && cl('invoice.view'), 'billing', 'wallet', 'bill.title', 'bill.moreHelp'),
+      ...item(clinic && cl('services.manage'), 'services', 'layers', 'clinic.services', 'more.servicesHelp'),
+      ...item(may('reports.finance') && may('costs.view'), 'fin', 'dollar', 'mod.fin', 'more.finHelp'),
+      ...item(clinic && cl('report.health'), 'report', 'chart', 'rep.title', 'rep.moreHelp'),
+      ...item(seesPublic(s), 'public', 'building', 'pub.title', 'pub.subtitle'),
+      ...item(s.account && may('support.chat'), 'support', 'chat', 'sup.title', 'sup.moreHelp'),
+      ...item(s.account, 'security', 'lock', 'sec.title', 'sec.moreHelp')] },
+    { title: t('menu.public'), items: [
+      ...item(true, 'jwenn', 'pin', 'find.title', 'find.lead'),
+      ...item(true, 'health', 'care', 'health.title', 'health.moreHelp')] },
+  ].filter((g) => g.items.length);
+}
