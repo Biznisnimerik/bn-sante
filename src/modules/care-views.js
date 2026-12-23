@@ -5,6 +5,7 @@ import { t } from '../core/i18n.js';
 import { icon } from '../design/icons.js';
 import { appbar, art3d, longDate, statusline, skeleton, formatDate } from './ui.js';
 import { canClinic } from './clinic-views.js';
+import { triageMix } from './clinic-home.js';
 import { waNumber } from '../core/reminders.js';
 import { allergyBanner, rxSection, rxPrint } from './meds-views.js';
 import { labSection, labPrint } from './lab-views.js';
@@ -49,10 +50,11 @@ function board(s, c) {
   return html`${err(c)}<div class="card stats"><div class="stat"><b>${count('waiting')}</b><span>${t('care.st.waiting')}</span></div>
       <div class="stat"><b>${count('triaged')}</b><span>${t('care.st.triaged')}</span></div>
       <div class="stat"><b>${open.filter((v) => v.is_emergency).length}</b><span>${t('care.emergencies')}</span></div></div>
-    <p class="meta">${t('care.howTo')}</p>
-    ${open.length ? html`<ul class="list one">${open.map(ticket)}</ul>` : html`<p class="card empty art">${art3d('klinik')}${t('care.emptyQueue')}</p>`}
-    ${closed.length ? html`<details class="card panel"><summary>${t('care.closedToday', { n: closed.length })}</summary><ul class="list one">${closed.map(ticket)}</ul></details>` : ''}
-    <p class="meta">${t('care.refresh')}</p>`;
+    <div class="side-cols"><div class="side-main">${open.length ? html`<ul class="list one">${open.map(ticket)}</ul>` : html`<p class="card empty art">${art3d('klinik')}${t('care.emptyQueue')}</p>`}
+    ${closed.length ? html`<details class="card panel"><summary>${t('care.closedToday', { n: closed.length })}</summary><ul class="list one">${closed.map(ticket)}</ul></details>` : ''}</div>
+    <aside class="side-col">${triageMix(open, false)}${canClinic(s, 'queue.manage') ? html`<section class="card panel"><h2 class="h2">${t('care.checkIn')}</h2>
+      <div class="actions"><a class="btn" href="#/patients">${icon('search')} ${t('care.findPatient')}</a>${canClinic(s, 'patient.edit') ? html`<a class="btn ghost" href="#/patients/new">${icon('plus')} ${t('clinic.new')}</a>` : ''}</div></section>` : ''}
+      <p class="meta">${t('care.howTo')} ${t('care.refresh')}</p></aside></div>`;
 }
 
 function noteView(n) {
@@ -92,8 +94,8 @@ function visitScreen(s, c, id) {
         ${['waiting', 'triaged'].includes(v.status) && canClinic(s, 'clinical.write') ? act('start', t('care.start'), '') : ''}
         ${canClinic(s, 'clinical.write') ? act('done', t('care.finish')) : ''}
         ${['waiting', 'triaged'].includes(v.status) && canClinic(s, 'queue.manage') && (!v.is_emergency || canClinic(s, 'emergency.downgrade')) ? html`${act('left', t('care.left'))}${act('cancel', t('care.cancelVisit'))}` : ''}
-        <a class="btn ghost" href="#/patients/p/${v.patient.id}">${t('clinic.file')}</a></div>` : ''}
-      ${canClinic(s, 'invoice.view') ? html`<a class="btn ghost block bill-link" href="#/billing/v/${v.id}">${icon('receipt')} ${t('bill.visitInvoice')}</a>` : ''}
+        ` : html`<div class="actions">`}<a class="btn ghost" href="#/patients/p/${v.patient.id}">${t('clinic.file')}</a>
+        ${canClinic(s, 'invoice.view') ? html`<a class="btn ghost" href="#/billing/v/${v.id}">${icon('receipt')} ${t('bill.visitInvoice')}</a>` : ''}</div>
       ${open && canClinic(s, 'queue.manage') && c.clinicians?.length ? html`<form class="withbtn" data-form="cl:assign"><input type="hidden" name="visit" value="${v.id}">
         <label class="field grow">${t('care.assign')}<select name="user"><option value="">${t('care.nobody')}</option>${c.clinicians.map((u) => html`<option value="${u.user_id}" ${raw(u.user_id === v.clinician_id ? 'selected' : '')}>${u.email}</option>`)}</select></label>
         <button class="btn">${t('care.save')}</button></form>` : ''}
@@ -101,7 +103,7 @@ function visitScreen(s, c, id) {
         <label class="field">${t('care.downgradeReason')}<input name="reason" required minlength="3" maxlength="300"></label><button class="btn ghost">${t('care.downgrade')}</button></form></details>` : ''}
     </section>
     ${clinical ? html`<nav class="vtabbar" aria-label="${t('care.tabs')}">${tabs.map((k) => html`<button type="button" data-cl="visitTab" data-value="${k}" aria-pressed="${String(k === tab)}">${t(`care.tab.${k}`)}</button>`)}</nav>` : ''}
-    <div class="vtabs" data-on="${tab}"><div data-tab="triage">
+    <div class="vtabs" data-on="${tab}"><div class="vcol"><div data-tab="triage">
     ${open && canClinic(s, 'vitals.write') ? html`<details class="card panel" ${raw(v.status === 'waiting' ? 'open' : '')}><summary><b>${t(v.priority ? 'care.retriage' : 'care.triage')}</b></summary>
       <form class="stack" data-form="cl:triage"><input type="hidden" name="visit" value="${v.id}">
         <fieldset class="radios"><legend>${t('care.priority')}</legend><div class="tri-pick">${COLORS.map((k) => html`<label class="tri ${k}"><input type="radio" name="priority" value="${k}" required ${raw(v.priority === k ? 'checked' : '')}><span><b>${t(`care.tri.${k}`)}</b><small>${t(`care.triHelp.${k}`)}</small></span></label>`)}</div></fieldset>
@@ -110,10 +112,11 @@ function visitScreen(s, c, id) {
     ${clinical ? html`<section class="card panel"><h2 class="h2">${icon('pulse')} ${t('care.vitals')}</h2>${h ? vitalsTable(h.vitals) : skeleton(1)}
       ${h && canClinic(s, 'vitals.write') && v.status !== 'cancelled' ? html`<details class="sheet"><summary><b>${t('care.addVitals')}</b></summary><form class="stack" data-form="cl:vitals"><input type="hidden" name="visit" value="${v.id}">${vitalsFields()}<button class="btn">${t('care.save')}</button></form></details>` : ''}</section>
     ${h?.emergency.length ? html`<section class="card panel"><h2 class="h2">${t('care.emergencyLog')}</h2><ul class="plain">${h.emergency.map((e) => html`<li>${when(e.at)} · ${t(`care.ev.${e.action}`)}${e.reason ? ` · ${e.reason}` : ''} · ${e.by || ''}</li>`)}</ul></section>` : ''}</div>
+    <div data-tab="lab">${labSection(s, c, v)}</div><div data-tab="ref">${referralSection(s, c, v)}</div></div><div class="vcol">
     <section class="card panel" data-tab="notes"><h2 class="h2">${t('care.consult')}</h2>
       ${h ? (h.notes.length ? h.notes.map(noteView) : html`<p class="meta">${t('care.noNotes')}</p>`) : skeleton(1)}
       ${h && canClinic(s, 'clinical.write') && v.status !== 'cancelled' ? noteForm(c, c.amend) : ''}</section>
-    <div data-tab="rx">${rxSection(s, c, v)}</div><div data-tab="lab">${labSection(s, c, v)}</div><div data-tab="ref">${referralSection(s, c, v)}</div></div>
+    <div data-tab="rx">${rxSection(s, c, v)}</div></div></div>
     ${rxPrint(s, c)}${refPrint(s, c)}${labPrint(s, c)}`
     : html`<p class="card panel meta">${t('clinic.medicalHidden')}</p>`}`;
 }
@@ -183,12 +186,12 @@ export function appointmentsScreen(s) {
     ${a ? html`<div class="daynav card"><button type="button" class="iconbtn" data-cl="day" data-value="-1" aria-label="${t('care.prevDay')}">${icon('back')}</button>
       <b class="grow">${dayLabel(a.day)}</b>${a.day !== a.today ? html`<button type="button" class="link" data-cl="day" data-value="0">${t('care.today')}</button>` : ''}
       <button type="button" class="iconbtn flip" data-cl="day" data-value="1" aria-label="${t('care.nextDay')}">${icon('back')}</button></div>` : ''}
-    ${canClinic(s, 'queue.manage') ? html`<a class="btn ghost block" href="#/appointments/remind">${icon('clock')} ${t('rem.title')}</a>` : ''}
-    ${err(c)}${!a?.list ? skeleton(2) : a.list.length ? html`<ul class="list one">${a.list.map((x) => html`<li class="card panel appt ${x.status}">
+    ${err(c)}<div class="side-cols"><div class="side-main">${!a?.list ? skeleton(2) : a.list.length ? html`<ul class="list one">${a.list.map((x) => html`<li class="card panel appt ${x.status}">
       <div class="row-top"><span class="time">${hhmm(x.starts_at)}</span><div class="grow">${name(x.patient)}<p class="meta">${[x.patient.record_no, x.service, x.clinician, x.note].filter(Boolean).join(' · ')}</p></div>
       <span class="tag ${x.status === 'arrived' ? 'ok' : x.status === 'booked' ? 'low' : ''}">${t(`care.ap.${x.status}`)}</span></div>
       ${x.status === 'booked' && canClinic(s, 'queue.manage') ? html`<div class="actions"><button type="button" class="btn" data-cl="arrive" data-value="${x.id}">${t('care.arrive')}</button>
         <button type="button" class="btn ghost" data-cl="noShow" data-value="${x.id}">${t('care.noShow')}</button><button type="button" class="btn ghost" data-cl="apptCancel" data-value="${x.id}">${t('care.cancelAppt')}</button></div>` : ''}</li>`)}</ul>`
       : html`<p class="card empty art">${art3d('pasyan')}${t('care.noAppts')}</p>`}
-    <p class="meta">${t('care.bookHow')}</p></section></div>`;
+    </div><aside class="side-col">${canClinic(s, 'queue.manage') ? html`<section class="card panel"><h2 class="h2">${t('care.book')}</h2><p class="meta">${t('care.bookHow')}</p>
+      <div class="actions"><a class="btn" href="#/patients">${icon('search')} ${t('care.findPatient')}</a><a class="btn ghost" href="#/appointments/remind">${icon('clock')} ${t('rem.title')}</a></div></section>` : ''}</aside></div></section></div>`;
 }

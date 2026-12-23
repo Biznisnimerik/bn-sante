@@ -53,8 +53,8 @@ const P = await make('Pwodwi P', 500);
 const Q = await make('Pwodwi Q', 500);
 await rpc('cash', 'open_cash', A, randomUUID(), { HTG: 100000 });
 
-test('dwa ak plan: Free pa gen aksè, moun deyò pa gen aksè, jou valab', async () => {
-  await fails(hist('bob', B), /BN:plan_required/);
+test('dwa: tout plan gen aksè, moun deyò pa gen aksè, jou valab', async () => {
+  await hist('bob', B);
   await fails(hist('bob', A), /BN:forbidden/);
   await fails(hist('alice', A, 5), /BN:invalid_range/);
   await fails(hist('alice', A, 400), /BN:invalid_range/);

@@ -1011,11 +1011,12 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 .vtabbar::-webkit-scrollbar{display:none}
 .vtabbar button{flex:1 0 auto;min-height:40px;padding:0 9px;border-radius:12px;font-size:13.5px;font-weight:500;white-space:nowrap;color:var(--muted);touch-action:manipulation;transition:background var(--dur-ui),color var(--dur-ui)}
 .vtabbar button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(8,49,34,.14)}
-.vtabs,.vtabs>[data-tab]{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);min-width:0}
-.vtabs>div[data-tab]:empty{display:none}
+.vcol{display:contents}
+.vtabs,.vcol>[data-tab]{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);min-width:0}
+.vcol>div[data-tab]:empty{display:none}
 @media (max-width:959px){
-  .vtabs>[data-tab]{display:none}
-  .vtabs[data-on=triage]>[data-tab=triage],.vtabs[data-on=notes]>[data-tab=notes],.vtabs[data-on=rx]>[data-tab=rx],.vtabs[data-on=lab]>[data-tab=lab],.vtabs[data-on=ref]>[data-tab=ref]{display:grid;animation:tabin .24s var(--ease)}
+  .vcol>[data-tab]{display:none}
+  .vtabs[data-on=triage]>.vcol>[data-tab=triage],.vtabs[data-on=notes]>.vcol>[data-tab=notes],.vtabs[data-on=rx]>.vcol>[data-tab=rx],.vtabs[data-on=lab]>.vcol>[data-tab=lab],.vtabs[data-on=ref]>.vcol>[data-tab=ref]{display:grid;animation:tabin .24s var(--ease)}
 }
 @media (min-width:960px){.vtabbar{display:none}}
 @keyframes tabin{from{opacity:0;transform:translateY(6px)}}

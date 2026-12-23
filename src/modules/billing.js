@@ -81,20 +81,20 @@ function invoiceView(s, b) {
   const open = x.status === 'open', T = x.totals;
   const edit = open && canClinic(s, 'invoice.edit'), approver = canClinic(s, 'invoice.approve');
   const services = (b.services || []).filter((v) => v.is_active);
-  return html`${err(b)}<section class="card panel invoice ${open ? '' : 'is-void'}">
+  return html`${err(b)}<div class="side-cols flip"><div class="side-col"><section class="card panel invoice ${open ? '' : 'is-void'}">
       <div class="row-top"><div class="grow"><p class="meta">${t('bill.invoice')} ${x.invoice_no}</p><h2 class="h2">${who(x.patient)}</h2>
         <p class="meta">${x.patient.record_no}${x.insurer ? ` · ${x.insurer.name}${x.member_no ? ` (${x.member_no})` : ''}` : ''}</p></div>${dueTag(x)}</div>
       ${x.insurer ? html`<p class="vchips"><span class="tag ${x.insurer_status === 'paid' ? 'ok' : x.insurer_status === 'rejected' ? 'out' : 'low'}">${t(`bill.ins.${x.insurer_status}`)}</span>${x.insurer_note ? html` <span class="meta">${x.insurer_note}</span>` : ''}</p>` : ''}
       ${x.void_reason ? html`<p class="notice">${t('bill.voided')}: ${x.void_reason}</p>` : ''}
       ${totalsTable(x)}
       <div class="actions"><a class="btn ghost" href="#/billing/p/${x.patient.id}">${t('bill.patientAccount')}</a><a class="btn ghost" href="#/queue/v/${x.visit_id}">${t('care.visit')}</a>
-        ${x.lines.length ? html`<button type="button" class="btn ghost" data-print>${icon('receipt')} ${t('sheet.printInvoice')}</button>` : ''}</div></section>${invoiceSheet(s, x)}
+        ${x.lines.length ? html`<button type="button" class="btn ghost" data-print>${icon('receipt')} ${t('sheet.printInvoice')}</button>` : ''}</div></section>
     ${open && T.due > 0 && canClinic(s, 'invoice.collect') ? html`<section class="card panel pay-box"><h2 class="h2">${icon('receipt')} ${t('bill.collect')}</h2>
       <form class="stack" data-form="bill:pay"><input type="hidden" name="invoice" value="${x.id}">
         <fieldset class="radios"><legend>${t('bill.method')}</legend><div class="segment pick">${['cash', 'moncash', 'natcash'].map((m, i) => html`<label><input type="radio" name="method" value="${m}" ${raw(i ? '' : 'checked')}><span>${t(`bill.m.${m}`)}</span></label>`)}</div></fieldset>
         ${money('amount', t('bill.amount'), toInput(T.due))}
         <label class="field">${t('bill.reference')}<input name="reference" maxlength="80" autocomplete="off" placeholder="${t('bill.referenceHelp')}"></label>
-        <p class="meta">${t('bill.partialHelp')}</p><button class="btn block">${t('bill.collectBtn')}</button></form></section>` : ''}
+        <p class="meta">${t('bill.partialHelp')}</p><button class="btn block">${t('bill.collectBtn')}</button></form></section>` : ''}</div><div class="side-main">
     <section class="card panel"><h2 class="h2">${t('bill.lines')}</h2>
       ${x.lines.length ? html`<ul class="plain bill-lines">${x.lines.map((l) => html`<li class="${l.cancels ? 'neg' : l.cancelled ? 'struck' : ''}">
         <span class="grow">${l.qty > 1 ? `${l.qty} × ` : ''}${l.label}${l.cancels ? html`<span class="meta block">${t('bill.cancelled')}: ${l.reason}</span>` : ''}
@@ -121,7 +121,7 @@ function invoiceView(s, b) {
       <form class="stack" data-form="bill:insurer"><input type="hidden" name="invoice" value="${x.id}"><label class="field">${t('bill.note')}<input name="note" maxlength="200" value="${x.insurer_note || ''}"></label>
       <div class="btnrow">${['paid', 'pending', 'rejected'].filter((k) => k !== x.insurer_status).map((k) => html`<button class="btn ${k === 'paid' ? '' : 'ghost'}" name="status" value="${k}">${t(`bill.insSet.${k}`)}</button>`)}</div></form></section>` : ''}
     ${approver && open && !x.payments.length ? html`<details class="card panel"><summary>${t('bill.voidInvoice')}</summary><form class="stack" data-form="bill:void"><input type="hidden" name="invoice" value="${x.id}">
-      <label class="field">${t('bill.reason')}<input name="reason" required minlength="3" maxlength="200"></label><button class="btn danger">${t('bill.voidInvoice')}</button></form></details>` : ''}`;
+      <label class="field">${t('bill.reason')}<input name="reason" required minlength="3" maxlength="200"></label><button class="btn danger">${t('bill.voidInvoice')}</button></form></details>` : ''}</div></div>${invoiceSheet(s, x)}`;
 }
 
 // ---------- Kont pasyan ----------
@@ -131,14 +131,14 @@ function patientView(s, b) {
   const ins = (b.setup?.insurers || []).filter((i) => i.is_active);
   return html`${err(b)}${x.balance > 0 ? html`<p class="notice warn" role="status">${icon('alert')} ${t('bill.balanceWarn', { a: htg(x.balance) })}</p>`
       : html`<p class="card empty calm">${icon('check')} ${t('bill.noBalance')}</p>`}
-    <section class="card panel"><h2 class="h2">${t('bill.coverage')}</h2>
+    <div class="side-cols flip"><div class="side-col"><section class="card panel"><h2 class="h2">${t('bill.coverage')}</h2>
       <p class="meta">${x.coverage ? `${x.coverage.name} · ${pct(x.coverage.coverage_bp)}${x.coverage.member_no ? ` · ${x.coverage.member_no}` : ''}` : t('bill.noCoverage')}</p>
       ${canClinic(s, 'invoice.edit') ? html`<details><summary>${t('bill.changeCoverage')}</summary><form class="stack" data-form="bill:coverage">
         <label class="field">${t('bill.insurer')}<select name="insurer"><option value="">${t('bill.noCoverage')}</option>${ins.map((i) => html`<option value="${i.id}" ${raw(x.coverage?.insurer_id === i.id ? 'selected' : '')}>${i.name} · ${pct(i.coverage_bp)}</option>`)}</select></label>
         <label class="field">${t('bill.memberNo')}<input name="member" maxlength="60" value="${x.coverage?.member_no || ''}"></label>
-        <p class="meta">${t('bill.coverageHelp')}</p><button class="btn">${t('care.save')}</button></form></details>` : ''}</section>
-    <section><div class="section-head"><h2>${t('bill.invoices')}</h2></div>
-      ${x.invoices.length ? html`<ul class="list">${x.invoices.map(invRow)}</ul>` : html`<p class="card empty">${t('bill.noInvoices')}</p>`}</section>`;
+        <p class="meta">${t('bill.coverageHelp')}</p><button class="btn">${t('care.save')}</button></form></details>` : ''}</section></div>
+    <section class="side-main"><div class="section-head"><h2>${t('bill.invoices')}</h2></div>
+      ${x.invoices.length ? html`<ul class="list">${x.invoices.map(invRow)}</ul>` : html`<p class="card empty">${t('bill.noInvoices')}</p>`}</section></div>`;
 }
 
 function insurersView(s, b) {

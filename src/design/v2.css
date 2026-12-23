@@ -96,9 +96,9 @@ summary.link{padding-inline-end:8px;gap:6px}
 }
 /* konsiltasyon ak dosye sou laptop: 2 kolòn, pou doktè a pa defile 3 ekran */
 @media (min-width:1180px){
-  .vtabs:has(>[data-tab=notes]){grid-template-columns:400px minmax(0,1fr);align-items:start}
-  .vtabs:has(>[data-tab=notes])>[data-tab]{grid-column:2}
-  .vtabs:has(>[data-tab=notes])>[data-tab=triage]{grid-column:1;grid-row:1/span 9}
+  .vtabs{grid-template-columns:400px minmax(0,1fr);align-items:start}
+  .vcol{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);min-width:0}
+  .vtabs [data-tab=notes] form>.field:has(textarea){grid-column:auto}
   .vtabs [data-tab=triage] .tri-pick{grid-template-columns:repeat(2,minmax(0,1fr))}
   .file-cols:has(>:nth-child(4)){display:block;columns:2;column-gap:22px}
   .file-cols:has(>:nth-child(4))>*{break-inside:avoid;margin:0 0 22px;width:100%}
@@ -172,3 +172,54 @@ a.hs:hover{border-color:var(--teal-600)}
 .preg-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}.preg-now dt{font-size:13px;color:var(--muted)}.preg-now dd{margin:0;font-size:20px;font-weight:600}
 table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:var(--muted)}table.preg tr.voided td{text-decoration:line-through;color:var(--muted)}table.preg tr:has(+.jot) td{border-bottom:0}.preg-card .h3{margin-top:18px}.preg-plan{padding:0}.preg-plan li{padding-inline:0}table.preg .jot summary{min-height:32px}
 .off-kept{max-width:760px;width:100%}
+/* paj klinik yo: travay la nan mitan, rezime ak aksyon sou kote, pou lajè laptop la sèvi */
+.side-cols,.side-col,.side-main{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0;align-content:start}
+.side-main .list{grid-template-columns:minmax(0,1fr)}
+.side-col .actions .btn{margin:0}
+@media (min-width:1100px){
+  .side-cols{grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+  .side-cols.flip>.side-col{grid-column:2;grid-row:1}
+  .side-cols.flip>.side-main{grid-column:1;grid-row:1}
+  .side-col{position:sticky;top:16px}
+  .visit-head .actions{display:flex}.visit-head .actions .btn{flex:0 1 auto;padding-inline:18px}
+}
+.visit-head.is-emergency,[data-theme=dark] .visit-head.is-emergency{background:var(--surface)}
+
+/* Sal la: yon sèl imaj (Blender), non kote yo louvri paj yo; sou telefòn bouton anba yo sifi */
+.care-hero.scene{padding:0;background:#dbe9e3;color:var(--navy-700);border:1px solid var(--line);min-height:256px}
+.scene>img{display:block;width:100%;height:256px;object-fit:cover;object-position:0 100%}
+.scene-text{position:absolute;inset:0 0 auto;padding:16px 18px 34px;background:linear-gradient(rgba(243,250,247,.94),rgba(243,250,247,.75) 62%,transparent)}
+.scene .hero-date,.scene .ch-lead{color:#254d3f}.scene h2{color:#0a3d2c}
+.spots{display:none}
+.enter .scene>img{animation:walk-in 1.1s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes walk-in{from{transform:scale(1.14);opacity:.4}to{transform:none;opacity:1}}
+[data-theme=dark] .scene>img{filter:brightness(.82)}
+@media (prefers-reduced-motion:reduce){.enter .scene>img{animation:none}}
+@media (min-width:960px){
+  .scene>img{height:auto;aspect-ratio:1600/576}
+  .scene-text{padding:22px 26px 40px;background:none}
+  .spots{display:block}
+  .spots a{position:absolute;left:var(--x);bottom:14px;transform:translateX(-50%);display:flex;gap:7px;align-items:center;min-height:38px;padding:0 14px;border-radius:var(--r-sm);background:#fff;color:#0a3d2c;border:1px solid #c4d8cf;font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+  .spots a:hover,.spots a:focus-visible{background:#0b5a40;color:#fff;border-color:#0b5a40}
+  .spots .icon{width:17px;height:17px}
+  .qgrid{display:flex;flex-wrap:wrap}.qtile{flex:1 1 calc(25% - 12px)}
+  .qgrid:has(>:last-child:nth-child(3n)):not(:has(>:nth-child(12))){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .qtile:nth-child(n){grid-template-columns:auto minmax(0,1fr);align-items:center}
+}
+/* Etajè stock la: tranch 3D ki repete, anbalaj ki kanpe sou planch lan, non an sou ray la */
+.view-pick{max-width:260px}
+.shelves{display:flex;flex-wrap:wrap;gap:22px 14px}.shelves section{flex:var(--n) 1 min(100%,calc(var(--n)*180px));min-width:min(100%,180px)}.shelves h2{font-size:16px;margin:0 0 8px}
+.shelf{--h:216px;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));background:url(../../public/art/et-ranje.webp) 0 0/16px var(--h) repeat;border:solid #cfdcd6;border-width:8px 8px 6px;border-radius:var(--r-sm);overflow:hidden}
+.shelf a{position:relative;display:block;height:var(--h);color:#fff;text-decoration:none}
+.packs{position:absolute;inset:0}
+.packs img{position:absolute;width:158px;height:158px;left:calc(50% - 79px);bottom:calc(30.6% - 26px);transition:transform .18s ease-out}
+.packs img:nth-last-child(2){transform:translate(-13px,-5px) scale(.97)}.packs img:nth-last-child(3){transform:translate(13px,-9px) scale(.94)}
+.shelf a:hover .packs img:last-child{transform:translateY(-5px)}
+.shelf-tags{position:absolute;top:8px;left:8px;display:flex;gap:4px;flex-wrap:wrap}
+.shelf-label{position:absolute;inset:auto 0 0;height:25%;padding:0 10px;display:grid;align-content:center;font-size:12px;line-height:1.3}
+.shelf-label b{font-size:13.5px}.shelf-label>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shelf a:focus-visible{outline:3px solid var(--primary);outline-offset:-3px}
+[data-theme=dark] .shelf{border-color:#22443a}[data-theme=dark] .shelf .packs img{filter:brightness(.92)}
+@media (max-width:520px){.shelf{--h:190px;grid-template-columns:repeat(2,minmax(0,1fr))}.packs img{width:139px;height:139px;left:calc(50% - 70px)}}
+@media (prefers-reduced-motion:reduce){.packs img{transition:none}}
+.shelf.bare{height:calc(var(--h) + 14px);grid-template-columns:1fr}.shelf.bare p{align-self:start;justify-self:center;margin:52px 16px 0;padding:10px 16px;background:var(--surface);color:var(--text);border-radius:var(--r-sm);text-align:center}

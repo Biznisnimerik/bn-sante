@@ -166,6 +166,8 @@ export function createStockController({ state, getBackend, render, toast }) {
     reload: () => { state.inv.error = ''; render(); load(); },
     expiryFilter: (v) => { state.inv.expiryFilter = v; render(); },
     moreHistory: () => loadHistory(state.inv.history.product, true),
+    asShelf: () => { state.inv.asList = false; render(); },
+    asList: () => { state.inv.asList = true; render(); },
     scanFind: () => openScanner((code) => {
       const found = findByBarcode(state.inv.data.products, code);
       if (found) return go(`#/stock/p/${found.id}`);

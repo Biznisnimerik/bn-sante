@@ -30,10 +30,10 @@ export function home(s) {
     ${pharmacyHero(s, low.length, alerts.length)}
     ${controlNotice(s)}${statusline(s)}
     <div class="home-acts">${can(role, 'sales.create') ? html`<a class="btn" href="#/sell">${icon('cart')} ${t('home.newSale')}</a>` : ''}${can(role, 'purchasing.manage') ? html`<a class="btn ghost" href="#/buy/receive">${icon('stock')} ${t('home.receive')}</a>` : ''}</div>
-    <div class="two">${finPerms(s).see ? weekChart(s) : ''}
+    <div class="two"><div class="side-main">${finPerms(s).see ? weekChart(s) : ''}
+    <section><div class="section-head"><h2>${t('home.categories')}</h2><a class="link" href="#/stock" data-cat="all">${t('home.viewAll')}</a></div>${cats(null)}</section></div>
       <section class="card panel" aria-labelledby="h-watch"><div class="section-head"><h2 id="h-watch">${t('home.watch')}</h2><a class="link" href="#/stock">${t('home.viewAll')}</a></div>
       ${!s.inv.data ? skeleton(2) : watch.length ? html`<ul class="list flat">${watch.map((p) => stockRow(s, p))}</ul>` : s.products.length ? html`<p class="meta">${t('home.stockOk')}</p>` : html`<div class="emptycard">${art3d('medikaman')}<p>${t('inv.emptyCatalog')}</p><a class="btn" href="#/stock">${t('nav.stock')}</a></div>`}</section></div>
-    <section><div class="section-head"><h2>${t('home.categories')}</h2><a class="link" href="#/stock" data-cat="all">${t('home.viewAll')}</a></div>${cats(null)}</section>
     ${s.account ? '' : html`<p class="meta">${t('demo.note')}</p>`}</div>`;
 }
 
