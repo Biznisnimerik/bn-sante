@@ -216,6 +216,11 @@ export function createBackend(client) {
       labResult: (id, op, item, value, reason) => rpc('record_lab_result', { p_establishment: id, p_op: op, p_item: item, p_value: value, p_reason: reason || null }),
       patientLabs: (id, patient) => rpc('patient_labs', { p_establishment: id, p_patient: patient }),
       // Vaksinasyon ak rapò chak mwa (0025, 0026)
+      pregnancies: (id, patient) => rpc('patient_pregnancies', { p_establishment: id, p_patient: patient }),
+      savePregnancy: (id, patient, x) => rpc('save_pregnancy', { p_establishment: id, p_patient: patient, p_x: x }),
+      addPrenatal: (id, op, preg, x) => rpc('add_prenatal_visit', { p_establishment: id, p_op: op, p_pregnancy: preg, p_x: x }),
+      voidPrenatal: (id, visit, reason) => rpc('void_prenatal_visit', { p_establishment: id, p_id: visit, p_reason: reason }),
+      savePrenatalPlan: (id, weeks) => rpc('save_prenatal_plan', { p_establishment: id, p_weeks: weeks }),
       vaccineCatalog: (id) => rpc('vaccine_catalog', { p_establishment: id }),
       saveVaccine: (id, x) => rpc('save_vaccine', { p_establishment: id, p_vaccine: x }),
       patientVaccines: (id, patient) => rpc('patient_vaccines', { p_establishment: id, p_patient: patient }),
@@ -309,7 +314,7 @@ export function createBackend(client) {
     adminQuote: (x) => rpc('admin_quote_payment', { p_establishment: x.id, p_plan_code: x.plan, p_cycle: x.cycle, p_amount_minor: x.amount, p_method: x.method, p_reference: x.reference }),
     adminRecord: (x) => rpc('admin_record_payment', { p_establishment: x.id, p_plan_code: x.plan, p_cycle: x.cycle, p_amount_minor: x.amount, p_method: x.method, p_reference: x.reference }),
     cities: async () => check(await client.from('cities').select('id,department,name,is_other').order('department').order('name').limit(1000)),
-    printNames: (id) => rpc('print_names', { p_establishment: id }),
+    printSigners: (id) => rpc('print_signers', { p_establishment: id }),
     setPrintName: (id, name) => rpc('set_my_print_name', { p_establishment: id, p_name: name }),
     async saveLetterhead(id, x) {
       const rows = check(await client.from('establishments').update(x).eq('id', id).select('id'));

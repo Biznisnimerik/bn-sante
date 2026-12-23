@@ -7,7 +7,7 @@ import { icon } from '../design/icons.js';
 import { appbar, statusline, skeleton, formatDate } from './ui.js';
 import { TIMES, readTimes } from '../core/dose-times.js';
 import { waNumber } from '../core/reminders.js';
-import { sheet, patientFields, signerName } from './sheet.js';
+import { sheet, patientFields, signerName, signerRole } from './sheet.js';
 import { canClinic } from './clinic-views.js';
 
 const day = (iso) => formatDate(new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Port-au-Prince' }).slice(0, 10));
@@ -21,7 +21,7 @@ const dayBoxes = (l) => { const at = readTimes(l.frequency); return at.length ? 
 // Tèks pou telefòn pasyan an
 function rxMessage(s, r) {
   const lines = r.lines.map((l, i) => [`${i + 1}. *${l.drug}*`, lineText(l).split(' · ').join(', '), l.instructions].filter(Boolean).join('\n'));
-  return [s.account?.establishment.name || 'BN Santé', `${t('rx.no', { n: r.rx_no })}, ${day(r.at)}`, signerName(s, r.prescriber), '', lines.join('\n\n'), '', t('sheet.rxNote')].filter((x, i) => x || i > 2).join('\n');
+  return [s.account?.establishment.name || 'BN Santé', `${t('rx.no', { n: r.rx_no })}, ${day(r.at)}`, [signerName(s, r.prescriber), signerName(s, r.prescriber) && signerRole(s, r.prescriber)].filter(Boolean).join(', '), '', lines.join('\n\n'), '', t('sheet.rxNote')].filter((x, i) => x || i > 2).join('\n');
 }
 
 // Bann wouj anlè vizit la ak dosye a: alèji yo dwe toujou vizib

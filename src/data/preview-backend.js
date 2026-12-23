@@ -107,7 +107,7 @@ export function createPreviewBackend() {
       return { ...p };
     },
     saveLetterhead: async () => {},
-    printNames: async () => ({ ...names }), setPrintName: async (id, name) => { names[user.email] = name; names['demo@bn-sante.ht'] = name; },
+    printSigners: async () => ({ ...names }), setPrintName: async (id, name) => { names[user.email] = names['demo@bn-sante.ht'] = { name, role: 'nurse' }; },
     createEstablishment: async (name, _city, _locality, kind = 'pharmacy') => {
       establishment = { id: places.length ? `preview-${places.length + 1}` : 'preview-establishment', name, kind, verification: 'pending' }; places.push(establishment);
       team = [{ user_id: 'preview-user', email: user.email, role: 'owner', is_active: true }]; invites = [];

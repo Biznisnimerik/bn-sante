@@ -1,3 +1,4 @@
+import { dueFrom } from '../core/pregnancy.js';
 import { createMemoryBilling } from './memory-billing.js';
 import { allergyHits, isHighAlert, medKey, DOSE_UNITS, ROUTES } from '../core/meds.js';
 import { labFlag, LAB_SEED } from '../core/lab.js';
@@ -5,7 +6,8 @@ import { labFlag, LAB_SEED } from '../core/lab.js';
 // Klinik an memwa pou vèsyon demonstrasyon an (menm repons ak RPC 0015_clinic_foundation.sql ak 0017_clinic_visits.sql yo).
 export function createMemoryClinic({ clinical = false } = {}) {
   const patients = [], departments = [], services = [], ops = new Map();
-  const visits = [], appts = [], allergies = [], rxs = [], labTests = [], labOrders = [], refs = [], docs = [], vaccines = [], vaxDoses = [];
+  let pregWeeks = [];
+  const pregs = [], visits = [], appts = [], allergies = [], rxs = [], labTests = [], labOrders = [], refs = [], docs = [], vaccines = [], vaxDoses = [];
   let seq = 0, ticket = 0;
   const me = 'demo@bn-sante.ht';
   const fail = (code) => { throw Object.assign(new Error(code), { key: `inv.err.${code}` }); };
@@ -327,6 +329,31 @@ export function createMemoryClinic({ clinical = false } = {}) {
       return copy({ ...d, url: undefined });
     },
     async openDoc(_id, did) { return (docs.find((y) => y.id === did) || fail('not_found')).url; },
+    // Gwosès (menm repons ak 0036_pregnancies.sql)
+    async pregnancies(_id, patient) { return copy({ today: today(), weeks: pregWeeks, items: pregs.filter((g) => g.patient_id === patient).sort((a, b) => b.status.localeCompare(a.status)) }); },
+    async savePregnancy(_id, patient, x) {
+      const due = x.due_on || (x.lmp ? dueFrom(x.lmp) : ''), int = (v) => Number(v || 0);
+      if (!due || x.lmp > today() || x.closed_on > today()) fail('pregnancy_dates');
+      if (int(x.para) + int(x.losses) >= int(x.gravida)) fail('pregnancy_invalid');
+      let g = pregs.find((y) => y.id === x.id);
+      if (!g && (Date.parse(due) < Date.now() - 36 * 864e5 || Date.parse(due) > Date.now() + 291 * 864e5)) fail('pregnancy_dates');
+      if (!g && pregs.some((y) => y.patient_id === patient && y.status === 'open')) fail('pregnancy_open');
+      if (!g) pregs.push(g = { id: crypto.randomUUID(), patient_id: patient, visits: [] });
+      Object.assign(g, { lmp: x.lmp || null, due_on: due, due_source: x.due_on ? 'scan' : 'lmp', gravida: int(x.gravida), para: int(x.para), losses: int(x.losses), living: int(x.living), history: x.history || null,
+        status: x.outcome ? 'closed' : 'open', outcome: x.outcome || null, closed_on: x.outcome ? x.closed_on || today() : null });
+      return g.id;
+    },
+    async addPrenatal(_id, op, id, x) {
+      return once(op, () => {
+        const g = pregs.find((y) => y.id === id && y.status === 'open') || fail('not_found'), v = (k) => (x[k] ? Number(x[k]) : null);
+        if (x.seen_on > today()) fail('pregnancy_dates');
+        if (Boolean(x.bp_sys) !== Boolean(x.bp_dia) || (x.bp_sys && v('bp_sys') <= v('bp_dia')) || !(x.weight_kg || x.bp_sys || x.fundal_cm || x.fetal_hr || x.notes)) fail('pregnancy_invalid');
+        g.visits.push({ id: Date.now(), seen_on: x.seen_on || today(), weight_kg: v('weight_kg'), bp_sys: v('bp_sys'), bp_dia: v('bp_dia'), fundal_cm: v('fundal_cm'), fetal_hr: v('fetal_hr'), notes: x.notes || null, void_reason: null, by: me });
+        g.visits.sort((a, b) => a.seen_on.localeCompare(b.seen_on) || a.id - b.id); return { id: g.visits.length };
+      });
+    },
+    async voidPrenatal(_id, id, reason) { const v = pregs.flatMap((g) => g.visits).find((y) => y.id === Number(id) && !y.void_reason) || fail('not_found'); v.void_reason = reason; },
+    async savePrenatalPlan(_id, weeks) { if (weeks.some((w) => !(w >= 1 && w <= 42)) || weeks.length > 20) fail('pregnancy_invalid'); pregWeeks = [...new Set(weeks)].sort((a, b) => a - b); },
     // Vaksinasyon (menm repons ak 0025_vaccination_health_center.sql + 0026)
     async vaccineCatalog() {
       return copy([...vaccines].sort((a, b) => b.is_active - a.is_active || a.target.localeCompare(b.target) || (a.age_days || 0) - (b.age_days || 0) || low(a.series).localeCompare(low(b.series)) || a.dose_no - b.dose_no));

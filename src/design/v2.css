@@ -160,7 +160,7 @@ a.hs:hover{border-color:var(--teal-600)}
 #rxprint.sheet .sh-money :is(th,td):not(:first-child){text-align:right;white-space:nowrap}
 .sheet .bill-totals{margin:0 0 5mm auto;width:85mm;color:var(--ink);background:none;padding:0}.sheet .bill-totals>div{display:flex;justify-content:space-between;padding:1.4mm 3mm;color:var(--ink);background:none;border:0;border-radius:0}.sheet .bill-totals dd{margin:0}.sheet .bill-totals .due{border-top:.5mm solid var(--g);border-bottom:.5mm solid var(--g);font-weight:700;font-size:12.5pt}.sheet .bill-totals .due :is(dt,dd){color:var(--g);font-size:12.5pt}
 .sh-counter{border:.3mm solid #b9cfc5;border-radius:1.5mm;padding:3.5mm;min-height:36mm}
-.sh-sign{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:8mm;break-inside:avoid}.sh-sign>div{height:26mm;display:flex;flex-direction:column;justify-content:flex-end}.sh-sign span{border-top:.3mm solid var(--ink);padding-top:1.5mm;font-size:9pt}.sh-sign b{margin-bottom:auto}
+.sh-sign{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:8mm;break-inside:avoid}.sh-sign>div{height:26mm;display:flex;flex-direction:column;justify-content:flex-end}.sh-sign span{border-top:.3mm solid var(--ink);padding-top:1.5mm;font-size:9pt}.sh-sign b{margin-bottom:auto}.sh-sign small{display:block;font-size:9.5pt;font-weight:400}
 #rxprint .sh-foot{margin-top:6mm;padding-top:2.5mm;border-top:.3mm solid #b9cfc5;display:flex;justify-content:space-between;gap:8mm;font-size:8.5pt;color:#48645a}.sh-foot span:last-child{text-align:right;flex:none;max-width:50%}
 }
 /* Rapèl randevou */
@@ -168,3 +168,6 @@ a.hs:hover{border-color:var(--teal-600)}
 .rx-times{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.rx-times legend{padding:0;margin-bottom:4px;font-weight:500}.rx-times .check{min-height:44px;margin:0}
 .sh-day{display:none}
 @media print{#rxprint .sh-meds span{font-size:12pt}#rxprint .sh-meds .sh-day{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm;margin-top:2.5mm}.sh-day>div{border:.3mm solid #b9cfc5;border-radius:1.5mm;padding:1.8mm;text-align:center;color:#48645a;min-height:17mm}.sh-day>.on{border:.7mm solid var(--g);color:var(--ink)}.sh-day svg{width:5mm;height:5mm}#rxprint .sh-day b{display:block;font-size:10pt;font-weight:500}#rxprint .sh-day .on b,#rxprint .sh-day span{font-weight:700}#rxprint .sh-day span{display:block;font-size:11pt}.sh-day>div:not(.on) svg{opacity:.35}}
+/* Gwosès */
+.preg-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}.preg-now dt{font-size:13px;color:var(--muted)}.preg-now dd{margin:0;font-size:20px;font-weight:600}
+table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:var(--muted)}table.preg tr.voided td{text-decoration:line-through;color:var(--muted)}table.preg tr:has(+.jot) td{border-bottom:0}.preg-card .h3{margin-top:18px}.preg-plan{padding:0}.preg-plan li{padding-inline:0}table.preg .jot summary{min-height:32px}
