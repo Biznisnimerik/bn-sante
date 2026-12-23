@@ -14,7 +14,7 @@ export const clearContext = async () => setSetting(await account(), 'context', n
  * Rezilta: { screen: 'app' | 'onboarding' | 'offline-blocked' | 'error', ... }
  * Kopi lokal la sèvi SÈLMAN lè rezo a pa disponib; yon refi sèvè a pa janm kontoune.
  */
-export async function loadContext(backend, user, now = Date.now()) {
+export async function loadContext(backend, user, now = Date.now(), prefer = null) {
   const cached = await readContext().catch(() => null);
   const mine = cached?.userId === user.id ? cached : null;
   try {
@@ -23,7 +23,7 @@ export async function loadContext(backend, user, now = Date.now()) {
       await clearContext().catch(() => {});
       return { screen: 'onboarding' };
     }
-    const chosen = memberships.find((m) => m.establishment.id === mine?.establishment.id) || memberships[0];
+    const chosen = memberships.find((m) => m.establishment.id === prefer) || memberships.find((m) => m.establishment.id === mine?.establishment.id) || memberships[0];
     const entitlement = await backend.entitlement(chosen.establishment.id);
     const context = { establishment: chosen.establishment, role: chosen.role, clinician: Boolean(chosen.is_clinician), entitlement, syncedAt: now, lastSeenAt: now };
     await saveContext(user.id, context).catch(() => {});

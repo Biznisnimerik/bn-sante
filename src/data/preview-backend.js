@@ -12,6 +12,7 @@ import { createMemoryClinic } from './memory-clinic.js';
 import { createMemoryAdmin } from './memory-admin.js';
 export function createPreviewBackend() {
   let user = null, establishment = null, seq = 0;
+  const places = [], moves = [];
   let team = [], invites = [], mfaOn = false, requests = [], profile = null;
   // ?offline dans l'URL: apèsi a montre vant san entènèt (sèlman pou tès yo)
   const FEATURES = { offline: typeof location !== 'undefined' && /[?&]offline/.test(location.search), patients: 'none', multi_branch: false };
@@ -48,6 +49,16 @@ export function createPreviewBackend() {
     resetPassword: async () => ({}), updatePassword: async () => ({}),
     signOut: async () => { user = null; },
     isAdmin: async () => Boolean(user?.email.startsWith('admin@')),
+    // shortcut: nan apèsi a tout sikisal yo pataje menm stock memwa a; vrè separasyon an nan sèvè a (0031)
+    transfers: {
+      snapshot: async (id) => ({ places: places.filter((e) => e.id !== id), transfers: moves.filter((m) => id === m.from || id === m.to).map((m) => ({ ...m, outgoing: m.from === id, place: places.find((e) => e.id === (m.from === id ? m.to : m.from)).name })) }),
+      async send(id, op, x) {
+        const { products } = await inventory.snapshot(id), p = products.find((q) => q.lots.some((l) => l.id === x.lot)), l = p.lots.find((q) => q.id === x.lot);
+        await inventory.stockOut(id, op, { lot: x.lot, level: 'base', quantity: x.quantity, reason: 'other', note: 'Transfè' });
+        moves.unshift({ id: `t${moves.length}`, from: id, to: x.to, status: 'sent', quantity: x.quantity, note: x.note || null, sent_at: new Date().toISOString(), product: p.name, unit: p.base_unit, lot_number: l.lot_number, expiry: l.expiry });
+      },
+      receive: async (id, op, t) => { moves.find((m) => m.id === t).status = 'received'; }, cancel: async (id, op, t) => { moves.find((m) => m.id === t).status = 'cancelled'; },
+    },
     care: {
       directory: async () => [{ id: 'demo-klinik', n: 'Klinik Egzanp BN', k: 'clinic', a: 18.5402, o: -72.3331, c: 'Port-au-Prince', p: '3700 0000', h: false, s: ['gwoses', 'timoun', 'swivi'], about: 'Egzanp: etablisman an ekri prezantasyon li isit la.', book: true }],
       request: async (id, x) => { requests.push({ id: `r${requests.length}`, name: x.name, phone: x.phone, day: x.day, need: x.need || null }); },
@@ -75,7 +86,7 @@ export function createPreviewBackend() {
       (history[x.id] ||= []).unshift({ ...q, plan_code: x.plan, cycle: x.cycle, method: x.method, reference: x.reference.toUpperCase(), converted: false });
       Object.assign(shops.find((s) => s.id === x.id), { plan_code: x.plan, status: 'active', valid_until: q.period_end });
     },
-    memberships: async () => (establishment ? [{ role: 'owner', is_clinician: establishment.kind === 'clinic', establishment }] : []),
+    memberships: async () => places.map((e) => ({ role: 'owner', is_clinician: e.kind === 'clinic', establishment: e })),
     cities: async () => CITIES,
     plans: async () => plans.map((p) => ({ ...p })),
     adminUpdatePlan: async (x) => {
@@ -84,7 +95,7 @@ export function createPreviewBackend() {
       return { ...p };
     },
     createEstablishment: async (name, _city, _locality, kind = 'pharmacy') => {
-      establishment = { id: 'preview-establishment', name, kind, verification: 'pending' };
+      establishment = { id: places.length ? `preview-${places.length + 1}` : 'preview-establishment', name, kind, verification: 'pending' }; places.push(establishment);
       team = [{ user_id: 'preview-user', email: user.email, role: 'owner', is_active: true }]; invites = [];
       return establishment.id;
     },

@@ -60,8 +60,8 @@ export function authScreen(a, preview) {
         <label class="field">${t('onboard.city')}<select name="city" required disabled><option value="">${t('onboard.chooseCity')}</option></select></label>
         <label class="field" data-locality hidden>${t('onboard.locality')}<input name="locality" minlength="2" maxlength="80" disabled autocomplete="address-level2"><span class="meta">${t('onboard.otherHelp')}</span></label>
         ${a.cities.length ? '' : html`<p class="notice">${t('onboard.noCities')}</p>`}
-        <p class="meta">${t('onboard.trial')}</p>${submit(a, t('onboard.submit'))}</form>
-      <p class="meta">${t('onboard.employee')}</p><button type="button" class="btn ghost block" data-auth="retry">${t('auth.retry')}</button>${link('logout', t('auth.logout'))}`);
+        <p class="meta">${t(a.adding ? 'places.noTrial' : 'onboard.trial')}</p>${submit(a, t('onboard.submit'))}</form>
+      <p class="meta">${t('onboard.employee')}</p><button type="button" class="btn ghost block" data-auth="retry">${t(a.adding ? 'inv.back' : 'auth.retry')}</button>${link('logout', t('auth.logout'))}`);
   }
   return shell(t('auth.loginTitle'), t('app.tagline'), html`<form data-form="login" class="stack">${note}${messages(a)}${emailField(a)}
     ${pwField('current-password')}<button type="button" class="link forgot" data-auth="forgot">${t('auth.forgot')}</button>${captcha()}${submit(a, t('auth.login'))}</form>

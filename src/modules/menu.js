@@ -2,6 +2,7 @@
 import { can } from '../core/permissions.js';
 import { t } from '../core/i18n.js';
 import { canClinic } from './clinic-views.js';
+import { seesPlaces } from './places.js';
 import { seesPublic } from './public-profile.js';
 
 export function menu(s) {
@@ -27,6 +28,7 @@ export function menu(s) {
       ...item(clinic && cl('services.manage'), 'services', 'layers', 'clinic.services', 'more.servicesHelp'),
       ...item(may('reports.finance') && may('costs.view'), 'fin', 'dollar', 'mod.fin', 'more.finHelp'),
       ...item(clinic && cl('report.health'), 'report', 'chart', 'rep.title', 'rep.moreHelp'),
+      ...item(seesPlaces(s), 'places', 'layers', 'places.title', 'places.subtitle'),
       ...item(seesPublic(s), 'public', 'building', 'pub.title', 'pub.subtitle'),
       ...item(s.account && may('support.chat'), 'support', 'chat', 'sup.title', 'sup.moreHelp'),
       ...item(s.account, 'security', 'lock', 'sec.title', 'sec.moreHelp')] },

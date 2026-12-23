@@ -79,3 +79,9 @@ form.search .field input{flex:none;width:100%;border:1.5px solid var(--line);bor
 .content.narrow>section:not(.card,.stack,.menu-group)>.meta{margin:0}
 @media (min-width:1440px){.plans{grid-template-columns:repeat(5,minmax(0,1fr))}}
 [data-theme=dark] .qicon{color:#8fe0bf}
+.menu-group.shown{display:block}
+.place-row{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.place-row>.icon{width:24px;height:24px;color:var(--primary);flex:none}
+.place-row .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.place-row .btn{width:auto;flex:none}
+.menu-group.shown>.btn{margin-top:12px}
