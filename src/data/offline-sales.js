@@ -28,21 +28,25 @@ export const queueReading = async (scope, opId, reading) => enqueue(await openDa
 export const saveControls = async (scope, { today, points, readings, licences }) =>
   setSetting(await openDatabase(scope), 'controls', { today, points, licences, readings: readings.map(({ by, ...r }) => r) });
 export const readControls = async (scope) => getSetting(await openDatabase(scope), 'controls');
+/** Vizit klinik san entènèt (done medikal): yo rete nan baz lokal moun ki ekri yo a, epi yo efase lè sèvè a resevwa yo. */
+export const queueVisit = async (scope, visit) => enqueue(await openDatabase(scope), { type: 'visit', payload: visit });
 export const listQueue = async (establishmentId) => listOperations(await openDatabase(establishmentId));
 export const queueSummary = async (establishmentId) => summarize(await listQueue(establishmentId));
-export const reopenOp = async (establishmentId, seq) => reopen(await openDatabase(establishmentId), seq);
+export const reopenOp = async (establishmentId, seq, change) => reopen(await openDatabase(establishmentId), seq, change);
 export const discardOp = async (establishmentId, seq, reason) => discard(await openDatabase(establishmentId), seq, reason);
 
 export function makeSend(remote, establishmentId, onApplied = () => {}) {   // establishmentId = vrè id famasi a (pou sèvè a)
   return async (op) => {
-    if (op.type !== 'sale' && op.type !== 'temp') return { status: 'rejected', reason: 'inv.err.invalid_operation' };
+    if (!['sale', 'temp', 'visit'].includes(op.type)) return { status: 'rejected', reason: 'inv.err.invalid_operation' };
     try {
-      const result = op.type === 'temp' ? await remote.readTemp(establishmentId, op.opId, op.payload.reading) : await remote.syncOffline(establishmentId, op.opId, op.payload.sale);
+      const result = op.type === 'visit' ? await remote.syncVisit(establishmentId, op.opId, op.payload) : op.type === 'temp' ? await remote.readTemp(establishmentId, op.opId, op.payload.reading) : await remote.syncOffline(establishmentId, op.opId, op.payload.sale);
       onApplied(op, result);
       return { status: 'applied', result };
     } catch (err) {
+      // Baz done a poko gen fonksyon an: vizit la ap tann, li pa bloke vant ki dèyè l yo
+      if (op.type === 'visit' && /could not find the function/i.test(err?.message || '')) return { status: 'rejected', reason: 'off.needUpdate' };
       if (RETRY.has(err?.key) || !err?.key) throw err;
-      return { status: 'rejected', reason: err.key };
+      return { status: 'rejected', reason: err.key, details: err.details };
     }
   };
 }

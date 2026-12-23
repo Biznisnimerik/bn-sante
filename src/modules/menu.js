@@ -1,4 +1,5 @@
 // Meni konplè a, pa sèvis. Yon sèl sous: kolòn laptop la ak paj "Plis" sou telefòn.
+import { seesOffVisit } from './offvisit.js';
 import { can } from '../core/permissions.js';
 import { t } from '../core/i18n.js';
 import { canClinic } from './clinic-views.js';
@@ -16,6 +17,7 @@ export function menu(s) {
       ...item(true, 'home', lab ? 'flask' : 'home', 'nav.home'),
       ...item(clinic && cl('patient.view'), 'queue', 'clock', 'nav.queue'),
       ...item(care && cl('patient.view'), 'patients', 'users', 'nav.patients'),
+      ...item(seesOffVisit(s), 'offvisit', 'note', 'off.title', 'off.tile'),
       ...item(clinic && cl('patient.view'), 'appointments', 'calendar', 'nav.appointments'),
       ...item(clinic && (cl('lab.write') || cl('lab.manage')), 'lab', 'flask', 'lab.screen', 'lab.moreHelp'),
       ...item(clinic && cl('rx.dispense'), 'rx', 'rx', 'rx.queue', 'rx.moreHelp'),

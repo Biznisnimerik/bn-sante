@@ -111,3 +111,28 @@ test('yon miss (enfimyè) ka travay san doktè: òdonans, gwosès, non li ak wò
   assert.ok((await as('bob', "select save_pregnancy($1, $2, jsonb_build_object('lmp', private_day, 'gravida', 1)) id from (select (now() - interval '80 days')::date private_day) x", [K, P]))[0].id);
   await code(as('admin', 'select print_signers($1)', [K]), '42501');
 });
+test('vizit san entènèt: tout antre ansanm ak dat li fèt la, yon sèl fwa, epi alèji ak doub yo tounen pou revizyon', async () => {
+  const K = (await as('alice', "select create_establishment('Klinik San Rezo', 1, null, 'clinic') id"))[0].id;
+  await db.query("update public.establishments set trial_ends_at = now() + interval '9 days' where id = $1", [K]);
+  await as('bob', 'select accept_invitation($1)', [(await as('alice', "select invite_member($1, 'bob@test.ht', 'nurse') id", [K]))[0].id]);
+  const at = new Date(Date.now() - 2 * 864e5).toISOString();
+  const x = { at, record_no: '', patient: { first_name: 'Tès', last_name: 'Egzanp', sex: 'F', birth_date: '1995-01-01', birth_year_estimated: false }, allergies: ['Penisilin'],
+    reason: 'Lafyèv', vitals: { temp_c: 38.5 }, note: { subjective: 'Lafyèv depi yè', objective: '', diagnosis: '', plan: '' }, override: '',
+    lines: [{ product_id: null, drug: 'Paracetamol 500 mg', dose: 1, dose_unit: 'tab', route: 'po', frequency: 'maten, aswè', duration_days: 3, quantity: null, instructions: '' }] };
+  const send = (who, op, v) => as(who, 'select sync_offline_visit($1, $2, $3::jsonb) r', [K, op, JSON.stringify(v)]);
+  const op = crypto.randomUUID(), one = (await send('bob', op, x))[0].r;
+  assert.deepEqual((await send('bob', op, x))[0].r, one);
+  const row = (await db.query(`select v.status, v.visit_date::text d, (n.created_at = $2::timestamptz) note_at, (p.created_at = $2::timestamptz) rx_at, (s.at = $2::timestamptz) vital_at,
+    (select count(*)::int from public.visits where establishment_id = $1) n from public.visits v join public.clinical_notes n on n.visit_id = v.id join public.prescriptions p on p.visit_id = v.id
+    join public.vitals s on s.visit_id = v.id where v.establishment_id = $1`, [K, at])).rows;
+  assert.deepEqual(row, [{ status: 'done', d: new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Port-au-Prince' }), note_at: true, rx_at: true, vital_at: true, n: 1 }]);
+  const no = (await db.query('select record_no from public.patients where establishment_id = $1', [K])).rows[0].record_no;
+  await assert.rejects(send('bob', crypto.randomUUID(), x), /offline_duplicate/);
+  await assert.rejects(send('bob', crypto.randomUUID(), { ...x, record_no: no, patient: { ...x.patient, last_name: 'Lòt' } }), /record_mismatch/);
+  const risky = { ...x, record_no: no, allergies: [], lines: [{ ...x.lines[0], drug: 'Penisilin V' }] };
+  await assert.rejects(send('bob', crypto.randomUUID(), risky), /allergy_conflict/);
+  assert.equal((await db.query('select count(*)::int n from public.visits where establishment_id = $1', [K])).rows[0].n, 1);   // anyen pa antre a mwatye
+  assert.equal((await send('bob', crypto.randomUUID(), { ...risky, override: 'Pa gen lòt medikaman' }))[0].r.status, 'saved');
+  await assert.rejects(send('bob', crypto.randomUUID(), { ...x, record_no: no, at: '2020-01-01T00:00:00Z' }), /offline_date/);
+  await code(send('admin', crypto.randomUUID(), x), '42501');
+});

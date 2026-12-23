@@ -15,8 +15,9 @@ const field = ([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`;
 /** Kaz enfòmasyon yo pou yon pasyan. */
 export const patientFields = (p, extra = []) => {
   const age = p.birth_date ? Math.floor((Date.now() - Date.parse(p.birth_date)) / 31557600000) : null;
-  return [[t('rx.patient'), html`<b>${p.last_name.toUpperCase()} ${p.first_name}</b>`], [t('sheet.record'), p.record_no],
-    p.birth_date && [t('clinic.birth'), `${formatDate(p.birth_date)} (${age < 1 ? t('sheet.baby') : t('clinic.age', { n: age })})`],
+  return [[t('rx.patient'), html`<b>${p.last_name.toUpperCase()} ${p.first_name}</b>`], p.record_no && [t('sheet.record'), p.record_no],
+    p.birth_date && p.birth_year_estimated && [t('sheet.age'), t('clinic.age', { n: age })],
+    p.birth_date && !p.birth_year_estimated && [t('clinic.birth'), `${formatDate(p.birth_date)} (${age < 1 ? t('sheet.baby') : t('clinic.age', { n: age })})`],
     p.sex && t(`clinic.sex.${p.sex}`) !== `clinic.sex.${p.sex}` && [t('sheet.sex'), t(`clinic.sex.${p.sex}`)], ...extra].filter(Boolean);
 };
 /** Yon imèl pa janm enprime: non moun nan si li mete l, sinon plas la rete vid pou l ekri l alamen. */

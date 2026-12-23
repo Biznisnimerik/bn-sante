@@ -192,6 +192,7 @@ export function createBackend(client) {
       setStatus: (id, visit, status) => rpc('set_visit_status', { p_establishment: id, p_visit: visit, p_status: status }),
       assign: (id, visit, user) => rpc('assign_visit', { p_establishment: id, p_visit: visit, p_clinician: user || null }),
       clinicians: (id) => rpc('clinic_clinicians', { p_establishment: id }),
+      syncVisit: (id, op, x) => rpc('sync_offline_visit', { p_establishment: id, p_op: op, p_visit: x }),
       saveNote: (id, op, visit, note) => rpc('save_note', { p_establishment: id, p_op: op, p_visit: visit, p_note: note }),
       clinical: (id, patient) => rpc('patient_clinical', { p_establishment: id, p_patient: patient }),
       appointments: (id, day) => rpc('appointments_day', { p_establishment: id, p_day: day }),

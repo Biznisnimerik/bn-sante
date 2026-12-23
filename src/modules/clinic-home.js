@@ -8,6 +8,7 @@ import { expiryAlerts } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
 import { canClinic } from './clinic-views.js';
 import { controlNotice } from './controls.js';
+import { seesOffVisit } from './offvisit.js';
 import { appbar, art3d, longDate, statusline, skeleton } from './ui.js';
 
 const TZ = 'America/Port-au-Prince';
@@ -102,6 +103,7 @@ export function clinicHome(s) {
     ${statusline(s)}
     <section><div class="section-head"><h2>${t('home.quick')}</h2></div><div class="qgrid">
       ${canClinic(s, 'queue.manage') ? tile('#/patients', 'clock', t('home.qCheckin'), t('home.qCheckinHelp')) : ''}
+      ${seesOffVisit(s) && (!s.online || s.account.offline || s.off?.ops?.length) ? tile('#/offvisit', s.off?.ops?.some((o) => o.status !== 'pending') ? 'alert' : 'note', t('off.title'), s.off?.ops?.length ? `${t('off.kept')}: ${s.off.ops.length}` : t('off.tile')) : ''}
       ${canClinic(s, 'invoice.collect') ? tile('#/billing', 'wallet', t('bill.title'), t('bill.tileHelp')) : ''}
       ${canClinic(s, 'patient.edit') ? tile('#/patients/new', 'plus', t('clinic.new'), t('home.qNew')) : ''}
       ${canSee ? tile('#/appointments', 'calendar', t('nav.appointments'), t('home.qAppts')) : ''}

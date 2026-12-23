@@ -29,7 +29,7 @@ export const vitalsTable = (list) => (list.length ? html`<div class="vitals">${l
 
 // Chak siy vital ak inite li (pou pa gen erè: mmHg, °C...)
 const vf = (n, attrs, unit) => html`<label class="field">${t(`care.v.${n}`)}<span class="unit-in"><input name="${n}" type="number" ${raw(attrs)}><small aria-hidden="true">${unit}</small></span></label>`;
-const vitalsFields = () => html`<fieldset class="radios"><legend>${t('care.vitals')}</legend><div class="vgrid">
+export const vitalsFields = () => html`<fieldset class="radios"><legend>${t('care.vitals')}</legend><div class="vgrid">
   ${vf('bp_sys', 'inputmode="numeric" min="40" max="300"', 'mmHg')}${vf('bp_dia', 'inputmode="numeric" min="20" max="200"', 'mmHg')}
   ${vf('temp_c', 'inputmode="decimal" step="0.1" min="25" max="45"', '°C')}${vf('pulse', 'inputmode="numeric" min="20" max="250"', 'bpm')}
   ${vf('resp_rate', 'inputmode="numeric" min="4" max="80"', '/min')}${vf('spo2', 'inputmode="numeric" min="40" max="100"', '%')}

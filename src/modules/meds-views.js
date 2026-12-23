@@ -64,7 +64,7 @@ function rxCard(s, r) {
         <label class="field grow">${t('rx.cancelReason')}<input name="reason" required minlength="3" maxlength="300"></label><button class="btn ghost">${t('rx.cancel')}</button></form></details>` : ''}</div></article>`;
 }
 
-function rxLineFields(s, c, i) {
+export function rxLineFields(s, c, i) {
   const opts = (list, key, pick) => list.map((k) => html`<option value="${k}" ${raw(k === pick ? 'selected' : '')}>${t(`${key}.${k}`)}</option>`).join('');
   return html`<fieldset class="rx-line"><legend>${t('rx.drugN', { n: i + 1 })}</legend>
     <label class="field">${t('rx.drug')}<input name="drug_${i}" required minlength="2" maxlength="160" list="rx-drugs" autocomplete="off" data-rxdrug></label>
@@ -98,14 +98,17 @@ export function rxSection(s, c, v) {
 }
 
 // Fèy òdonans pou enprime (A4/A5). Li parèt sèlman nan enpresyon an.
+export const rxPaper = (s, p, r, allergies) => {
+  return sheet(s, { title: t('rx.paper'), no: r.rx_no, date: r.at, signer: r.prescriber, note: t('sheet.rxNote'),
+    fields: patientFields(p, [[t('rx.allergies'), allergies.length ? html`<b class="sh-alert">${allergies.join(', ')}</b>` : t('rx.noKnownAllergy')]]),
+    body: html`<p class="sh-rx" aria-hidden="true">Rx</p><ol class="sh-meds">${r.lines.map((l) => html`<li><b>${l.drug}</b><span>${lineText(l).split(' · ').join(', ')}</span>${l.instructions ? html`<em>${l.instructions}</em>` : ''}${dayBoxes(l)}</li>`)}</ol>` });
+};
 export function rxPrint(s, c) {
   const r = c.meds?.prescriptions.find((x) => x.id === c.printRx);
   if (!r) return '';
   const p = c.file?.patient?.id === r.patient_id ? c.file.patient : c.visit?.patient;
   if (!p) return '';
-  return sheet(s, { title: t('rx.paper'), no: r.rx_no, date: r.at, signer: r.prescriber, note: t('sheet.rxNote'),
-    fields: patientFields(p, [[t('rx.allergies'), active(c).length ? html`<b class="sh-alert">${active(c).map((a) => a.substance).join(', ')}</b>` : t('rx.noKnownAllergy')]]),
-    body: html`<p class="sh-rx" aria-hidden="true">Rx</p><ol class="sh-meds">${r.lines.map((l) => html`<li><b>${l.drug}</b><span>${lineText(l).split(' · ').join(', ')}</span>${l.instructions ? html`<em>${l.instructions}</em>` : ''}${dayBoxes(l)}</li>`)}</ol>` });
+  return rxPaper(s, p, r, active(c).map((a) => a.substance));
 }
 
 // Famasyen: preskripsyon pou bay

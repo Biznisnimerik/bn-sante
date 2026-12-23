@@ -1,8 +1,7 @@
 // BN Klinik: dosye pasyan (S3), fil datant, triyaj, ijans, konsiltasyon ak randevou (S4).
 // Sèvè a (0015_clinic_foundation.sql, 0017_clinic_visits.sql) verifye tout dwa yo.
+import { patientFrom, vitalsFrom, rxLinesFrom } from './clinic-forms.js';
 import { addDays } from '../core/finance.js';
-import { getLang } from '../core/i18n.js';
-import { TIMES, writeTimes } from '../core/dose-times.js';
 import { reminderLists } from '../core/reminders.js';
 import { createMemoryClinic } from '../data/memory-clinic.js';
 import { can, isClinicLike } from '../core/permissions.js';
@@ -21,7 +20,6 @@ export function haitiToIso(date, time) {
   };
   return new Date(guess - (wall(TZ) - wall('UTC'))).toISOString();
 }
-const VITAL_KEYS = ['bp_sys', 'bp_dia', 'temp_c', 'pulse', 'resp_rate', 'spo2', 'weight_kg', 'height_cm', 'pain'];
 const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft: null, op: null, setup: null, error: '', loading: false,
   queue: null, visit: null, balance: 0, history: null, historyFor: null, clinicians: null, amend: null, appts: null,
   meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxOp: null,
@@ -42,6 +40,8 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   const sub = () => location.hash.replace('#/', '').split('/');
   const fail = (err) => { c().error = err.key || 'error.generic'; c().loading = false; if (onClinic()) render(); };
   const redraw = () => { if (onClinic()) render(); };
+  // Vizit san entènèt yo antre: lis pasyan ak fil la dwe montre yo
+  window.addEventListener('bn:synced', () => { c().results = null; if (/^#\/patients$/.test(location.hash)) search(''); else if (/^#\/queue$/.test(location.hash)) loadQueue(); });
   const canInvoice = () => !state.account || ['owner', 'manager', 'receptionist', 'cashier', 'doctor', 'nurse'].includes(state.account.role);
   const may = (perm) => can(state.account?.role || 'owner', perm, Boolean(state.account?.clinician), state.account?.establishment.kind);
   const clinicalOk = () => ['doctor', 'nurse'].includes(state.account?.role) || Boolean(state.account?.clinician);
@@ -195,18 +195,6 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     if (clinicalOk()) { loadHistory(v.patient.id, true); loadMeds(v.patient.id); loadLabs(v.patient.id, true); loadRecords(v.patient.id, true); if (may('clinical.write')) loadLabCat(); }
   }
 
-  // Fòm pasyan → objè sèvè a. Si moun nan bay yon laj olye dat, nou estime 1e janvye ane a.
-  function patientFrom(d) {
-    let birth = d.birth_date || null, estimated = false;
-    if (!birth && d.age !== '' && d.age !== undefined) {
-      const y = new Date().getFullYear() - Number(d.age);
-      if (Number.isFinite(y)) { birth = `${y}-01-01`; estimated = true; }
-    }
-    const keep = ['first_name', 'last_name', 'sex', 'phone', 'nif', 'cin', 'address', 'emergency_name', 'emergency_phone', 'guardian_name'];
-    const p = Object.fromEntries(keep.map((k) => [k, (d[k] || '').trim()]));
-    return { ...p, id: d.id || null, birth_date: birth, birth_year_estimated: estimated };
-  }
-  const vitalsFrom = (d) => Object.fromEntries(VITAL_KEYS.filter((k) => String(d[k] ?? '').trim() !== '').map((k) => [k, Number(d[k])]));
   const bad = (key) => Object.assign(new Error(key), { key });
   async function save(patient, force) {
     const x = c();
@@ -364,13 +352,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       if (kind === 'allergyRemove') { await api().removeAllergy(pid(), data.id, data.reason.trim()); toast(t('care.saved'), null, 'ok'); return loadMeds(x.medsFor, true); }
       if (kind === 'rxCancel') { await api().cancelRx(pid(), data.id, data.reason.trim()); toast(t('care.saved'), null, 'ok'); return loadMeds(x.medsFor, true); }
       if (kind === 'rx') {
-        const byName = new Map((state.products || []).map((p) => [p.name.trim().toLowerCase(), p.id]));
-        const val = (k, i) => String(data[`${k}_${i}`] ?? '').trim();
-        const lines = Array.from({ length: x.rxLines || 1 }, (_, i) => ({ product_id: byName.get(val('drug', i).toLowerCase()) || null,
-          drug: val('drug', i), dose: Number(val('dose', i)), dose_unit: val('unit', i), route: val('route', i), frequency: writeTimes(TIMES.filter((k) => data[`time_${k}_${i}`]), val('freq', i), ['ht', 'fr', 'en'].indexOf(getLang())),
-          duration_days: val('days', i) ? Number(val('days', i)) : null, quantity: val('qty', i) ? Number(val('qty', i)) : null, instructions: val('note', i) }));
-        if (lines.some((l) => !l.frequency)) throw bad('rx.needTime');
-        if (lines.some((l) => l.frequency.length > 60)) throw bad('rx.timeLong');
+        const lines = rxLinesFrom(data, x.rxLines || 1, state.products);
         x.rxOp ||= crypto.randomUUID();
         try {
           await api().prescribe(pid(), x.rxOp, data.visit, lines, (data.override || '').trim());

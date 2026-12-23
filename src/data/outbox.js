@@ -38,7 +38,7 @@ export function flush(db, send, { independent = false } = {}) {
       }
       if (reply?.status === 'applied' || reply?.status === 'duplicate') { await remove(db, op.seq); sent++; }
       else if (reply?.status === 'conflict' || reply?.status === 'rejected') {
-        await save(db, { ...op, status: reply.status, reason: reply.reason || null });
+        await save(db, { ...op, status: reply.status, reason: reply.reason || null, details: reply.details || null });
         if (independent) { held ||= reply.status; continue; }
         return { sent, stoppedBy: reply.status };
       } else {
@@ -57,10 +57,10 @@ export function flush(db, send, { independent = false } = {}) {
   return p;
 }
 /** Remete yon operasyon ki te refize nan fil la (ex: kès la te fèmen, kounya li ouvè ankò). */
-export async function reopen(db, seq) {
+export async function reopen(db, seq, change = {}) {
   await transaction(db, ['outbox'], 'readwrite', async (tx) => {
     const op = await wrap(tx.objectStore('outbox').get(seq));
-    if (op && op.status !== 'pending') tx.objectStore('outbox').put({ ...op, status: 'pending', reason: null, attempts: 0, reopenedAt: new Date().toISOString() });
+    if (op && op.status !== 'pending') tx.objectStore('outbox').put({ ...op, payload: { ...op.payload, ...change }, status: 'pending', reason: null, details: null, attempts: 0, reopenedAt: new Date().toISOString() });
   });
 }
 /** Abandone yon operasyon ki pa pase. Obligatwa: yon rezon. Nou kenbe yon trase lokal (pa efase an silans). */

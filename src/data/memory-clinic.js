@@ -103,6 +103,15 @@ export function createMemoryClinic({ clinical = false } = {}) {
         return { status: 'saved', visit: vjson(v) };
       });
     },
+    async syncVisit(id, op, x) {
+      const r = await this.save(id, op, x.patient, Boolean(x.is_new));
+      if (r.status === 'possible_duplicate') throw Object.assign(new Error('dup'), { key: 'inv.err.offline_duplicate', details: JSON.stringify(r.candidates) });
+      for (const substance of x.allergies) await this.saveAllergy(id, crypto.randomUUID(), r.patient.id, { substance, severity: 'unknown' });
+      const { visit } = await this.checkIn(id, crypto.randomUUID(), r.patient.id);
+      if (Object.keys(x.vitals).length) await this.vitals(id, crypto.randomUUID(), visit.id, x.vitals);
+      if (x.lines.length) await this.prescribe(id, crypto.randomUUID(), visit.id, x.lines, x.override);
+      return { status: 'saved', visit: visit.id };
+    },
     async triage(_id, op, vid, priority, reason, vitals) {
       return once(op, () => {
         const v = visit(vid);

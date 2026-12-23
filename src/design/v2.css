@@ -171,3 +171,4 @@ a.hs:hover{border-color:var(--teal-600)}
 /* Gwosès */
 .preg-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}.preg-now dt{font-size:13px;color:var(--muted)}.preg-now dd{margin:0;font-size:20px;font-weight:600}
 table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:var(--muted)}table.preg tr.voided td{text-decoration:line-through;color:var(--muted)}table.preg tr:has(+.jot) td{border-bottom:0}.preg-card .h3{margin-top:18px}.preg-plan{padding:0}.preg-plan li{padding-inline:0}table.preg .jot summary{min-height:32px}
+.off-kept{max-width:760px;width:100%}
