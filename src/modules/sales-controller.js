@@ -10,7 +10,7 @@ import { salePerms, sellProducts, payBalance, payStatus, readPayments, receiptTe
 import { cartLines, cartBase, cartKey } from './ui.js';
 import { formError } from './stock-controller.js';
 import { localQuote, offlineBlock, consumeLocal, buildOfflineSale, refOf, OfflineError } from '../core/offline-sale.js';
-import { saveSalesCache, readSalesCache, queueSale, listQueue, queueSummary, reopenOp, discardOp, syncNow } from '../data/offline-sales.js';
+import { saveSalesCache, readSalesCache, queueSale, listQueue, queueSummary, reopenOp, discardOp, syncNow, scopeOf } from '../data/offline-sales.js';
 import { syncPill } from './ui.js';
 
 const freshDraft = () => ({ discount: '', customer: '', credit: 0, approvalId: null });
@@ -43,7 +43,7 @@ export function createSalesController({ state, getBackend, stock, render, toast 
   const onlineWritable = () => !account() || (navigator.onLine && !account().offline && account().entitlement.can_write);
   const canOfflineSell = () => account()?.entitlement.features?.offline === true && account().entitlement.can_write && Boolean(state.sales.data?.session);
   const writable = () => onlineWritable() || (isOffline() && canOfflineSell());
-  const scope = () => `${pid().slice(0, 8)}-${state.user?.id || 'demo'}`;   // baz lokal pa famasi + kesye
+  const scope = () => scopeOf(state);   // baz lokal pa famasi + kesye
   const EMPTY = { customers: [], sessions: [], approvals: [], quarantine: [], last_counted: null, today: { count: 0, total_minor: 0, credit_minor: 0, refunds_minor: 0 } };
   const heldKey = () => `bnpharma:held:${pid()}:${state.user?.id || 'demo'}`;
   const onSell = () => !state.auth && !state.admin && location.hash.startsWith('#/sell');
@@ -172,16 +172,17 @@ export function createSalesController({ state, getBackend, stock, render, toast 
     try {
       await refreshQueue();
       if (!state.queue.pending) return;
-      await syncNow(getBackend().sales, scope(), () => { applied++; }, pid());
+      const b = getBackend();
+      await syncNow({ syncOffline: (...a) => b.sales.syncOffline(...a), readTemp: (...a) => b.controls.read(...a) }, scope(), () => { applied++; }, pid());
     } catch (err) { console.warn('sync', err); }
     finally { syncing = false; }
     await refreshQueue();
-    if (applied) { await reloadAll(); toast(t('sync.done', { n: applied }), null, 'ok'); }
+    if (applied) { window.dispatchEvent(new Event('bn:synced')); await reloadAll(); toast(t('sync.done', { n: applied }), null, 'ok'); }
     if (state.sub[0] === 'sync' && onSell()) loadSyncPage();
   }
   async function loadSyncPage() {
     const sy = state.sales.sync;
-    sy.ops = (await listQueue(scope()).catch(() => [])).map((o) => ({ seq: o.seq, status: o.status, reason: o.reason, attempts: o.attempts, createdAt: o.createdAt, ref: o.payload?.sale?.offline_ref, total_minor: o.payload?.local?.total_minor }));
+    sy.ops = (await listQueue(scope()).catch(() => [])).map((o) => ({ seq: o.seq, status: o.status, reason: o.reason, attempts: o.attempts, createdAt: o.createdAt, ref: o.type === 'temp' ? `${o.payload.reading.name}: ${String(o.payload.reading.temp).replace('.', ',')} °C` : o.payload?.sale?.offline_ref, total_minor: o.payload?.local?.total_minor }));
     sy.conflictsError = '';
     if (navigator.onLine && !account()?.offline && salePerms(state).approve) {
       try { sy.conflicts = await repo().conflicts(pid(), true); } catch (err) { sy.conflicts = []; sy.conflictsError = err.key || 'error.generic'; }

@@ -38,6 +38,7 @@ import { vaxScreen, reportScreen } from './modules/vax-views.js';
 import { finderScreen, createFinder } from './modules/finder.js';
 import { menu } from './modules/menu.js';
 import { placesScreen, createPlacesController } from './modules/places.js';
+import { updateLabel, printLabel } from './modules/labels.js';
 import { controlsScreen, createControlsController } from './modules/controls.js';
 import { publicScreen, createPublicController } from './modules/public-profile.js';
 import { healthScreen } from './modules/health-views.js';
@@ -159,7 +160,7 @@ const security = createSecurityController({ state, getBackend: () => backend, re
 const billing = createBillingController({ state, getBackend: () => backend, render, toast, clinicApi: () => clinic.api() });
 const publicProfile = createPublicController({ state, getBackend: () => backend, render, toast });
 const places = createPlacesController({ state, getBackend: () => backend, stock, enter: (id) => enter(id), addPlace: () => showOnboarding(true), render, toast });
-const controls = createControlsController({ state, getBackend: () => backend, render, toast });
+const controls = createControlsController({ state, getBackend: () => backend, render, toast, queued: () => sales.refreshQueue() });
 const entered = () => { if (route() === 'controls') controls.entered(); if (route() === 'home') controls.entered(true); subscribe.entered(route()); if (route() === 'places') places.entered(); if (route() === 'public') publicProfile.entered(); if (route() === 'security') security.entered(); if (route() === 'billing') billing.entered(); if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'home' && !['clinic', 'laboratory'].includes(state.account?.establishment.kind) && finPerms(state).see) fin.home(); if (route() === 'intel') intel.entered(); if (['patients', 'services', 'queue', 'appointments', 'rx', 'lab', 'vax', 'report'].includes(route()) || (route() === 'home' && ['clinic', 'laboratory'].includes(state.account?.establishment.kind))) clinic.entered(); };
 // Chaje stock la ak vant yo (famasi ki konekte a, oswa done demonstrasyon yo)
 function openStock() {
@@ -276,6 +277,7 @@ async function submitForm(form, submitter) {
   if (form.dataset.form.startsWith('fin:')) return submitModule(fin, form, data);
   if (form.dataset.form.startsWith('cl:')) return submitModule(clinic, form, data);
   if (form.dataset.form.startsWith('sec:')) return submitModule(security, form, data);
+  if (form.dataset.form === 'lbl:print') return printLabel(state, data, render);
   if (form.dataset.form.startsWith('ctl:')) return submitModule(controls, form, data);
   if (form.dataset.form.startsWith('place:')) return submitModule(places, form, data);
   if (form.dataset.form.startsWith('pub:')) return submitModule(publicProfile, form, data);
@@ -397,6 +399,7 @@ document.addEventListener('input', (e) => {
 });
 // Depatman → komin → (si se "Lòt zòn") non lokalite a. Nou pa re-desine fòm nan, pou pa efase sa ki ekri.
 document.addEventListener('change', (e) => {
+  updateLabel(state, e.target);
   stock.change(e.target);
   sales.change(e.target);
   buy.change(e.target);

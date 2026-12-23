@@ -20,6 +20,14 @@ export async function queueSale(establishmentId, { server, local }) {
   const db = await openDatabase(establishmentId);
   return enqueue(db, { type: 'sale', payload: { sale: server, local } });
 }
+/** Baz lokal la: yon sèl pa etablisman + itilizatè. */
+export const scopeOf = (state) => `${(state.account?.establishment.id || 'demo').slice(0, 8)}-${state.user?.id || 'demo'}`;
+/** Tanperati san entènèt. opId la se menm nimewo demann nan: si sèvè a te deja resevwa l, li pa antre de fwa. */
+export const queueReading = async (scope, opId, reading) => enqueue(await openDatabase(scope), { type: 'temp', payload: { reading } }, () => opId);
+// Kopi lokal kontwòl yo: san non anplwaye yo
+export const saveControls = async (scope, { today, points, readings, licences }) =>
+  setSetting(await openDatabase(scope), 'controls', { today, points, licences, readings: readings.map(({ by, ...r }) => r) });
+export const readControls = async (scope) => getSetting(await openDatabase(scope), 'controls');
 export const listQueue = async (establishmentId) => listOperations(await openDatabase(establishmentId));
 export const queueSummary = async (establishmentId) => summarize(await listQueue(establishmentId));
 export const reopenOp = async (establishmentId, seq) => reopen(await openDatabase(establishmentId), seq);
@@ -27,9 +35,9 @@ export const discardOp = async (establishmentId, seq, reason) => discard(await o
 
 export function makeSend(remote, establishmentId, onApplied = () => {}) {   // establishmentId = vrè id famasi a (pou sèvè a)
   return async (op) => {
-    if (op.type !== 'sale') return { status: 'rejected', reason: 'inv.err.invalid_operation' };
+    if (op.type !== 'sale' && op.type !== 'temp') return { status: 'rejected', reason: 'inv.err.invalid_operation' };
     try {
-      const result = await remote.syncOffline(establishmentId, op.opId, op.payload.sale);
+      const result = op.type === 'temp' ? await remote.readTemp(establishmentId, op.opId, op.payload.reading) : await remote.syncOffline(establishmentId, op.opId, op.payload.sale);
       onApplied(op, result);
       return { status: 'applied', result };
     } catch (err) {

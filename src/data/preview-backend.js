@@ -53,7 +53,7 @@ export function createPreviewBackend() {
     // shortcut: nan apèsi a tout sikisal yo pataje menm stock memwa a; vrè separasyon an nan sèvè a (0031)
     controls: {
       snapshot: async () => structuredClone({ ...controls, today: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Port-au-Prince' }) }),
-      async read(id, op, x) { const c = controls.points.find((q) => q.id === x.point); controls.readings.unshift({ id: op, point_id: c.id, point: c.name, temp_c: x.temp, min_c: c.min_c, max_c: c.max_c, note: x.note, read_at: new Date().toISOString(), by: 'demo' }); },
+      async read(id, op, x) { const c = controls.points.find((q) => q.id === x.point); controls.readings.unshift({ id: op, point_id: c.id, point: c.name, temp_c: x.temp, min_c: c.min_c, max_c: c.max_c, note: x.note, read_at: x.at || new Date().toISOString(), by: 'demo' }); },
       async save(id, kind, p) {
         const list = kind === 'point' ? 'points' : 'licences', { remove, ...x } = p;
         if (remove) controls[list] = controls[list].filter((q) => q.id !== p.id);

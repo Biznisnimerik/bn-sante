@@ -6,6 +6,7 @@ import { can } from '../core/permissions.js';
 import { TEMPLATE_HEADERS, MAX_IMPORT } from '../core/import.js';
 import { icon } from '../design/icons.js';
 import { productArt } from '../design/art.js';
+import { labelBody } from './labels.js';
 import { appbar, statusline, formatDate, artFor, skeleton } from './ui.js';
 
 export const MAX_ROWS = 100;
@@ -123,7 +124,7 @@ function detail(s, p) {
       <p class="meta">${t('inv.minimum', { q: qtyText(p, p.min_stock) })}</p>
       ${p.is_regulated ? html`<p class="notice">${t('inv.regulatedNote')}</p>` : ''}${p.status === 'archived' ? html`<p class="notice">${t('inv.archived')}</p>` : ''}
       <div class="actions">${perms.move && allowed && p.status === 'active' ? html`<a class="btn" href="#/stock/in/${p.id}">${t('inv.stockIn')}</a>` : ''}
-        ${perms.edit && allowed ? html`<a class="btn ghost" href="#/stock/edit/${p.id}">${t('inv.edit')}</a>` : ''}</div></section>
+        ${perms.edit && allowed ? html`<a class="btn ghost" href="#/stock/edit/${p.id}">${t('inv.edit')}</a>` : ''}<a class="btn ghost" href="#/stock/label/${p.id}">${t('lbl.title')}</a></div></section>
     <section class="card panel"><h2 class="h2">${t('inv.prices')}</h2><ul class="modules">${p.units.map((u) => html`<li><span class="grow block"><b>${unitName(p, u.level)}</b>
       <span class="meta block">${u.level === 'base' ? t('inv.baseUnit') : t('inv.contains', { n: u.factor, u: p.base_unit })}${u.barcode ? `, ${u.barcode}` : ''}</span></span><b class="price">${money(u.price_minor, p.currency)}</b></li>`)}</ul>
       ${facts.length ? html`<dl class="quote">${facts.map(([k, v]) => html`<dt>${t(k)}</dt><dd class="wrapword">${v}</dd>`)}</dl>` : ''}</section>
@@ -295,6 +296,7 @@ export function stockScreen(s) {
   const p = s.inv.data.products.find((x) => x.id === pid);
   if (!p) return missing(s);
   if (view === 'p') return detail(s, p);
+  if (view === 'label') return page(s, t('lbl.title'), html`<p><b>${p.name}</b></p>${labelBody(s, p)}`, `#/stock/p/${p.id}`);
   if (view === 'edit') return productForm(s, p);
   if (view === 'in') return entryForm(s, p);
   const lot = p.lots.find((l) => l.id === lid);

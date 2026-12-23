@@ -34,7 +34,7 @@ const A = await est('alice', 'Famasi Alis'), C = await est('bob', 'Famasi Bòb')
 await db.query("update public.establishments set trial_ends_at = now() + interval '9 days'");
 const snap = async (w, e) => (await as(w, 'select controls_snapshot($1) s', [e]))[0].s;
 const save = async (w, e, k, p) => (await as(w, 'select save_control($1, $2, $3) id', [e, k, JSON.stringify(p)]))[0].id;
-const read = (w, e, pt, v, op = crypto.randomUUID()) => as(w, 'select add_cold_reading($1, $2, $3, $4, null)', [e, op, pt, v]);
+const read = (w, e, pt, v, op = crypto.randomUUID(), at = null) => as(w, 'select add_cold_reading($1, $2, $3, $4, null, $5)', [e, op, pt, v, at]);
 
 test('frijidè: limit kopye, doub klik yon sèl liy, lòt etablisman pa ka touche', async () => {
   const p = await save('alice', A, 'point', { name: 'Frijidè 1', min_c: 2, max_c: 8 }), op = crypto.randomUUID();
@@ -46,6 +46,14 @@ test('frijidè: limit kopye, doub klik yon sèl liy, lòt etablisman pa ka touch
   await code(save('bob', C, 'point', { id: p, name: 'x', min_c: 1, max_c: 2 }), 'P0002');
   await code(save('alice', A, 'point', { name: 'x', min_c: 8, max_c: 2 }), '23514');
   await code(as(null, 'select controls_snapshot($1)', [A], 'anon'), '42501'); await code(as('alice', 'select * from cold_readings'), '42501');
+});
+test('san entènèt: vrè lè a rete, lè ki pa posib refize', async () => {
+  const p = await save('alice', A, 'point', { name: 'Chanm', min_c: 10, max_c: 25 }), at = (h) => new Date(Date.now() + h * 36e5).toISOString(), t = at(-5);
+  await read('alice', A, p, 20, crypto.randomUUID(), t);
+  assert.equal(new Date((await snap('alice', A)).readings.find((r) => r.point_id === p).read_at).toISOString(), t);
+  await code(read('alice', A, p, 20, crypto.randomUUID(), at(2)), '22023'); await code(read('alice', A, p, 20, crypto.randomUUID(), at(-24 * 31)), '22023');
+  await save('alice', A, 'point', { id: p, remove: true });
+  await read('alice', A, p, 21, crypto.randomUUID(), at(-1)); await code(read('alice', A, p, 21), 'P0002');
 });
 test('lisans: ajoute, renouvle, retire', async () => {
   const id = await save('alice', A, 'licence', { name: 'Lisans egzanp', number: '', expires_on: '2027-01-10', remind_days: 60 });

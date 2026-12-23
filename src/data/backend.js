@@ -77,7 +77,7 @@ export function createBackend(client) {
     // Vitrin piblik ak demann randevou (0030_public_care.sql); directory ak request mache san kont
     controls: {
       snapshot: (id) => rpc('controls_snapshot', { p_establishment: id }),
-      read: (id, op, x) => rpc('add_cold_reading', { p_establishment: id, p_op: op, p_point: x.point, p_temp: x.temp, p_note: x.note || null }),
+      read: (id, op, x) => rpc('add_cold_reading', { p_establishment: id, p_op: op, p_point: x.point, p_temp: x.temp, p_note: x.note || null, p_read_at: x.at || null }),
       save: (id, kind, p) => rpc('save_control', { p_establishment: id, p_kind: kind, p }),
     },
     transfers: {
