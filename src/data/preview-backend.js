@@ -16,6 +16,7 @@ export function createPreviewBackend() {
   let team = [], invites = [], mfaOn = false, requests = [], profile = null;
   // ?offline dans l'URL: apèsi a montre vant san entènèt (sèlman pou tès yo)
   const controls = { points: [], readings: [], licences: [] };
+  const names = {};
   const FEATURES = { offline: typeof location !== 'undefined' && /[?&]offline/.test(location.search), patients: 'none', multi_branch: false };
   // Egzanp envante pou montre panèl admin lan
   const later = (days) => new Date(Date.now() + days * 864e5).toISOString();
@@ -105,6 +106,8 @@ export function createPreviewBackend() {
       Object.assign(p, { name: x.name, max_members: x.max, is_active: x.active, prices: x.month ? { HTG: { month: x.month } } : {} });
       return { ...p };
     },
+    saveLetterhead: async () => {},
+    printNames: async () => ({ ...names }), setPrintName: async (id, name) => { names[user.email] = name; names['demo@bn-sante.ht'] = name; },
     createEstablishment: async (name, _city, _locality, kind = 'pharmacy') => {
       establishment = { id: places.length ? `preview-${places.length + 1}` : 'preview-establishment', name, kind, verification: 'pending' }; places.push(establishment);
       team = [{ user_id: 'preview-user', email: user.email, role: 'owner', is_active: true }]; invites = [];

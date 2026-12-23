@@ -5,6 +5,9 @@ import { t } from '../core/i18n.js';
 import { DOSE_UNITS, ROUTES } from '../core/meds.js';
 import { icon } from '../design/icons.js';
 import { appbar, statusline, skeleton, formatDate } from './ui.js';
+import { TIMES, readTimes } from '../core/dose-times.js';
+import { waNumber } from '../core/reminders.js';
+import { sheet, patientFields, signerName } from './sheet.js';
 import { canClinic } from './clinic-views.js';
 
 const day = (iso) => formatDate(new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Port-au-Prince' }).slice(0, 10));
@@ -12,6 +15,14 @@ const who = (p) => html`<b>${p.last_name.toUpperCase()} ${p.first_name}</b>`;
 const active = (c) => (c.meds?.allergies || []).filter((a) => a.is_active);
 const doseText = (l) => `${String(l.dose).replace(/\.0+$|(\.\d*?)0+$/, '$1')} ${t(`rx.unit.${l.dose_unit}`)}`;
 const lineText = (l) => [doseText(l), t(`rx.route.${l.route}`), l.frequency, l.duration_days ? t('rx.days', { n: l.duration_days }) : '', l.quantity ? t('rx.qty', { n: l.quantity }) : ''].filter(Boolean).join(' · ');
+
+// Tablo jounen an sou papye a: pasyan an wè kilè pou l pran l, menm si l pa li byen
+const dayBoxes = (l) => { const at = readTimes(l.frequency); return at.length ? html`<div class="sh-day">${TIMES.map((k) => html`<div class="${at.includes(k) ? 'on' : ''}">${icon({ morning: 'sun', noon: 'sun', evening: 'moon', bedtime: 'moon' }[k])}<b>${t(`rx.time.${k}`)}</b><span>${at.includes(k) ? doseText(l) : ''}</span></div>`)}</div>` : ''; };
+// Tèks pou telefòn pasyan an
+function rxMessage(s, r) {
+  const lines = r.lines.map((l, i) => [`${i + 1}. *${l.drug}*`, lineText(l).split(' · ').join(', '), l.instructions].filter(Boolean).join('\n'));
+  return [s.account?.establishment.name || 'BN Santé', `${t('rx.no', { n: r.rx_no })}, ${day(r.at)}`, signerName(s, r.prescriber), '', lines.join('\n\n'), '', t('sheet.rxNote')].filter((x, i) => x || i > 2).join('\n');
+}
 
 // Bann wouj anlè vizit la ak dosye a: alèji yo dwe toujou vizib
 export function allergyBanner(c) {
@@ -42,11 +53,13 @@ export function allergySection(s, c, patientId) {
 
 const rxStatus = (r) => html`<span class="tag ${r.status === 'active' ? 'low' : r.status === 'dispensed' ? 'ok' : ''}">${t(`rx.st.${r.status}`)}</span>`;
 function rxCard(s, r) {
+  const c = s.clinic, p = c.file?.patient?.id === r.patient_id ? c.file.patient : c.visit?.patient;
   return html`<article class="rx ${r.status}"><p class="row-top"><b class="grow">${t('rx.no', { n: r.rx_no })}</b>${rxStatus(r)}</p>
     <ol class="rx-lines">${r.lines.map((l) => html`<li><b>${l.drug}</b>${l.high_alert ? html` <span class="tag out">${t('rx.highAlert')}</span>` : ''}
       <span class="block">${lineText(l)}</span>${l.instructions ? html`<span class="meta block">${l.instructions}</span>` : ''}</li>`)}</ol>
     <p class="meta">${day(r.at)} · ${r.prescriber || ''}${r.allergy_override ? html` · <b>${t('rx.overrideWas')}</b> ${r.allergy_override}` : ''}${r.cancel_reason ? html` · ${r.cancel_reason}` : ''}</p>
     <div class="actions"><button type="button" class="btn ghost" data-cl="printRx" data-value="${r.id}">${icon('receipt')} ${t('rx.print')}</button>
+      ${r.status !== 'cancelled' && p ? html`<a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/${waNumber(p.phone) || ''}?text=${encodeURIComponent(rxMessage(s, r))}">${icon('send')} ${t('rx.send')}</a>` : ''}
       ${r.status === 'active' && canClinic(s, 'clinical.write') ? html`<details><summary class="link">${t('rx.cancel')}</summary><form class="withbtn" data-form="cl:rxCancel"><input type="hidden" name="id" value="${r.id}">
         <label class="field grow">${t('rx.cancelReason')}<input name="reason" required minlength="3" maxlength="300"></label><button class="btn ghost">${t('rx.cancel')}</button></form></details>` : ''}</div></article>`;
 }
@@ -58,7 +71,8 @@ function rxLineFields(s, c, i) {
     <div class="pair"><label class="field">${t('rx.dose')}<input name="dose_${i}" type="number" inputmode="decimal" step="any" min="0.001" max="100000" required></label>
       <label class="field">${t('rx.unit')}<select name="unit_${i}">${raw(opts(DOSE_UNITS, 'rx.unit', 'mg'))}</select></label></div>
     <label class="field">${t('rx.routeL')}<select name="route_${i}">${raw(opts(ROUTES, 'rx.route', 'po'))}</select></label>
-    <label class="field">${t('rx.frequency')}<input name="freq_${i}" required maxlength="60" placeholder="${t('rx.frequencyHint')}"></label>
+    <fieldset class="rx-times"><legend>${t('rx.times')}</legend>${TIMES.map((k) => html`<label class="check"><input type="checkbox" name="time_${k}_${i}" value="1"> ${t(`rx.time.${k}`)}</label>`)}</fieldset>
+    <label class="field">${t('rx.frequency')}<input name="freq_${i}" maxlength="60" placeholder="${t('rx.frequencyHint')}"></label>
     <div class="pair"><label class="field">${t('rx.duration')}<input name="days_${i}" type="number" inputmode="numeric" min="1" max="365"></label>
       <label class="field">${t('rx.quantity')}<input name="qty_${i}" type="number" inputmode="decimal" step="any" min="0.01" max="100000"></label></div>
     <label class="field">${t('rx.instructions')}<input name="note_${i}" maxlength="300" placeholder="${t('rx.instructionsHint')}"></label></fieldset>`;
@@ -80,7 +94,7 @@ export function rxSection(s, c, v) {
           ${n > 1 ? html`<button type="button" class="btn ghost" data-cl="rxLess">${t('rx.removeLine')}</button>` : ''}</div>
         ${conflict ? html`<div class="notice danger" role="alert"><b>${t('rx.conflictTitle')}</b><ul class="plain">${conflict.map((h) => html`<li>${h.drug}: ${h.allergies.join(', ')}</li>`)}</ul>
           <p>${t('rx.conflictHelp')}</p><label class="field">${t('rx.overrideReason')}<input name="override" minlength="3" maxlength="300" required></label></div>` : ''}
-        <p class="meta">${t('rx.help')}</p><button class="btn block">${t('rx.save')}</button></form></details>` : ''}</section>`;
+        <p class="meta">${t('rx.help')} ${t('rx.sendHelp')}</p><button class="btn block">${t('rx.save')}</button></form></details>` : ''}</section>`;
 }
 
 // Fèy òdonans pou enprime (A4/A5). Li parèt sèlman nan enpresyon an.
@@ -89,12 +103,9 @@ export function rxPrint(s, c) {
   if (!r) return '';
   const p = c.file?.patient?.id === r.patient_id ? c.file.patient : c.visit?.patient;
   if (!p) return '';
-  return html`<div id="rxprint" aria-hidden="true"><header><b>${s.account?.establishment.name || 'BN Santé'}</b><span>${t('rx.paper')}</span></header>
-    <p>${t('rx.patient')}: ${who(p)} · ${p.record_no}${p.birth_date ? ` · ${formatDate(p.birth_date)}` : ''}</p>
-    <p>${t('rx.date')}: ${day(r.at)} · ${t('rx.no', { n: r.rx_no })}</p>
-    ${active(c).length ? html`<p><b>${t('rx.allergies')}:</b> ${active(c).map((a) => a.substance).join(', ')}</p>` : ''}
-    <ol>${r.lines.map((l) => html`<li><b>${l.drug}</b><br>${lineText(l)}${l.instructions ? html`<br>${l.instructions}` : ''}</li>`)}</ol>
-    <footer><p>${t('rx.prescriber')}: ${r.prescriber || ''}</p><p class="sign">${t('rx.signature')}</p></footer></div>`;
+  return sheet(s, { title: t('rx.paper'), no: r.rx_no, date: r.at, signer: r.prescriber, note: t('sheet.rxNote'),
+    fields: patientFields(p, [[t('rx.allergies'), active(c).length ? html`<b class="sh-alert">${active(c).map((a) => a.substance).join(', ')}</b>` : t('rx.noKnownAllergy')]]),
+    body: html`<p class="sh-rx" aria-hidden="true">Rx</p><ol class="sh-meds">${r.lines.map((l) => html`<li><b>${l.drug}</b><span>${lineText(l).split(' · ').join(', ')}</span>${l.instructions ? html`<em>${l.instructions}</em>` : ''}${dayBoxes(l)}</li>`)}</ol>` });
 }
 
 // Famasyen: preskripsyon pou bay

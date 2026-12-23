@@ -3,6 +3,7 @@ import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { icon } from '../design/icons.js';
 import { skeleton, formatDate } from './ui.js';
+import { sheet, patientFields } from './sheet.js';
 import { canClinic } from './clinic-views.js';
 
 const day = (iso) => formatDate(new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Port-au-Prince' }).slice(0, 10));
@@ -73,14 +74,10 @@ export function refPrint(s, c) {
   if (!p) return '';
   const allergies = (c.meds?.allergies || []).filter((a) => a.is_active).map((a) => a.substance);
   const meds = (c.meds?.prescriptions || []).filter((x) => x.visit_id === r.visit_id && x.status !== 'cancelled').flatMap((x) => x.lines.map((l) => `${l.drug} (${l.frequency})`));
-  return html`<div id="rxprint" class="refprint" aria-hidden="true"><header><b>${s.account?.establishment.name || 'BN Santé'}</b><span>${t('ref.paper')}</span></header>
-    <p>${t('rx.patient')}: ${who(p)} · ${p.record_no}${p.birth_date ? ` · ${formatDate(p.birth_date)}` : ''}${p.sex ? ` · ${t(`clinic.sex.${p.sex}`)}` : ''}</p>
-    <p>${t('rx.date')}: ${day(r.at)} · ${t('ref.no', { n: r.ref_no })} · <b>${t(`ref.urg.${r.urgency}`)}</b></p>
-    <p>${t('ref.to')}: <b>${r.to_facility}</b>${r.to_service ? ` · ${r.to_service}` : ''}</p>
-    <p><b>${t('ref.reason')}:</b> ${r.reason}</p>
-    ${r.summary ? html`<p><b>${t('ref.summary')}:</b></p><p class="pre">${r.summary}</p>` : ''}
-    <p><b>${t('rx.allergies')}:</b> ${allergies.length ? allergies.join(', ') : t('rx.noKnownAllergy')}</p>
-    ${meds.length ? html`<p><b>${t('ref.given')}:</b> ${meds.join(', ')}</p>` : ''}
-    <footer><p>${t('ref.from')}: ${r.by || ''}</p><p class="sign">${t('rx.signature')}</p>
-      <div class="counter"><b>${t('ref.counter')}</b><p>${t('ref.counterHelp')}</p></div></footer></div>`;
+  const block = (k, v) => html`<section><h2>${k}</h2><p class="pre">${v}</p></section>`;
+  return sheet(s, { title: t('sheet.ref'), no: r.ref_no, date: r.at, signer: r.by,
+    fields: patientFields(p, [[t('ref.to'), html`<b>${r.to_facility}</b>${r.to_service ? `, ${r.to_service}` : ''}`], [t('sheet.urgency'), html`<b class="${r.urgency === 'routine' ? '' : 'sh-alert'}">${t(`ref.urg.${r.urgency}`)}</b>`]]),
+    body: html`${block(t('ref.reason'), r.reason)}${r.summary ? block(t('ref.summary'), r.summary) : ''}
+      ${block(t('rx.allergies'), allergies.length ? allergies.join(', ') : t('rx.noKnownAllergy'))}${meds.length ? block(t('ref.given'), meds.join(', ')) : ''}
+      <section class="sh-counter"><h2>${t('ref.counter')}</h2><p>${t('ref.counterHelp')}</p></section>` });
 }

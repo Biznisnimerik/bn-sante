@@ -5,6 +5,7 @@ import { t } from '../core/i18n.js';
 import { icon } from '../design/icons.js';
 import { appbar, art3d, longDate, statusline, skeleton, formatDate } from './ui.js';
 import { canClinic } from './clinic-views.js';
+import { waNumber } from '../core/reminders.js';
 import { allergyBanner, rxSection, rxPrint } from './meds-views.js';
 import { labSection, labPrint } from './lab-views.js';
 import { referralSection, refPrint } from './records-views.js';
@@ -157,15 +158,32 @@ function apptForm(s, c, pid) {
     <label class="field">${t('care.apptNote')}<input name="note" maxlength="200"></label><p class="meta">${t('care.apptNoteHelp')}</p>
     <button class="btn block">${t('care.book')}</button></form>`;
 }
+// Mesaj la pa di ni sèvis la ni rezon vizit la: yon lòt moun ka li telefòn nan.
+function remindRow(s, c, x, kind) {
+  const wa = waNumber(x.patient.phone), day = x.starts_at && new Date(x.starts_at).toLocaleDateString('en-CA', { timeZone: 'America/Port-au-Prince' });
+  const text = t(`rem.msg.${kind}`, { n: x.patient.first_name, e: s.account?.establishment.name || 'BN Santé', d: formatDate(day), h: hhmm(x.starts_at) });
+  return html`<li><div class="grow">${name(x.patient)}<p class="meta">${kind === 'next' ? hhmm(x.starts_at) : formatDate(day)}, ${x.patient.phone || t('rem.noPhone')}</p>
+      ${c.remind.sent.includes(x.id) ? html`<span class="tag ok">${t('rem.opened')}</span>` : ''}</div>
+    <div class="actions">${x.patient.phone ? html`<a class="btn ghost" href="tel:${x.patient.phone.replace(/[^\d+]/g, '')}">${t('rem.call')}</a>` : ''}
+      ${wa ? html`<a class="btn" target="_blank" rel="noopener noreferrer" data-cl="reminded" data-value="${x.id}" href="https://wa.me/${wa}?text=${encodeURIComponent(text)}">WhatsApp</a>` : ''}
+      ${kind === 'missed' ? html`<a class="btn ghost" href="#/appointments/new/${x.patient.id}">${t('care.book')}</a>` : ''}</div></li>`;
+}
+function remindScreen(s, c) {
+  const r = c.remind, list = (kind) => html`<section class="card panel"><h2 class="h2">${t(`rem.${kind}`)}${r?.lists?.[kind].length ? ` (${r.lists[kind].length})` : ''}</h2>
+    ${!r?.lists ? (c.error ? '' : skeleton(1)) : r.lists[kind].length ? html`<ul class="plain remind">${r.lists[kind].map((x) => remindRow(s, c, x, kind))}</ul>` : html`<p class="meta">${t(`rem.${kind}None`)}</p>`}</section>`;
+  return html`${appbar(s, t('rem.title'), est(s), '#/appointments')}<div class="content narrow stack">${statusline(s)}${err(c)}${list('next')}${list('missed')}<p class="meta">${t('rem.help')}</p></div>`;
+}
 export function appointmentsScreen(s) {
   const c = s.clinic, [kind, pid] = s.sub || [];
   if (!canClinic(s, 'patient.view')) return html`${appbar(s, t('care.appointments'), '')}<div class="content"><p class="card panel">${t('error.denied')}</p></div>`;
   if (kind === 'new') return html`${appbar(s, t('care.book'), est(s), `#/patients/p/${pid}`)}<div class="content narrow">${err(c)}${apptForm(s, c, pid)}</div>`;
+  if (kind === 'remind' && canClinic(s, 'queue.manage')) return remindScreen(s, c);
   const a = c.appts;
   return html`${appbar(s, t('care.appointments'), est(s))}<div class="content narrow">${statusline(s)}<section class="stack">
     ${a ? html`<div class="daynav card"><button type="button" class="iconbtn" data-cl="day" data-value="-1" aria-label="${t('care.prevDay')}">${icon('back')}</button>
       <b class="grow">${dayLabel(a.day)}</b>${a.day !== a.today ? html`<button type="button" class="link" data-cl="day" data-value="0">${t('care.today')}</button>` : ''}
       <button type="button" class="iconbtn flip" data-cl="day" data-value="1" aria-label="${t('care.nextDay')}">${icon('back')}</button></div>` : ''}
+    ${canClinic(s, 'queue.manage') ? html`<a class="btn ghost block" href="#/appointments/remind">${icon('clock')} ${t('rem.title')}</a>` : ''}
     ${err(c)}${!a?.list ? skeleton(2) : a.list.length ? html`<ul class="list one">${a.list.map((x) => html`<li class="card panel appt ${x.status}">
       <div class="row-top"><span class="time">${hhmm(x.starts_at)}</span><div class="grow">${name(x.patient)}<p class="meta">${[x.patient.record_no, x.service, x.clinician, x.note].filter(Boolean).join(' · ')}</p></div>
       <span class="tag ${x.status === 'arrived' ? 'ok' : x.status === 'booked' ? 'low' : ''}">${t(`care.ap.${x.status}`)}</span></div>

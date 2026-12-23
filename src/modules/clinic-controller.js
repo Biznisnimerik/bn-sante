@@ -1,5 +1,9 @@
 // BN Klinik: dosye pasyan (S3), fil datant, triyaj, ijans, konsiltasyon ak randevou (S4).
 // Sèvè a (0015_clinic_foundation.sql, 0017_clinic_visits.sql) verifye tout dwa yo.
+import { addDays } from '../core/finance.js';
+import { getLang } from '../core/i18n.js';
+import { TIMES, writeTimes } from '../core/dose-times.js';
+import { reminderLists } from '../core/reminders.js';
 import { createMemoryClinic } from '../data/memory-clinic.js';
 import { can, isClinicLike } from '../core/permissions.js';
 import { reportCsv } from './vax-views.js';
@@ -116,7 +120,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     render();
     const again = document.querySelector(`#main form[data-form="cl:${name}"]`);
     if (!again) return;
-    for (const [k, v] of Object.entries(before)) { const el = again.elements[k]; if (el && el.type !== 'hidden') el.value = v; }
+    for (const [k, v] of Object.entries(before)) { const el = again.elements[k]; if (el?.type === 'checkbox') el.checked = true; else if (el && el.type !== 'hidden') el.value = v; }
     again.setAttribute('data-dirty', '');
   }
   async function loadSetup() {
@@ -139,6 +143,18 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   }
   async function loadQueue() {
     try { c().queue = await api().queue(pid()); redraw(); } catch (err) { fail(err); }
+  }
+  // Mak "louvri" yo rete sou aparèy sa a sèlman, pou jounen an
+  // shortcut: yon lòt aparèy pa wè mak la, mete l nan baz done a si plizyè moun fè rapèl ansanm
+  const SENT = 'bnpharma:remind';
+  async function loadRemind() {
+    const today = haitiDay(); let sent = [];
+    try { const x = JSON.parse(localStorage.getItem(SENT) || '{}'); if (x.day === today) sent = x.ids; } catch { /* pa grav */ }
+    c().remind = { today, sent, lists: null }; c().error = ''; redraw();
+    try {
+      const days = await Promise.all([-7, -6, -5, -4, -3, -2, -1, 0, 1].map((n) => api().appointments(pid(), addDays(today, n))));
+      c().remind.lists = reminderLists(days.flat(), today, addDays(today, 1)); redraw();
+    } catch (err) { fail(err); }
   }
   async function loadAppts(day) {
     const today = haitiDay();
@@ -211,6 +227,11 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   };
 
   const actions = {
+    reminded: (id) => {
+      const r = c().remind; if (!r.sent.includes(id)) r.sent.push(id);
+      try { localStorage.setItem(SENT, JSON.stringify({ day: r.today, ids: r.sent })); } catch { /* pa grav */ }
+      setTimeout(redraw);   // kite navigatè a louvri lyen an anvan
+    },
     retry: () => { c().error = ''; search(); },
     keepNew: () => save(c().draft, true),
     cancelDupes: () => { c().dupes = null; render(); },
@@ -292,6 +313,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       if (route === 'appointments') {
         loadClinicians(); if (!c().setup) loadSetup();
         if (kind === 'new') { c().appts ||= { today: haitiDay(), day: haitiDay(), list: null }; return openFile(id); }
+        if (kind === 'remind') return loadRemind();
         return loadAppts();
       }
       if (kind === 'p' || kind === 'edit') return openFile(id);
@@ -335,8 +357,10 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
         const byName = new Map((state.products || []).map((p) => [p.name.trim().toLowerCase(), p.id]));
         const val = (k, i) => String(data[`${k}_${i}`] ?? '').trim();
         const lines = Array.from({ length: x.rxLines || 1 }, (_, i) => ({ product_id: byName.get(val('drug', i).toLowerCase()) || null,
-          drug: val('drug', i), dose: Number(val('dose', i)), dose_unit: val('unit', i), route: val('route', i), frequency: val('freq', i),
+          drug: val('drug', i), dose: Number(val('dose', i)), dose_unit: val('unit', i), route: val('route', i), frequency: writeTimes(TIMES.filter((k) => data[`time_${k}_${i}`]), val('freq', i), ['ht', 'fr', 'en'].indexOf(getLang())),
           duration_days: val('days', i) ? Number(val('days', i)) : null, quantity: val('qty', i) ? Number(val('qty', i)) : null, instructions: val('note', i) }));
+        if (lines.some((l) => !l.frequency)) throw bad('rx.needTime');
+        if (lines.some((l) => l.frequency.length > 60)) throw bad('rx.timeLong');
         x.rxOp ||= crypto.randomUUID();
         try {
           await api().prescribe(pid(), x.rxOp, data.visit, lines, (data.override || '').trim());

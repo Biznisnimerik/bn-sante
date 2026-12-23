@@ -62,3 +62,12 @@ test('lisans: ajoute, renouvle, retire', async () => {
   await save('alice', A, 'licence', { id, remove: true });
   assert.deepEqual((await snap('alice', A)).licences, []);
 });
+test('non pou enprime: chak moun mete pa l, lòt etablisman pa wè l', async () => {
+  const K = (await as('alice', "select create_establishment('Klinik Alis', 1, null, 'clinic') id"))[0].id;
+  await db.query("update public.establishments set trial_ends_at = now() + interval '9 days' where id = $1", [K]);
+  await as('alice', 'select set_my_print_name($1, $2)', [K, ' Dr Alis Egzanp ']);
+  assert.deepEqual((await as('alice', 'select print_names($1) n', [K]))[0].n, { 'alice@test.ht': 'Dr Alis Egzanp' });
+  await code(as('bob', 'select print_names($1)', [K]), '42501'); await code(as('bob', "select set_my_print_name($1, 'Dr Bob')", [K]), '42501');
+  await code(as('alice', "select set_my_print_name($1, ' ')", [K]), '23514'); await code(as(null, 'select print_names($1)', [K], 'anon'), '42501');
+  await code(as('alice', 'select * from public.print_names'), '42501');
+});

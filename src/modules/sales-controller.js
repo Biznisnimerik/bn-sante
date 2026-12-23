@@ -409,11 +409,12 @@ export function createSalesController({ state, getBackend, stock, render, toast 
     approve: (id) => act(async () => { await repo().decideApproval(pid(), id, true); await load(); toast(t('approval.done'), null, 'ok'); }),
     reject: (id) => act(async () => { await repo().decideApproval(pid(), id, false); await load(); }),
     moreSales: () => loadList(true),
-    paper: (v) => { state.sales.paper = Number(v); try { localStorage.setItem('bnpharma:paper', v); } catch { /* pa grav */ } render(); },
+    paper: (v) => { state.sales.paper = v === 'letter' ? v : Number(v); try { localStorage.setItem('bnpharma:paper', v); } catch { /* pa grav */ } render(); },
     print: () => window.print(),
     pdf: async () => {
+      if (state.sales.paper === 'letter') return window.print();   // "Sove kòm PDF" nan fenèt enpresyon an
       const name = `resi-${state.sales.detail.receipt_no}.pdf`;
-      const bytes = receiptPdf(receiptText(state), state.sales.paper);
+      const bytes = receiptPdf(receiptText(state), state.sales.paper === 'letter' ? 80 : state.sales.paper);
       const file = typeof File === 'function' ? new File([bytes], name, { type: 'application/pdf' }) : null;
       if (file && navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
         try { await navigator.share({ files: [file], title: name }); return; } catch (err) { if (err.name === 'AbortError') return; }
@@ -432,7 +433,7 @@ export function createSalesController({ state, getBackend, stock, render, toast 
     reset() {
       request++; quoteRequest++; clearTimeout(timer); ops.clear();
       state.sales = fresh(); state.queue = { pending: 0, review: 0 };
-      try { const p = Number(localStorage.getItem('bnpharma:paper')); if (p === 58 || p === 80) state.sales.paper = p; } catch { /* pa grav */ }
+      try { const v = localStorage.getItem('bnpharma:paper'), p = v === 'letter' ? v : Number(v); if (p === 'letter' || p === 58 || p === 80) state.sales.paper = p; } catch { /* pa grav */ }
     },
     resetDemo() { demo = null; },
     sync, refreshQueue,

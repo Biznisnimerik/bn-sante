@@ -115,7 +115,7 @@ export function createBackend(client) {
       await client.auth.refreshSession().catch(() => {});
     },
     async memberships(userId) {
-      return check(await client.from('memberships').select('role, is_clinician, establishment:establishments(id,name,kind,verification)')
+      return check(await client.from('memberships').select('role, is_clinician, establishment:establishments(id,name,kind,verification,address,phone,city:cities(name))')
         .eq('user_id', userId).eq('is_active', true));
     },
     inventory: {
@@ -309,6 +309,12 @@ export function createBackend(client) {
     adminQuote: (x) => rpc('admin_quote_payment', { p_establishment: x.id, p_plan_code: x.plan, p_cycle: x.cycle, p_amount_minor: x.amount, p_method: x.method, p_reference: x.reference }),
     adminRecord: (x) => rpc('admin_record_payment', { p_establishment: x.id, p_plan_code: x.plan, p_cycle: x.cycle, p_amount_minor: x.amount, p_method: x.method, p_reference: x.reference }),
     cities: async () => check(await client.from('cities').select('id,department,name,is_other').order('department').order('name').limit(1000)),
+    printNames: (id) => rpc('print_names', { p_establishment: id }),
+    setPrintName: (id, name) => rpc('set_my_print_name', { p_establishment: id, p_name: name }),
+    async saveLetterhead(id, x) {
+      const rows = check(await client.from('establishments').update(x).eq('id', id).select('id'));
+      if (!rows?.length) throw new BackendError('error.denied');   // RLS: 0 liy = pa gen dwa
+    },
     createEstablishment: (name, cityId, locality, kind = 'pharmacy') => rpc('create_establishment', { p_name: name, p_city_id: cityId, p_locality: locality || null, p_kind: kind }),
     plans: async () => check(await client.from('plans').select('code,name,kind,tier,prices,max_members,features,is_active').order('kind')),
     adminUpdatePlan: (x) => rpc('admin_update_plan', { p_code: x.code, p_name: x.name, p_month_minor: x.month, p_max_members: x.max, p_is_active: x.active }),

@@ -1,4 +1,4 @@
-// Etikèt pwodwi: non, pri, lo, dat ak kòd ba. Enprime sou fèy A4 oswa sou woulo 50 × 30 mm.
+// Etikèt pwodwi: non, pri, lo, dat ak kòd ba. Enprime sou fèy Letter oswa sou woulo 50 × 30 mm.
 import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { formatMoney } from '../core/money.js';
@@ -11,7 +11,7 @@ const MAX_MODULES = 200;
 export const labelOf = (p, d = {}) => {
   const unit = p.units.find((u) => u.level === d.level) || p.units[0], bars = unit.barcode ? code128(unit.barcode) : null;
   return { unit, bars: bars && modules(bars) <= MAX_MODULES ? bars : null, tooLong: Boolean(bars) && modules(bars) > MAX_MODULES,
-    lot: p.lots.find((l) => l.id === d.lot) || null, price: d.price !== 'no', format: d.format === 'roll' ? 'roll' : 'a4', copies: Math.min(100, Math.max(1, Math.trunc(Number(d.copies)) || 1)) };
+    lot: p.lots.find((l) => l.id === d.lot) || null, price: d.price !== 'no', format: d.format === 'roll' ? 'roll' : 'letter', copies: Math.min(100, Math.max(1, Math.trunc(Number(d.copies)) || 1)) };
 };
 export function barsSvg(widths) {
   let x = 10, path = '';   // 10 modil blan chak bò
@@ -32,7 +32,7 @@ export function labelBody(s, p) {
       <label class="field">${t('lbl.unit')}<select name="level">${p.units.map((u) => html`<option value="${u.level}" ${sel(u === L.unit)}>${unitName(p, u)}</option>`)}</select></label>
       <label class="field">${t('lbl.lot')}<select name="lot"><option value="">${t('lbl.noLot')}</option>${lots.map((l) => html`<option value="${l.id}" ${sel(l === L.lot)}>${l.lot_number || t('inv.noLot')}${l.expiry ? `, ${formatDate(l.expiry)}` : ''}</option>`)}</select></label>
       <label class="field">${t('lbl.price')}<select name="price"><option value="yes">${t('lbl.yes')}</option><option value="no" ${sel(!L.price)}>${t('lbl.no')}</option></select></label>
-      <label class="field">${t('lbl.format')}<select name="format"><option value="a4">${t('lbl.a4')}</option><option value="roll" ${sel(L.format === 'roll')}>${t('lbl.roll')}</option></select></label>
+      <label class="field">${t('lbl.format')}<select name="format"><option value="letter">${t('lbl.letter')}</option><option value="roll" ${sel(L.format === 'roll')}>${t('lbl.roll')}</option></select></label>
       <label class="field">${t('lbl.copies')}<input name="copies" type="number" inputmode="numeric" min="1" max="100" step="1" required value="${L.copies}"></label>
       <button class="btn">${t('lbl.print')}</button></form>
     <section class="card panel"><h2 class="h2">${t('lbl.preview')}</h2><div id="lblPreview" class="stack">${preview(p, L)}</div></section></div>

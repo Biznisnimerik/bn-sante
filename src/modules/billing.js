@@ -4,6 +4,7 @@ import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { formatMoney, parseAmount } from '../core/money.js';
 import { icon } from '../design/icons.js';
+import { sheet, patientFields } from './sheet.js';
 import { canClinic } from './clinic-views.js';
 import { appbar, skeleton } from './ui.js';
 
@@ -57,15 +58,23 @@ function board(s, b) {
 }
 
 // ---------- Yon fakti ----------
-function totalsTable(x) {
+function totalsTable(x, paper = false) {
   const T = x.totals;
   const rows = [[t('bill.gross'), T.gross], T.discount ? [t('bill.discount'), -T.discount] : null,
     x.insurer && T.insurer ? [`${x.insurer.name} (${pct(x.coverage_bp)})`, -T.insurer] : null,
     [t('bill.patientShare'), T.patient], T.paid ? [t('bill.paid'), -T.paid] : null].filter(Boolean);
   return html`<dl class="bill-totals">${rows.map(([k, v]) => html`<div><dt>${k}</dt><dd>${htg(v)}</dd></div>`)}
-    <div class="due ${T.due > 0 ? 'open' : 'settled'}"><dt>${t(T.due > 0 || (!T.gross && !T.paid) ? 'bill.due' : 'bill.paidFull')}</dt><dd>${htg(Math.max(T.due, 0))}</dd></div></dl>`;
+    <div class="due ${T.due > 0 ? 'open' : 'settled'}"><dt>${t(paper || T.due > 0 || (!T.gross && !T.paid) ? 'bill.due' : 'bill.paidFull')}</dt><dd>${htg(Math.max(T.due, 0))}</dd></div></dl>`;
 }
 
+function invoiceSheet(s, x) {
+  const paid = x.payments || [];
+  return sheet(s, { title: t('bill.invoice'), no: x.invoice_no, date: x.created_at, note: x.status === 'open' ? '' : t('bill.voided'),
+    fields: patientFields(x.patient, x.insurer ? [[t('sheet.insurer'), `${x.insurer.name}${x.member_no ? `, ${x.member_no}` : ''}`]] : []),
+    body: html`${x.status === 'open' ? '' : html`<p class="sh-alert"><b>${t('bill.voided')}</b></p>`}<table class="sh-money"><thead><tr><th>${t('sheet.item')}</th><th>${t('bill.qty')}</th><th>${t('bill.amount')}</th></tr></thead>
+      <tbody>${x.lines.filter((l) => !l.cancels && !l.cancelled).map((l) => html`<tr><td>${l.label}</td><td>${l.qty}</td><td>${htg(l.amount_htg)}</td></tr>`)}</tbody></table>${totalsTable(x, true)}
+      ${paid.length ? html`<section><h2>${t('bill.payments')}</h2><p>${paid.filter((m) => m.kind !== 'invoice_change').map((m) => `${t(`bill.m.${m.method}`)}${m.reference ? ` (${m.reference})` : ''}`).join(', ')}</p></section>` : ''}` });
+}
 function invoiceView(s, b) {
   const x = b.inv;
   if (!x) return html`${err(b)}${b.none ? html`<p class="card panel meta">${t('bill.noInvoice')}</p>` : skeleton(3)}`;
@@ -78,7 +87,8 @@ function invoiceView(s, b) {
       ${x.insurer ? html`<p class="vchips"><span class="tag ${x.insurer_status === 'paid' ? 'ok' : x.insurer_status === 'rejected' ? 'out' : 'low'}">${t(`bill.ins.${x.insurer_status}`)}</span>${x.insurer_note ? html` <span class="meta">${x.insurer_note}</span>` : ''}</p>` : ''}
       ${x.void_reason ? html`<p class="notice">${t('bill.voided')}: ${x.void_reason}</p>` : ''}
       ${totalsTable(x)}
-      <div class="actions"><a class="btn ghost" href="#/billing/p/${x.patient.id}">${t('bill.patientAccount')}</a><a class="btn ghost" href="#/queue/v/${x.visit_id}">${t('care.visit')}</a></div></section>
+      <div class="actions"><a class="btn ghost" href="#/billing/p/${x.patient.id}">${t('bill.patientAccount')}</a><a class="btn ghost" href="#/queue/v/${x.visit_id}">${t('care.visit')}</a>
+        ${x.lines.length ? html`<button type="button" class="btn ghost" data-print>${icon('receipt')} ${t('sheet.printInvoice')}</button>` : ''}</div></section>${invoiceSheet(s, x)}
     ${open && T.due > 0 && canClinic(s, 'invoice.collect') ? html`<section class="card panel pay-box"><h2 class="h2">${icon('receipt')} ${t('bill.collect')}</h2>
       <form class="stack" data-form="bill:pay"><input type="hidden" name="invoice" value="${x.id}">
         <fieldset class="radios"><legend>${t('bill.method')}</legend><div class="segment pick">${['cash', 'moncash', 'natcash'].map((m, i) => html`<label><input type="radio" name="method" value="${m}" ${raw(i ? '' : 'checked')}><span>${t(`bill.m.${m}`)}</span></label>`)}</div></fieldset>

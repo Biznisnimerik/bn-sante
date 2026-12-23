@@ -5,6 +5,7 @@ import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { icon } from '../design/icons.js';
 import { appbar, art3d, statusline, skeleton, formatDate } from './ui.js';
+import { sheet, patientFields } from './sheet.js';
 import { canClinic } from './clinic-views.js';
 
 export const SITES = ['left_arm', 'right_arm', 'left_thigh', 'right_thigh', 'oral', 'other'];
@@ -84,12 +85,10 @@ export function vaxPrint(s, c) {
   const p = c.file?.patient;
   if (!c.printVax || !p || p.id !== c.printVax || c.vaxFor !== p.id || !c.vax) return '';
   const given = c.vax.plan.filter((e) => e.dose);
-  return html`<div id="rxprint" class="labprint" aria-hidden="true"><header><b>${s.account?.establishment.name || 'BN Santé'}</b><span>${t('vax.paper')}</span></header>
-    <p>${t('rx.patient')}: ${who(p)} · ${p.record_no}${p.birth_date ? ` · ${formatDate(p.birth_date)}` : ''}${p.guardian_name ? ` · ${t('clinic.guardian')}: ${p.guardian_name}` : ''}</p>
-    <table><thead><tr><th>${t('vax.vaccine')}</th><th>${t('vax.date')}</th><th>${t('vax.lot')}</th><th></th></tr></thead>
-      <tbody>${given.map((e) => html`<tr><td>${doseName(e.vaccine)}</td><td>${formatDate(e.dose.given_on)}</td><td>${e.dose.lot || ''}</td><td>${e.dose.elsewhere ? t('vax.elsewhere') : ''}</td></tr>`)}</tbody></table>
-    <p>${t('vax.printNote', { d: formatDate(c.vax.today) })}</p>
-    <footer><p class="sign">${t('rx.signature')}</p></footer></div>`;
+  return sheet(s, { title: t('vax.paper'), no: p.record_no, date: c.vax.today, note: t('vax.printNote', { d: formatDate(c.vax.today) }),
+    fields: patientFields(p, p.guardian_name ? [[t('clinic.guardian'), p.guardian_name]] : []),
+    body: html`<table><thead><tr><th>${t('vax.vaccine')}</th><th>${t('vax.date')}</th><th>${t('vax.lot')}</th><th></th></tr></thead>
+      <tbody>${given.map((e) => html`<tr><td><b>${doseName(e.vaccine)}</b></td><td>${formatDate(e.dose.given_on)}</td><td>${e.dose.lot || ''}</td><td>${e.dose.elsewhere ? t('vax.elsewhere') : ''}</td></tr>`)}</tbody></table>` });
 }
 
 function dueList(s, c) {
@@ -182,7 +181,5 @@ export function reportScreen(s) {
       <div class="actions"><button type="button" class="btn ghost" data-cl="printReport">${icon('receipt')} ${t('rep.print')}</button>
         <button type="button" class="btn ghost" data-cl="csvReport">${icon('share')} ${t('rep.csv')}</button></div>
       <p class="meta">${t('rep.help')}</p></section>
-      <div id="rxprint" class="labprint" aria-hidden="true"><header><b>${name}</b><span>${t('rep.paper', { m: r.month })}</span></header>
-        <p>${t('rep.visits')}: <b>${r.visits}</b> · ${t('rep.emergencies')}: <b>${r.emergencies}</b> · ${t('rep.noCode')}: <b>${r.no_code}</b></p>${tables(r)}
-        <p>${t('rep.printNote')}</p></div>`}</div>`;
+      ${sheet(s, { title: t('rep.paper', { m: r.month }), note: t('rep.printNote'), fields: [[t('rep.visits'), r.visits], [t('rep.emergencies'), r.emergencies], [t('rep.noCode'), r.no_code]], body: tables(r) })}`}</div>`;
 }

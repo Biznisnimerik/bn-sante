@@ -3,6 +3,7 @@ import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { icon } from '../design/icons.js';
 import { appbar, art3d, statusline, skeleton, formatDate } from './ui.js';
+import { sheet, patientFields } from './sheet.js';
 import { canClinic } from './clinic-views.js';
 
 const when = (iso) => {
@@ -151,13 +152,10 @@ export function labPrint(s, c) {
   if (!o) return '';
   const p = o.patient || (c.file?.patient?.id === o.patient_id ? c.file.patient : c.visit?.patient);
   if (!p) return '';
-  const age = p.birth_date ? Math.floor((Date.now() - Date.parse(p.birth_date)) / 31557600000) : null;
-  return html`<div id="rxprint" class="labprint" aria-hidden="true"><header><b>${s.account?.establishment.name || 'BN Santé'}</b><span>${t('lab.report')}</span></header>
-    <p>${t('rx.patient')}: ${who(p)} · ${p.record_no}${p.sex ? ` · ${t(`clinic.sex.${p.sex}`)}` : ''}${age != null ? ` · ${t('lab.age', { n: age })}` : ''}</p>
-    <p>${o.order_no} · ${when(o.at)}${o.prescriber_name ? ` · ${t('lab.prescriber')}: ${o.prescriber_name}` : ''}</p>
-    <table><thead><tr><th>${t('lab.test')}</th><th>${t('lab.value')}</th><th>${t('lab.reference')}</th><th></th></tr></thead>
+  return sheet(s, { title: t('lab.report'), no: o.order_no, date: o.at, signLabel: t('lab.validatedBy').replace(/\s*:$/, ''),
+    fields: patientFields(p, o.prescriber_name ? [[t('lab.prescriber'), o.prescriber_name]] : []),
+    body: html`<table><thead><tr><th>${t('lab.test')}</th><th>${t('lab.value')}</th><th>${t('lab.reference')}</th><th>${t('sheet.flag')}</th></tr></thead>
       <tbody>${o.items.map((i) => html`<tr class="${/^critical/.test(i.result?.flag || '') ? 'crit' : ''}"><td>${i.name}</td><td><b>${i.result ? value(i) : t('lab.pending')}</b></td>
         <td>${refText(i)}</td><td>${i.result && i.result.flag !== 'normal' && i.result.flag !== 'none' ? t(`lab.flag.${i.result.flag}`) : ''}</td></tr>`)}</tbody></table>
-    ${o.items.some((i) => i.result?.corrected) ? html`<p>${t('lab.correctedNote')}</p>` : ''}
-    <footer><p>${t('lab.validatedBy')}</p><p class="sign">${t('rx.signature')}</p></footer></div>`;
+      ${o.items.some((i) => i.result?.corrected) ? html`<p>${t('lab.correctedNote')}</p>` : ''}` });
 }

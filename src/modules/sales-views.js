@@ -6,6 +6,7 @@ import { can } from '../core/permissions.js';
 import { usableQty, matches, CATEGORIES } from '../core/inventory.js';
 import { receiptLines } from '../core/receipt.js';
 import { PAY_METHODS, ratesOf, tender } from '../core/sales.js';
+import { sheet } from './sheet.js';
 import { icon } from '../design/icons.js';
 import { productArt } from '../design/art.js';
 import { appbar, statusline, skeleton, artFor, price, cartLines, cartBase, cartSubtotal, unitName } from './ui.js';
@@ -171,7 +172,18 @@ function pay(s) {
 }
 
 // ---------- Resi ----------
-export const receiptText = (s) => receiptLines(s.sales.detail, t, s.sales.paper);
+export const receiptText = (s) => receiptLines(s.sales.detail, t, s.sales.paper === 'letter' ? 80 : s.sales.paper);
+function saleSheet(s, d) {
+  const row = (k, v) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`, taxed = d.tax_rate_bp !== null && d.tax_rate_bp !== undefined;
+  return sheet(s, { est: d.establishment, title: t('sheet.invoice'), no: d.receipt_no, date: d.created_at, note: d.footer || t('receipt.thanks'),
+    fields: [[t('receipt.customer'), html`<b>${d.customer_name || t('sheet.walkIn')}</b>`], [t('receipt.cashier'), d.cashier], d.tax_number && ['NIF', d.tax_number]].filter(Boolean),
+    body: html`${d.void ? html`<p class="sh-alert"><b>${t('receipt.voided')}</b></p>` : ''}<table class="sh-money"><thead><tr><th>${t('sheet.item')}</th><th>${t('sheet.qty')}</th><th>${t('sheet.unitPrice')}</th><th>${t('bill.amount')}</th></tr></thead>
+      <tbody>${d.lines.map((l) => html`<tr><td>${l.name}</td><td>${l.quantity} ${l.level === 'base' ? l.base_unit : t(`inv.level.${l.level}`)}</td><td>${htg(l.unit_price_minor)}</td><td>${htg(l.gross_minor)}</td></tr>`)}</tbody></table>
+      <dl class="bill-totals">${d.discount_minor || (taxed && !d.tax_included) ? row(t('receipt.subtotal'), htg(d.subtotal_minor)) : ''}${d.discount_minor ? row(t('receipt.discount'), htg(-d.discount_minor)) : ''}
+        ${taxed ? row(`${d.tax_included ? `${t('receipt.ofWhich')} ` : ''}TCA ${d.tax_rate_bp / 100}%`, htg(d.tax_minor)) : ''}<div class="due"><dt>${t('sell.total')}</dt><dd>${htg(d.total_minor)}</dd></div>
+        ${d.payments.map((x) => row(`${t(`pay.${x.method}`)}${x.reference ? ` (${x.reference})` : ''}`, formatMoney(x.amount_minor, x.currency)))}${d.credit_minor ? row(t('pay.credit'), htg(d.credit_minor)) : ''}${d.change_minor ? row(t('pay.change'), htg(d.change_minor)) : ''}
+        ${(d.returns || []).map((r) => row(t('receipt.refund'), htg(r.refund_minor)))}</dl>` });
+}
 function receipt(s) {
   const d = s.sales.detail, perms = salePerms(s);
   if (!d || d.id !== s.sub[1]) return page(s, t('receipt.title'), s.sales.detailError ? html`<p class="card empty">${t(s.sales.detailError)}</p>` : skeleton(2), '#/sell/history');
@@ -181,8 +193,9 @@ function receipt(s) {
     ${s.sales.justSold === d.id ? html`<section class="card panel success" role="status"><span class="successmark">${icon('check')}</span><h2 class="h2">${t('sale.done')}</h2>
       ${d.change_minor ? html`<p class="bignum">${htg(d.change_minor)}</p><p class="meta">${t('pay.giveChange')}</p>` : ''}<a class="btn" href="#/sell">${t('sale.next')}</a></section>` : ''}
     ${d.void ? html`<p class="notice danger">${t('receipt.voidedBecause', { r: d.void.reason })}</p>` : ''}
-    <div class="segment paperpick">${[58, 80].map((w) => html`<button data-sale="paper" data-value="${w}" aria-pressed="${String(s.sales.paper === w)}">${w} mm</button>`)}</div>
-    <pre class="receipt receipt-${s.sales.paper}" id="receipt" tabindex="0">${receiptText(s).join('\n')}</pre>
+    <div class="segment paperpick">${[58, 80, 'letter'].map((w) => html`<button data-sale="paper" data-value="${w}" aria-pressed="${String(s.sales.paper === w)}">${w === 'letter' ? 'Letter' : `${w} mm`}</button>`)}</div>
+    ${s.sales.paper === 'letter' ? html`<p class="notice">${t('sheet.letterHelp')}</p>${saleSheet(s, d)}` : ''}
+    <pre class="receipt receipt-${s.sales.paper === 'letter' ? 80 : s.sales.paper}" id="receipt" tabindex="0">${receiptText(s).join('\n')}</pre>
     <div class="actions3"><button class="btn" data-sale="print">${t('receipt.print')}</button><button class="btn ghost" data-sale="pdf">PDF</button>
       <button class="btn ghost" data-sale="whatsapp">WhatsApp</button></div>
     <p class="meta">${t('receipt.printHelp')}</p>

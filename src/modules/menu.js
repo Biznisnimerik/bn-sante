@@ -3,6 +3,7 @@ import { can } from '../core/permissions.js';
 import { t } from '../core/i18n.js';
 import { canClinic } from './clinic-views.js';
 import { seesPlaces } from './places.js';
+import { seesLetterhead } from './sheet.js';
 import { seesControls } from './controls.js';
 import { seesPublic } from './public-profile.js';
 
@@ -31,6 +32,7 @@ export function menu(s) {
       ...item(may('reports.finance') && may('costs.view'), 'fin', 'dollar', 'mod.fin', 'more.finHelp'),
       ...item(clinic && cl('report.health'), 'report', 'chart', 'rep.title', 'rep.moreHelp'),
       ...item(seesPlaces(s), 'places', 'layers', 'places.title', 'places.subtitle'),
+      ...item(seesLetterhead(s), 'letterhead', 'receipt', 'sheet.title', 'sheet.subtitle'),
       ...item(seesPublic(s), 'public', 'building', 'pub.title', 'pub.subtitle'),
       ...item(s.account && may('support.chat'), 'support', 'chat', 'sup.title', 'sup.moreHelp'),
       ...item(s.account, 'security', 'lock', 'sec.title', 'sec.moreHelp')] },
