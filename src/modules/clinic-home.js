@@ -7,6 +7,7 @@ import { stockState } from '../core/stock-status.js';
 import { expiryAlerts } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
 import { canClinic } from './clinic-views.js';
+import { controlNotice } from './controls.js';
 import { appbar, art3d, longDate, statusline, skeleton } from './ui.js';
 
 const TZ = 'America/Port-au-Prince';
@@ -97,7 +98,7 @@ export function clinicHome(s) {
   const tile = (href, ic, label, help) => html`<a class="card qtile" href="${href}"><span class="qicon">${icon(ic)}</span><span class="qtext"><b>${label}</b><span class="meta">${help}</span></span></a>`;
   const recent = (c.results || []).slice(0, 5);
   return html`${appbar(s, s.account?.establishment.name || t('home.establishment'), t('home.greeting'))}<div class="content">
-    ${hero(s, canSee)}
+    ${hero(s, canSee)}${controlNotice(s)}
     ${statusline(s)}
     <section><div class="section-head"><h2>${t('home.quick')}</h2></div><div class="qgrid">
       ${canClinic(s, 'queue.manage') ? tile('#/patients', 'clock', t('home.qCheckin'), t('home.qCheckinHelp')) : ''}

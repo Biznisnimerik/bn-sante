@@ -15,6 +15,7 @@ export function createPreviewBackend() {
   const places = [], moves = [];
   let team = [], invites = [], mfaOn = false, requests = [], profile = null;
   // ?offline dans l'URL: apèsi a montre vant san entènèt (sèlman pou tès yo)
+  const controls = { points: [], readings: [], licences: [] };
   const FEATURES = { offline: typeof location !== 'undefined' && /[?&]offline/.test(location.search), patients: 'none', multi_branch: false };
   // Egzanp envante pou montre panèl admin lan
   const later = (days) => new Date(Date.now() + days * 864e5).toISOString();
@@ -50,6 +51,16 @@ export function createPreviewBackend() {
     signOut: async () => { user = null; },
     isAdmin: async () => Boolean(user?.email.startsWith('admin@')),
     // shortcut: nan apèsi a tout sikisal yo pataje menm stock memwa a; vrè separasyon an nan sèvè a (0031)
+    controls: {
+      snapshot: async () => structuredClone({ ...controls, today: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Port-au-Prince' }) }),
+      async read(id, op, x) { const c = controls.points.find((q) => q.id === x.point); controls.readings.unshift({ id: op, point_id: c.id, point: c.name, temp_c: x.temp, min_c: c.min_c, max_c: c.max_c, note: x.note, read_at: new Date().toISOString(), by: 'demo' }); },
+      async save(id, kind, p) {
+        const list = kind === 'point' ? 'points' : 'licences', { remove, ...x } = p;
+        if (remove) controls[list] = controls[list].filter((q) => q.id !== p.id);
+        else if (p.id) Object.assign(controls[list].find((q) => q.id === p.id), x);
+        else controls[list].push({ ...x, id: crypto.randomUUID() });
+      },
+    },
     transfers: {
       snapshot: async (id) => ({ places: places.filter((e) => e.id !== id), transfers: moves.filter((m) => id === m.from || id === m.to).map((m) => ({ ...m, outgoing: m.from === id, place: places.find((e) => e.id === (m.from === id ? m.to : m.from)).name })) }),
       async send(id, op, x) {

@@ -3,6 +3,7 @@ import { can } from '../core/permissions.js';
 import { t } from '../core/i18n.js';
 import { canClinic } from './clinic-views.js';
 import { seesPlaces } from './places.js';
+import { seesControls } from './controls.js';
 import { seesPublic } from './public-profile.js';
 
 export function menu(s) {
@@ -22,7 +23,8 @@ export function menu(s) {
     { title: t('menu.stock'), items: [
       ...item(!lab && may('stock.view'), 'stock', 'stock', 'nav.stock', clinic ? 'home.qStock' : ''),
       ...item(may('purchasing.manage') && may('costs.view'), 'buy', 'receipt', 'mod.buy', 'more.buyHelp'),
-      ...item(may('stock.view'), 'intel', 'chart', 'mod.intel', 'more.intelHelp')] },
+      ...item(may('stock.view'), 'intel', 'chart', 'mod.intel', 'more.intelHelp'),
+      ...item(seesControls(s), 'controls', 'shield', 'ctl.title', 'ctl.subtitle')] },
     { title: t('menu.manage'), items: [
       ...item(care && cl('invoice.view'), 'billing', 'wallet', 'bill.title', 'bill.moreHelp'),
       ...item(clinic && cl('services.manage'), 'services', 'layers', 'clinic.services', 'more.servicesHelp'),

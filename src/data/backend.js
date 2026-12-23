@@ -75,6 +75,11 @@ export function createBackend(client) {
     // 2 etap (TOTP). Sèvè a refize done yo si sesyon an pa fini 2 etap (0013_mfa.sql).
     securityStatus: () => rpc('security_status'),
     // Vitrin piblik ak demann randevou (0030_public_care.sql); directory ak request mache san kont
+    controls: {
+      snapshot: (id) => rpc('controls_snapshot', { p_establishment: id }),
+      read: (id, op, x) => rpc('add_cold_reading', { p_establishment: id, p_op: op, p_point: x.point, p_temp: x.temp, p_note: x.note || null }),
+      save: (id, kind, p) => rpc('save_control', { p_establishment: id, p_kind: kind, p }),
+    },
     transfers: {
       snapshot: (id) => rpc('transfers_snapshot', { p_establishment: id }),
       send: (id, op, x) => rpc('send_transfer', { p_establishment: id, p_op: op, p_to: x.to, p_lot: x.lot, p_quantity: x.quantity, p_note: x.note || null }),

@@ -11,6 +11,7 @@ import { planBadge } from './account.js';
 import { clinicHome, pharmacyHero } from './clinic-home.js';
 import { labScreen } from './lab-views.js';
 import { appbar, art3d, statusline, stockRow, skeleton } from './ui.js';
+import { controlNotice } from './controls.js';
 import { finPerms, weekChart } from './fin-views.js';
 
 const CATS = ['all', 'pain', 'antibiotic', 'vitamin', 'digestive', 'care'];
@@ -27,7 +28,7 @@ export function home(s) {
   const watch = [...new Set([...exp, ...low])].slice(0, 5), role = s.account?.role || 'owner';
   return html`${appbar(s, s.account?.establishment.name || t('home.establishment'), t('home.greeting'))}<div class="content">
     ${pharmacyHero(s, low.length, alerts.length)}
-    ${statusline(s)}
+    ${controlNotice(s)}${statusline(s)}
     <div class="home-acts">${can(role, 'sales.create') ? html`<a class="btn" href="#/sell">${icon('cart')} ${t('home.newSale')}</a>` : ''}${can(role, 'purchasing.manage') ? html`<a class="btn ghost" href="#/buy/receive">${icon('stock')} ${t('home.receive')}</a>` : ''}</div>
     <div class="two">${finPerms(s).see ? weekChart(s) : ''}
       <section class="card panel" aria-labelledby="h-watch"><div class="section-head"><h2 id="h-watch">${t('home.watch')}</h2><a class="link" href="#/stock">${t('home.viewAll')}</a></div>

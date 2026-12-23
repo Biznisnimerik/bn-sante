@@ -133,3 +133,6 @@ a.hs:hover{border-color:var(--teal-600)}
 .content li>details:has(>summary:not(.link)):only-child{flex:1;min-width:0}
 .content .list.flat .card.row{border:0;box-shadow:none;outline-offset:2px}
 [data-theme=dark] .cat span{background:var(--ok-bg);color:var(--ok)}
+.ctl-list{margin-top:14px}.ctl-list>li{border-top:1px solid var(--line);padding:8px 0}.ctl-list>li:first-child{border-top:0}.ctl-list summary{font-weight:400}.ctl-list details[open]{padding-bottom:12px}
+.ctl-notice{display:flex;gap:10px;align-items:flex-start;text-decoration:none}.ctl-notice .icon{flex:none}
+.ctl-list .place-row{border-bottom:0}.content .list.flat:has(>li>a.card.row){box-shadow:none;border-radius:0;background:none}
