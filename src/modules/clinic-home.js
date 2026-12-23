@@ -38,8 +38,7 @@ function banner(n, art, lead, stats) {
     <div class="hero-head"><div><p class="hero-date">${dateLabel(n)}</p>
       <h2 id="hero-title">${greeting(n.hour)}</h2>
       <p class="ch-lead">${lead}</p></div>${art3d(art)}</div>
-    ${stats ? html`<div class="hero-stats">${stats}</div>` : ''}
-  </section>`;
+  </section>${stats ? html`<div class="hero-stats">${stats}</div>` : ''}`;
 }
 export function pharmacyHero(s, low, alerts) {
   const ready = Boolean(s.inv.data), v = (x) => (ready ? x : '·');
@@ -47,7 +46,7 @@ export function pharmacyHero(s, low, alerts) {
     ${stat('prod', v(s.products.length), t('home.prodCount'), 'medicines', '#/stock')}
     ${stat('low', v(low), t('home.lowCount'), 'stock', '#/stock', low ? 'alert' : '')}
     ${stat('exp', v(alerts), t('home.expShort'), 'clock', '#/stock/expiry', alerts ? 'alert' : '')}
-    ${can(s.account?.role || 'owner', 'sales.create') ? stat('sell', t('nav.sell'), t('home.newSale'), 'cart', '#/sell') : ''}`);
+    ${stat('today', s.sales.data ? s.sales.data.today?.count ?? '·' : '·', t('home.salesToday'), 'cart', '#/sell/history')}`);
 }
 
 function hero(s, canSee) {

@@ -29,13 +29,17 @@ const page = (s, title, body, back = '#/more') => html`${appbar(s, title, s.acco
 
 const periodBar = (s) => html`<div class="segment periods" role="tablist">${PERIODS.map((p) => html`<button role="tab" data-fin="period" data-value="${p}" aria-pressed="${String(s.fin.period === p)}">${t(`fin.period.${p}`)}</button>`)}</div>`;
 
+// Yon ba pa jou; chif egzak la nan tit la ak nan tèks pou lektè ekran. Non jou yo sèlman lè gen plas.
 function bars(daily) {
-  const max = Math.max(1, ...daily.map((d) => d.sales_minor));
-  const w = 100 / Math.max(1, daily.length);
-  return html`<svg class="bars" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="${t('fin.chart')}">${daily.map((d, i) => {
-    const h = Math.round((Math.max(0, d.sales_minor) / max) * 36);
-    return html`<rect x="${(i * w + w * 0.12).toFixed(2)}" y="${40 - h}" width="${(w * 0.76).toFixed(2)}" height="${h}" rx="0.8"><title>${day(d.day)}: ${G(d.sales_minor)}</title></rect>`;
-  })}</svg>`;
+  const max = Math.max(1, ...daily.map((d) => d.sales_minor)), named = daily.length <= 7;
+  return html`<ol class="weekbars ${named ? '' : 'many'}" aria-label="${t('fin.chart')}">${daily.map((d) => html`<li title="${day(d.day)}: ${G(d.sales_minor)}"><i style="--h:${Math.round((Math.max(0, d.sales_minor) / max) * 100)}%"></i>${named ? html`<span aria-hidden="true">${longDate(d.day).slice(0, 3)}</span>` : ''}<span class="sr-only">${day(d.day)}: ${G(d.sales_minor)}</span></li>`)}</ol>`;
+}
+// Tablo bò famasi a
+export function weekChart(s) {
+  const w = s.fin.week;
+  return html`<section class="card panel"><div class="section-head"><h2>${t('home.week')}</h2><a class="link" href="#/fin">${t('nav.fin')}</a></div>
+    ${!w ? skeleton(2) : html`<p class="bignum">${G(w.sales_minor)}</p><p class="meta">${t('fin.salesCount', { n: w.sales_count })}</p>
+    ${bars(w.daily)}`}</section>`;
 }
 const row = (label, value, cls = '') => html`<li class="row ${cls}"><span class="grow">${label}</span><b class="price">${value}</b></li>`;
 

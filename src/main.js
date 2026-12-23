@@ -13,7 +13,7 @@ import { createSalesController } from './modules/sales-controller.js';
 import { buyScreen } from './modules/buy-views.js';
 import { createBuyController } from './modules/buy-controller.js';
 import { createScanController } from './modules/scan-controller.js';
-import { finScreen } from './modules/fin-views.js';
+import { finScreen, finPerms } from './modules/fin-views.js';
 import { createFinController } from './modules/fin-controller.js';
 import { intelScreen } from './modules/intel-views.js';
 import { createIntelController } from './modules/intel-controller.js';
@@ -158,7 +158,7 @@ const security = createSecurityController({ state, getBackend: () => backend, re
 const billing = createBillingController({ state, getBackend: () => backend, render, toast, clinicApi: () => clinic.api() });
 const publicProfile = createPublicController({ state, getBackend: () => backend, render, toast });
 const places = createPlacesController({ state, getBackend: () => backend, stock, enter: (id) => enter(id), addPlace: () => showOnboarding(true), render, toast });
-const entered = () => { subscribe.entered(route()); if (route() === 'places') places.entered(); if (route() === 'public') publicProfile.entered(); if (route() === 'security') security.entered(); if (route() === 'billing') billing.entered(); if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'intel') intel.entered(); if (['patients', 'services', 'queue', 'appointments', 'rx', 'lab', 'vax', 'report'].includes(route()) || (route() === 'home' && ['clinic', 'laboratory'].includes(state.account?.establishment.kind))) clinic.entered(); };
+const entered = () => { subscribe.entered(route()); if (route() === 'places') places.entered(); if (route() === 'public') publicProfile.entered(); if (route() === 'security') security.entered(); if (route() === 'billing') billing.entered(); if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'home' && !['clinic', 'laboratory'].includes(state.account?.establishment.kind) && finPerms(state).see) fin.home(); if (route() === 'intel') intel.entered(); if (['patients', 'services', 'queue', 'appointments', 'rx', 'lab', 'vax', 'report'].includes(route()) || (route() === 'home' && ['clinic', 'laboratory'].includes(state.account?.establishment.kind))) clinic.entered(); };
 // Chaje stock la ak vant yo (famasi ki konekte a, oswa done demonstrasyon yo)
 function openStock() {
   stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset(); clinic.reset();
@@ -446,7 +446,7 @@ export async function start(makeBackend, { preview = false } = {}) {
   let storageFailed = false;
   try { await loadLocalData(); }
   catch (err) { console.error(err); storageFailed = true; }
-  const splash = bnSplash({ name: 'BN Santé', colors: ['#175941', '#75e8be', '#1db17b'], lang: getLang() }), started = performance.now();
+  const splash = bnSplash({ name: 'BN Santé', colors: ['#175941', '#75e8be', '#1db17b'], lang: getLang(), quick: location.hash.startsWith('#/jwenn') });
   backend = { ...makeBackend(), preview };
   backend.onAuth((event) => {
     if (event === 'PASSWORD_RECOVERY') showAuth('password');
@@ -454,8 +454,8 @@ export async function start(makeBackend, { preview = false } = {}) {
   });
   try { await enter(); }
   catch (err) { console.error(err); await showAuth('login', { error: 'error.generic' }); }
-  const wait = Math.max(0, splash.min - (performance.now() - started));
-  setTimeout(() => { $('#splash').classList.add('done'); splash.done(); playEnter($('#main')); }, wait);
+  $('#splash').classList.add('done');
+  splash.done(() => playEnter($('#main')));
   if (storageFailed) toast(t('err.storage'));
   if (!preview) registerServiceWorker().catch((e) => console.warn('Service worker', e));
 }

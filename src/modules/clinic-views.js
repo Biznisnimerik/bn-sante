@@ -89,7 +89,7 @@ export function patientsScreen(s) {
   const name = s.account?.establishment.name || t('demo.badge');
   if (kind === 'new') return html`${appbar(s, t('clinic.new'), name, '#/patients')}<div class="content">${form(s, c)}</div>`;
   if (kind === 'edit') return html`${appbar(s, t('clinic.edit'), name, `#/patients/p/${id}`)}<div class="content">${c.file ? form(s, c, c.file.patient) : skeleton(2)}</div>`;
-  if (kind === 'p') return html`${appbar(s, t('clinic.file'), name, '#/patients')}<div class="content">${file(s, c)}</div>`;
+  if (kind === 'p') return html`${appbar(s, t('clinic.file'), name, '#/patients')}<div class="content file-cols">${file(s, c)}</div>`;
   return html`${appbar(s, t('clinic.title'), name)}<div class="content">${statusline(s)}${list(s, c)}</div>`;
 }
 

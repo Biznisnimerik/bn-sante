@@ -10,7 +10,8 @@ import { productArt } from '../design/art.js';
 import { planBadge } from './account.js';
 import { clinicHome, pharmacyHero } from './clinic-home.js';
 import { labScreen } from './lab-views.js';
-import { appbar, art3d, statusline, productCard, stockRow, skeleton } from './ui.js';
+import { appbar, art3d, statusline, stockRow, skeleton } from './ui.js';
+import { finPerms, weekChart } from './fin-views.js';
 
 const CATS = ['all', 'pain', 'antibiotic', 'vitamin', 'digestive', 'care'];
 const cats = (active) => html`<div class="cats">${CATS.map((c) => html`<button class="cat" data-cat="${c}" aria-pressed="${String(active === c)}"><span>${icon(c)}</span>${t(`cat.${c}`)}</button>`)}</div>`;
@@ -23,14 +24,15 @@ export function home(s) {
   const alerts = s.inv.data ? expiryAlerts(s.inv.data.products, s.inv.data.today) : [];
   const expiring = new Set(alerts.map((a) => a.product.id));
   const exp = s.products.filter((p) => expiring.has(p.id));
-  const watch = [...new Set([...low, ...exp, ...s.products])].slice(0, 6);
+  const watch = [...new Set([...exp, ...low])].slice(0, 5), role = s.account?.role || 'owner';
   return html`${appbar(s, s.account?.establishment.name || t('home.establishment'), t('home.greeting'))}<div class="content">
     ${pharmacyHero(s, low.length, alerts.length)}
-    <section aria-labelledby="h-watch"><div class="section-head"><h2 id="h-watch" class="sr-only">${t('home.watch')}</h2></div>
-      <div class="rail-scroll">${watch.length ? watch.map((p) => productCard(s, p)) : s.inv.data ? html`<div class="card panel emptycard">${art3d('medikaman')}<p>${t('inv.emptyCatalog')}</p><a class="btn" href="#/stock">${t('nav.stock')}</a></div>` : skeleton(1)}</div></section>
     ${statusline(s)}
+    <div class="home-acts">${can(role, 'sales.create') ? html`<a class="btn" href="#/sell">${icon('cart')} ${t('home.newSale')}</a>` : ''}${can(role, 'purchasing.manage') ? html`<a class="btn ghost" href="#/buy/receive">${icon('stock')} ${t('home.receive')}</a>` : ''}</div>
+    <div class="two">${finPerms(s).see ? weekChart(s) : ''}
+      <section class="card panel" aria-labelledby="h-watch"><div class="section-head"><h2 id="h-watch">${t('home.watch')}</h2><a class="link" href="#/stock">${t('home.viewAll')}</a></div>
+      ${!s.inv.data ? skeleton(2) : watch.length ? html`<ul class="list flat">${watch.map((p) => stockRow(s, p))}</ul>` : s.products.length ? html`<p class="meta">${t('home.stockOk')}</p>` : html`<div class="emptycard">${art3d('medikaman')}<p>${t('inv.emptyCatalog')}</p><a class="btn" href="#/stock">${t('nav.stock')}</a></div>`}</section></div>
     <section><div class="section-head"><h2>${t('home.categories')}</h2><a class="link" href="#/stock" data-cat="all">${t('home.viewAll')}</a></div>${cats(null)}</section>
-    ${exp.length ? html`<section><div class="section-head"><h2>${t('home.expiring')}</h2><a class="link" href="#/stock/expiry">${t('home.viewAll')}</a></div><ul class="list">${exp.slice(0, 6).map((p) => stockRow(s, p))}</ul></section>` : ''}
     ${s.account ? '' : html`<p class="meta">${t('demo.note')}</p>`}</div>`;
 }
 

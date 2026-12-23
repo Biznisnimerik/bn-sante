@@ -6,7 +6,7 @@ import { PERIODS, periodRange, validRange } from '../core/finance.js';
 import { createMemoryFinance } from '../data/memory-finance.js';
 import { formError } from './stock-controller.js';
 
-const fresh = () => ({ period: 'week', from: null, to: null, group: 'day', data: null, expenses: null, loadError: '', error: '', readOnly: false, voiding: null });
+const fresh = () => ({ period: 'week', from: null, to: null, group: 'day', data: null, week: null, expenses: null, loadError: '', error: '', readOnly: false, voiding: null });
 
 export function createFinController({ state, getBackend, stock, sales, render, toast }) {
   let demo = null, request = 0;
@@ -74,8 +74,14 @@ export function createFinController({ state, getBackend, stock, sales, render, t
     askVoid: (v) => { state.fin.voiding = v; render(); },
     cancelVoid: () => { state.fin.voiding = null; render(); },
   };
+  // Tablo bò famasi a: vant 7 dènye jou yo. Si l pa chaje, akèy la rete itil san li.
+  async function home() {
+    const f = state.fin, { from, to } = periodRange('week', haitiToday());
+    try { const r = await repo().report(pid(), from, to); if (f !== state.fin) return; f.week = r; } catch (err) { console.warn(err); return; }
+    if (!state.auth && !state.admin && /^(#\/?(home)?)?$/.test(location.hash)) render();
+  }
   return {
-    load, submit,
+    load, submit, home,
     reset() { request++; ops.clear(); state.fin = fresh(); },
     entered() { state.fin.error = ''; state.fin.voiding = null; load(); },
     click: (name, value) => actions[name]?.(value),

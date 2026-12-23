@@ -55,7 +55,7 @@ form.search .field input{flex:none;width:100%;border:1.5px solid var(--line);bor
   .appbar :is(.iconbtn,.cartlink){background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line);border-radius:var(--r-sm)}
   .appbar :focus-visible{outline-color:var(--primary)}
   .content,.content.narrow{padding:0 40px;margin-top:22px;max-width:none;margin-inline:0}
-  .content>form.card.panel,.content>section.card.panel:only-child,.content.narrow>:is(form,section).card.panel{max-width:760px;margin-inline:0}
+  .content>form.card.panel,.content>section.card.panel:only-child{max-width:760px;margin-inline:0}
   form.panel:has(>.field input[name=from]){display:flex;align-items:flex-end;gap:14px}
   form.panel:has(>.field input[name=from])>.field{flex:1;margin:0}
   form.panel:has(>.field input[name=from])>.btn{width:auto;flex:none;margin:0}
@@ -85,3 +85,51 @@ form.search .field input{flex:none;width:100%;border:1.5px solid var(--line);bor
 .place-row .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .place-row .btn{width:auto;flex:none}
 .menu-group.shown>.btn{margin-top:12px}
+
+/* tit ak ikòn sou menm liy; pa gen bò koulè sou kat (koulè a deja nan etikèt la) */
+.h2:has(>.icon){display:flex;align-items:center;gap:8px}.h2>.icon{flex:none}
+.pay-box,.bill-strip{border-left:0}.bill-strip.owes{box-shadow:0 0 0 1px var(--danger)}
+summary.link{padding-inline-end:8px;gap:6px}
+
+@media (min-width:960px){
+  .content .panel>.btn,.content .panel>form>.btn,.content .panel>details>form>.btn,.content form.panel>.btn{width:auto;min-width:200px;justify-self:start}
+}
+/* konsiltasyon ak dosye sou laptop: 2 kolòn, pou doktè a pa defile 3 ekran */
+@media (min-width:1180px){
+  .vtabs:has(>[data-tab=notes]){grid-template-columns:400px minmax(0,1fr);align-items:start}
+  .vtabs:has(>[data-tab=notes])>[data-tab]{grid-column:2}
+  .vtabs:has(>[data-tab=notes])>[data-tab=triage]{grid-column:1;grid-row:1/span 9}
+  .vtabs [data-tab=triage] .tri-pick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .file-cols:has(>:nth-child(4)){display:block;columns:2;column-gap:22px}
+  .file-cols:has(>:nth-child(4))>*{break-inside:avoid;margin:0 0 22px;width:100%}
+}
+.content li>details>summary:not(.link){display:flex;align-items:center;gap:6px;width:100%}.content li>details>summary:not(.link)::after{margin-inline-start:auto}
+
+/* Tablo bò: kat estatistik blan anba banyè a (menm estil ak BN School University) */
+.hero-stats{margin:0;gap:12px}
+.hs,a.hs:hover{background:var(--surface);border:1px solid var(--line);color:var(--text);box-shadow:none;transform:none}
+a.hs:hover{border-color:var(--teal-600)}
+.hs{padding:14px;row-gap:2px}.hs-num{font-size:26px}.hs-label{color:var(--muted);font-size:13px}
+.hs-ico{border-radius:var(--r-sm);background:var(--ok-bg);color:var(--ok)}
+.hs.alert{background:var(--surface);border-color:var(--line)}.hs.alert .hs-ico{background:var(--danger-bg);color:var(--danger);animation:none}
+.home-acts{display:flex;flex-wrap:wrap;gap:10px}.home-acts .btn{margin:0;flex:1 1 160px}
+.weekbars{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;text-align:center;font-size:12px;color:var(--muted)}
+.weekbars i{display:block;height:140px;margin:0 auto 6px;max-width:40px;border-radius:4px;background:linear-gradient(var(--teal-600),var(--teal-600)) bottom/100% var(--h) no-repeat,var(--line)}
+.list.flat .card.row{border:0;border-radius:0;background:none;padding-inline:0}.list.flat>li+li{border-top:1px solid var(--line)}
+/* koneksyon ak plan: akèy la ak Plis sèlman; lòt paj montre l lè gen yon bagay pou di */
+.content:not(:has(.care-hero,.menu-group))>.statusline:not(:has(.is-offline,.demo,#sync a)){display:none}
+.tag.reg{background:var(--line);color:var(--text)}
+@media (min-width:760px){
+  .content form:is(.panel,.stack):has(>.field~.field~.field){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-items:start}
+  .content form:is(.panel,.stack):has(>.field~.field~.field)>:not(.field),.content form>.field:has(textarea){grid-column:1/-1}
+}
+@media (min-width:960px){.home-acts .btn{flex:0 0 auto;min-width:190px}}
+.weekbars.many{gap:2px}.weekbars.many i{max-width:none;margin:0;border-radius:2px}
+/* yon rapò li soti anwo desann: lis ki nan yon panno pa janm fè 2 kolòn */
+.content .panel .list{grid-template-columns:minmax(0,1fr)}
+.content .panel.success>.btn{justify-self:center;width:auto}
+@media (max-width:959.9px){.toast{top:calc(10px + env(safe-area-inset-top));bottom:auto;transform:translate(-50%,-16px)}}
+@media (min-width:760px){.content .two .list{grid-template-columns:minmax(0,1fr)}}
+.content li>details:has(>summary:not(.link)):only-child{flex:1;min-width:0}
+.content .list.flat .card.row{border:0;box-shadow:none;outline-offset:2px}
+[data-theme=dark] .cat span{background:var(--ok-bg);color:var(--ok)}

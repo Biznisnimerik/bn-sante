@@ -19,6 +19,8 @@ const toInput = (minor) => (minor > 0 ? (minor / 100).toFixed(2) : '');
 function dueTag(x) {
   if (x.status === 'void') return html`<span class="tag">${t('bill.void')}</span>`;
   if (x.totals.due > 0) return html`<span class="tag low">${t('bill.due')} ${htg(x.totals.due)}</span>`;
+  // yon fakti ki poko gen liy pa "Peye": pèsonn poko peye anyen
+  if (!x.totals.gross && !x.totals.paid) return html`<span class="tag">${t('bill.empty')}</span>`;
   return html`<span class="tag ok">${icon('check')} ${t('bill.paidFull')}</span>`;
 }
 const invRow = (x) => html`<li><a class="card row" href="#/billing/i/${x.id}"><span class="grow block">${who(x.patient)}
@@ -61,7 +63,7 @@ function totalsTable(x) {
     x.insurer && T.insurer ? [`${x.insurer.name} (${pct(x.coverage_bp)})`, -T.insurer] : null,
     [t('bill.patientShare'), T.patient], T.paid ? [t('bill.paid'), -T.paid] : null].filter(Boolean);
   return html`<dl class="bill-totals">${rows.map(([k, v]) => html`<div><dt>${k}</dt><dd>${htg(v)}</dd></div>`)}
-    <div class="due ${T.due > 0 ? 'open' : 'settled'}"><dt>${t(T.due > 0 ? 'bill.due' : 'bill.paidFull')}</dt><dd>${htg(Math.max(T.due, 0))}</dd></div></dl>`;
+    <div class="due ${T.due > 0 ? 'open' : 'settled'}"><dt>${t(T.due > 0 || (!T.gross && !T.paid) ? 'bill.due' : 'bill.paidFull')}</dt><dd>${htg(Math.max(T.due, 0))}</dd></div></dl>`;
 }
 
 function invoiceView(s, b) {

@@ -102,7 +102,7 @@ const planFeatures = (p) => {
   if (p.tier === 'free') out.push('trial15', 'readonlyAfter');
   if (p.tier === 'custom') return ['custom'];
   if (f.offline) out.push('offline');
-  if (f.forecast) out.push('forecast');
+  out.push('forecast');
   if (f.scan && f.scan !== 'none') out.push('scan');
   // multi_branch: ekran siksisal yo poko egziste, kidonk nou pa pwomèt li isit la
   return out;

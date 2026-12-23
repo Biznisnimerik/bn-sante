@@ -4,23 +4,27 @@ const DOT = 'M334.00 460.00C333.85 468.24 332.16 476.25 328.53 483.69C303.58 534
 const VB = 'viewBox="-40 -40 851 746" aria-hidden="true"';
 const SLOGAN = { ht: 'Lavni biznis ou kòmanse la', fr: 'L’avenir de votre entreprise commence ici', en: 'The future of your business starts here' };
 /** colors: [background, accent (the dot), rings]. Full show once per session, the short one after that. done() opens the app out of the dot, never before `min` ms.
- * @param {{name:string,colors:string[],lang?:string,host?:HTMLElement,key?:string}} o
- * @returns {{el:HTMLElement,done:()=>void,min:number}} */
-export function bnSplash({ name, colors, lang = 'ht', host = document.body, key = 'bn_splash' }) {
+ * A tap or a key skips the rest of the show; `quick` asks for the short one.
+ * @param {{name:string,colors:string[],lang?:string,host?:HTMLElement,key?:string,quick?:boolean}} o
+ * @returns {{el:HTMLElement,done:(then?:()=>void)=>void,min:number}} */
+export function bnSplash({ name, colors, lang = 'ht', host = document.body, key = 'bn_splash', quick = false }) {
   let seen = false; try { seen = !!sessionStorage.getItem(key); sessionStorage.setItem(key, '1'); } catch { /* private mode */ }
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, short = seen || still;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, short = seen || still || quick;
   const el = document.createElement('div'); el.className = 'bns no-tr' + (short ? ' short' : ''); el.setAttribute('role', 'status'); el.setAttribute('aria-label', name);
   ['--b', '--a', '--c'].forEach((v, i) => el.style.setProperty(v, colors[i]));
   el.innerHTML = `<div class="stage"><i class="r r3"></i><i class="r r2"></i><i class="r r1"></i></div><div class="stage"><div class="obj">${Array.from({ length: 12 }, (_, i) => `<svg class="side" style="--z:${i - 12}" ${VB}><use href="#bnp"/></svg>`).join('')}<svg class="front" ${VB}><defs><path id="bnp" fill-rule="evenodd" d="${BODY}"/><mask id="bnm" maskUnits="userSpaceOnUse" x="-40" y="-40" width="851" height="746"><g fill="none" stroke="#fff" stroke-width="150"><path class="s1" pathLength="1" d="M59 -10V670"/><path class="s2" pathLength="1" d="M136 461A144 144 0 1 0 424 461A144 144 0 1 0 136 461"/><path class="s3" pathLength="1" d="M424 461A144 144 0 0 1 712 461V670"/></g><rect class="all" x="-40" y="-40" width="851" height="746" fill="#fff"/></mask><linearGradient id="bng"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="var(--a)" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="bnc"><use href="#bnp"/></clipPath></defs><use class="bn" mask="url(#bnm)" href="#bnp"/><g clip-path="url(#bnc)"><rect class="light" x="-420" y="-60" width="260" height="800" fill="url(#bng)"/></g><path class="dot" d="${DOT}"/></svg></div></div><h1 aria-hidden="true"></h1><p></p>`;
   [...name].forEach((c, i) => { const s = document.createElement('span'); s.textContent = c === ' ' ? '\u00a0' : c; s.style.setProperty('--i', i); el.querySelector('h1').append(s); });
   el.querySelector('p').textContent = SLOGAN[lang] || SLOGAN.ht;
   host.append(el);
-  const t0 = performance.now(), min = short ? 500 : 3700; let closed = false;
-  const done = () => { if (closed) return; closed = true; setTimeout(() => {
+  const t0 = performance.now(), min = short ? 500 : 3700; let closed = false, open = null, skip = false;
+  const done = (then) => { if (closed) return; closed = true; let timer = 0; open = () => {
+    clearTimeout(timer); open = null; then?.();
     const d = el.querySelector('.dot').getBoundingClientRect(), p = el.getBoundingClientRect();
     el.style.setProperty('--cx', d.x + d.width / 2 - p.x + 'px'); el.style.setProperty('--cy', d.y + d.height / 2 - p.y + 'px');
-    el.classList.add('off'); setTimeout(() => el.remove(), 900);
-  }, Math.max(0, min - (performance.now() - t0))); };
-  setTimeout(done, 9000); // never trap someone behind the splash
+    el.classList.add('off'); el.style.pointerEvents = 'none'; removeEventListener('keydown', hurry); setTimeout(() => el.remove(), 900);
+  }; timer = setTimeout(() => open?.(), skip ? 0 : Math.max(0, min - (performance.now() - t0))); };
+  const hurry = () => { skip = true; open?.(); };
+  el.addEventListener('pointerdown', hurry); addEventListener('keydown', hurry);
+  setTimeout(() => done(), 9000); // never trap someone behind the splash
   return { el, done, min };
 }

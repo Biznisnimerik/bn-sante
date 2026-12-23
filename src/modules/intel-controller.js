@@ -3,7 +3,7 @@ import { LEAD_OPTIONS, COVER_OPTIONS, TABS } from '../core/intelligence.js';
 import { createMemoryIntelligence } from '../data/memory-intelligence.js';
 
 const WINDOW_DAYS = 90;
-const fresh = () => ({ lead: 7, cover: 30, tab: 'risk', history: null, loadError: '', blocked: '' });
+const fresh = () => ({ lead: 7, cover: 30, tab: 'risk', history: null, loadError: '' });
 
 export function createIntelController({ state, getBackend, stock, sales, render }) {
   let demo = null, request = 0;
@@ -12,13 +12,9 @@ export function createIntelController({ state, getBackend, stock, sales, render 
   const pid = () => account()?.establishment.id || 'demo';
   const repo = () => (account() ? getBackend().intelligence : (demo ||= createMemoryIntelligence(sales.repo(), stock.repo())));
   const onIntel = () => !state.auth && !state.admin && location.hash.startsWith('#/intel');
-  // Plan Plus (fonksyon forecast) oswa mòd demo.
-  const allowed = () => !account() || account().entitlement.features?.forecast === true;
 
   async function load() {
     const mine = ++request, i = state.intel;
-    if (!allowed()) { i.blocked = 'plan'; if (onIntel()) render(); return; }
-    i.blocked = '';
     try {
       if (!state.inv.data) await stock.load();
       const history = await repo().history(pid(), WINDOW_DAYS);
@@ -26,8 +22,7 @@ export function createIntelController({ state, getBackend, stock, sales, render 
       i.history = history; i.loadError = '';
     } catch (err) {
       if (mine !== request) return;
-      if (err.key === 'inv.err.plan_required') i.blocked = 'plan';
-      else if (!i.history) i.loadError = err.key || 'error.generic';
+      if (!i.history) i.loadError = err.key || 'error.generic';
     }
     if (onIntel()) render();
   }

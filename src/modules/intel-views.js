@@ -35,7 +35,6 @@ function rowView(r, tab) {
 export function intelScreen(s) {
   const i = s.intel;
   if (!intelPerms(s)) return page(s, html`<p class="card empty">${t('intel.noRight')}</p>`);
-  if (i.blocked) return page(s, html`<section class="card panel"><h2 class="h2">${icon('lock')} ${t('intel.planTitle')}</h2><p>${t('intel.planText')}</p><a class="btn" href="#/plans">${t('intel.seePlans')}</a></section>`);
   if (!i.history || !s.inv.data) return page(s, i.loadError ? html`<section class="card panel"><p class="notice danger" role="alert">${t(i.loadError)}</p><button class="btn" data-intel="reload">${t('auth.retry')}</button></section>` : skeleton(4));
   const res = analyze({ products: s.inv.data.products, history: i.history, today: haitiToday(), lead: i.lead, cover: i.cover });
   const head = html`<p class="notice">${t('intel.estimate')}</p>${s.account ? '' : html`<p class="notice">${t('intel.demoNote')}</p>`}`;

@@ -101,14 +101,14 @@ test('tradiksyon intel yo egal nan 3 lang', () => {
   assert.deepEqual(keys('fr'), keys('ht')); assert.deepEqual(keys('en'), keys('ht'));
 });
 
-test('ekran: plan san forecast wè kat ki bloke a, pa gen rezilta', async () => {
+test('ekran: okenn plan pa bloke Stock Intelligence; san dwa pa gen aksè', async () => {
   const { intelScreen } = await import('../src/modules/intel-views.js');
   const { setLang } = await import('../src/core/i18n.js');
   setLang('ht');
-  const state = { account: { role: 'owner', establishment: { name: 'Famasi' }, entitlement: { plan_code: 'basic', status: 'active' } }, online: true, sync: {}, queue: { pending: 0, review: 0 }, cart: new Map(),
-    intel: { lead: 7, cover: 30, tab: 'risk', history: null, loadError: '', blocked: 'plan' }, inv: { data: null } };
+  const state = { account: { role: 'owner', establishment: { name: 'Famasi' }, entitlement: { plan_code: 'free', status: 'trial', features: { forecast: false } } }, online: true, sync: {}, queue: { pending: 0, review: 0 }, cart: new Map(),
+    intel: { lead: 7, cover: 30, tab: 'risk', history: null, loadError: '' }, inv: { data: null } };
   const out = String(intelScreen(state));
-  assert.match(out, /href="#\/plans"/); assert.doesNotMatch(out, /data-intel="tab"/);
+  assert.match(out, /class="skeleton"/);
   const noRight = String(intelScreen({ ...state, account: { ...state.account, role: 'nobody' } }));
   assert.match(noRight, /empty/);
 });
