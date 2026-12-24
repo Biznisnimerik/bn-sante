@@ -242,3 +242,10 @@ table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:va
 .ch-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}.ch-list>li{margin:0}.ch-vals{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0}
 @media (prefers-reduced-motion:no-preference){@keyframes ch-in{from{clip-path:inset(-20px 100% -20px -20px)}to{clip-path:inset(-20px)}}@keyframes ch-pop{from{transform:scale(0)}}@keyframes ch-w{from{width:0}}@keyframes ch-turn{from{stroke-dasharray:0 100}}
 .ch-plot[data-go] svg{animation:ch-in .9s var(--ease) var(--e) both}.ch-plot[data-go] .ch-dot::before{animation:ch-pop .4s var(--ease) calc(var(--e) + .5s) both}.ch-bars[data-go] u{animation:ch-w .8s var(--ease) var(--e) both}.ch-donut[data-go] circle:not(.bg){animation:ch-turn .9s var(--ease) var(--e) both}}
+
+/* Kòd òdonans */
+.rxc-code{font-variant-numeric:tabular-nums;letter-spacing:.08em}input.rxc-code{text-transform:uppercase;font-size:20px;font-weight:600}input.rxc-code::placeholder{opacity:.45}
+.rxc-lines li{padding:12px 0;border-bottom:1px solid var(--line)}.rxc-lines .check{align-items:flex-start;gap:12px;min-height:44px}.rxc-lines .check input{flex:none;margin-top:3px}.rxc-lines .tag{margin-top:6px}
+.sh-code{display:flex;align-items:center;gap:6mm;margin-top:6mm;break-inside:avoid}.sh-code svg{width:62mm;height:14mm;flex:none}.sh-code p{margin:0}.sh-code b{display:block;font-size:15pt;letter-spacing:.08em}.sh-code span{font-size:9pt}
+.rxc .row-top{display:flex;justify-content:space-between;gap:12px}.rxc .row-top>.meta{text-align:right;flex:none}.rxc ul.rxc-lines{padding:0;margin:0}
+@media (max-width:359px){.appbar .cartlink{display:none}}

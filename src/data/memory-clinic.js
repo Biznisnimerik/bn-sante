@@ -201,7 +201,8 @@ export function createMemoryClinic({ clinical = false } = {}) {
         const n = rxs.length + 1;
         const r = { id: crypto.randomUUID(), rx_no: `${year()}-${String(n).padStart(6, '0')}`, visit_id: vid, patient_id: v.patient_id, status: 'active',
           allergy_override: hits.length ? override.trim() : null, cancel_reason: null, at: now(), closed_at: null, prescriber: me,
-          lines: lines.map((l) => ({ ...l, drug: l.drug.trim(), dose: Number(l.dose), high_alert: isHighAlert(l.drug) })) };
+          lines: lines.map((l) => ({ ...l, drug: l.drug.trim(), dose: Number(l.dose), high_alert: isHighAlert(l.drug), id: ++seq, given: null })),
+          code: Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[b & 31]).join('') };
         rxs.push(r);
         return { status: 'saved', prescription: r, conflicts: hits };
       });
@@ -212,6 +213,21 @@ export function createMemoryClinic({ clinical = false } = {}) {
       Object.assign(r, { status: 'cancelled', cancel_reason: reason.trim(), closed_at: now() });
       return copy(r);
     },
+    // Kòd òdonans (0040): nan demo a klinik la ak famasi a pataje menm memwa a
+    async rxCodeOpen(_id, code) {
+      const r = rxs.find((x) => x.code === String(code).toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'));
+      if (!r) return { status: 'not_found' };
+      const p = pat(r.patient_id);
+      return copy({ status: r.status, code: r.code, rx_no: r.rx_no, at: r.at, clinic: { name: 'Klinik Egzanp', phone: '' }, patient: { first_name: p.first_name, last_name: p.last_name }, lines: r.lines.map((l) => ({ ...l, given: l.given && { at: l.given.at, here: true } })) });
+    },
+    async rxCodeGive(id, code, ids) {
+      const r = rxs.find((x) => x.code === code) || fail('not_found');
+      if (r.status !== 'active') fail('rx_state');
+      if (!ids.length) fail('rx_invalid');
+      for (const l of r.lines) if (ids.includes(l.id)) l.given ||= { at: now(), by: 'Famasi Egzanp' };
+      return this.rxCodeOpen(id, code);
+    },
+    async rxCodeUndo(id, code, line) { rxs.find((x) => x.code === code).lines.find((l) => l.id === line).given = null; return this.rxCodeOpen(id, code); },
     async rxQueue() {
       return copy(rxs.filter((r) => r.status === 'active').map((r) => ({ ...r, patient: pat(r.patient_id),
         allergies: allergies.filter((a) => a.patient_id === r.patient_id && a.is_active).map((a) => a.substance).sort() })));

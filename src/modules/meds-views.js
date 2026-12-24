@@ -9,19 +9,20 @@ import { TIMES, readTimes } from '../core/dose-times.js';
 import { waNumber } from '../core/reminders.js';
 import { sheet, patientFields, signerName, signerRole } from './sheet.js';
 import { canClinic } from './clinic-views.js';
+import { codeOnPaper, showCode } from './rx-code.js';
 
-const day = (iso) => formatDate(new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Port-au-Prince' }).slice(0, 10));
+export const day = (iso) => formatDate(new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Port-au-Prince' }).slice(0, 10));
 const who = (p) => html`<b>${p.last_name.toUpperCase()} ${p.first_name}</b>`;
 const active = (c) => (c.meds?.allergies || []).filter((a) => a.is_active);
 const doseText = (l) => `${String(l.dose).replace(/\.0+$|(\.\d*?)0+$/, '$1')} ${t(`rx.unit.${l.dose_unit}`)}`;
-const lineText = (l) => [doseText(l), t(`rx.route.${l.route}`), l.frequency, l.duration_days ? t('rx.days', { n: l.duration_days }) : '', l.quantity ? t('rx.qty', { n: l.quantity }) : ''].filter(Boolean).join(' · ');
+export const lineText = (l) => [doseText(l), t(`rx.route.${l.route}`), l.frequency, l.duration_days ? t('rx.days', { n: l.duration_days }) : '', l.quantity ? t('rx.qty', { n: l.quantity }) : ''].filter(Boolean).join(' · ');
 
 // Tablo jounen an sou papye a: pasyan an wè kilè pou l pran l, menm si l pa li byen
 const dayBoxes = (l) => { const at = readTimes(l.frequency); return at.length ? html`<div class="sh-day">${TIMES.map((k) => html`<div class="${at.includes(k) ? 'on' : ''}">${icon({ morning: 'sun', noon: 'sun', evening: 'moon', bedtime: 'moon' }[k])}<b>${t(`rx.time.${k}`)}</b><span>${at.includes(k) ? doseText(l) : ''}</span></div>`)}</div>` : ''; };
 // Tèks pou telefòn pasyan an
 function rxMessage(s, r) {
   const lines = r.lines.map((l, i) => [`${i + 1}. *${l.drug}*`, lineText(l).split(' · ').join(', '), l.instructions].filter(Boolean).join('\n'));
-  return [s.account?.establishment.name || 'BN Santé', `${t('rx.no', { n: r.rx_no })}, ${day(r.at)}`, [signerName(s, r.prescriber), signerName(s, r.prescriber) && signerRole(s, r.prescriber)].filter(Boolean).join(', '), '', lines.join('\n\n'), '', t('sheet.rxNote')].filter((x, i) => x || i > 2).join('\n');
+  return [s.account?.establishment.name || 'BN Santé', `${t('rx.no', { n: r.rx_no })}, ${day(r.at)}`, [signerName(s, r.prescriber), signerName(s, r.prescriber) && signerRole(s, r.prescriber)].filter(Boolean).join(', '), '', lines.join('\n\n'), '', ...(r.code ? [`${t('rxc.code')}: *${showCode(r.code)}*`] : []), t('sheet.rxNote')].filter((x, i) => x || i > 2).join('\n');
 }
 
 // Bann wouj anlè vizit la ak dosye a: alèji yo dwe toujou vizib
@@ -51,13 +52,14 @@ export function allergySection(s, c, patientId) {
       <button class="btn">${t('rx.saveAllergy')}</button></form></details>` : ''}</section>`;
 }
 
-const rxStatus = (r) => html`<span class="tag ${r.status === 'active' ? 'low' : r.status === 'dispensed' ? 'ok' : ''}">${t(`rx.st.${r.status}`)}</span>`;
+const outside = (r) => r.status === 'active' && r.lines.every((l) => l.given);
+const rxStatus = (raw) => { const r = outside(raw) ? { status: 'dispensed' } : raw; return html`<span class="tag ${r.status === 'active' ? 'low' : r.status === 'dispensed' ? 'ok' : ''}">${t(`rx.st.${r.status}`)}</span>`; };
 function rxCard(s, r) {
   const c = s.clinic, p = c.file?.patient?.id === r.patient_id ? c.file.patient : c.visit?.patient;
   return html`<article class="rx ${r.status}"><p class="row-top"><b class="grow">${t('rx.no', { n: r.rx_no })}</b>${rxStatus(r)}</p>
     <ol class="rx-lines">${r.lines.map((l) => html`<li><b>${l.drug}</b>${l.high_alert ? html` <span class="tag out">${t('rx.highAlert')}</span>` : ''}
-      <span class="block">${lineText(l)}</span>${l.instructions ? html`<span class="meta block">${l.instructions}</span>` : ''}</li>`)}</ol>
-    <p class="meta">${day(r.at)} · ${r.prescriber || ''}${r.allergy_override ? html` · <b>${t('rx.overrideWas')}</b> ${r.allergy_override}` : ''}${r.cancel_reason ? html` · ${r.cancel_reason}` : ''}</p>
+      <span class="block">${lineText(l)}</span>${l.instructions ? html`<span class="meta block">${l.instructions}</span>` : ''}${l.given ? html`<span class="tag ok">${t('rxc.givenBy', { n: l.given.by, d: day(l.given.at) })}</span>` : ''}</li>`)}</ol>
+    ${r.code && r.status === 'active' && !outside(r) ? html`<p class="meta">${t('rxc.code')}: <b class="rxc-code">${showCode(r.code)}</b></p>` : ''}<p class="meta">${day(r.at)} · ${r.prescriber || ''}${r.allergy_override ? html` · <b>${t('rx.overrideWas')}</b> ${r.allergy_override}` : ''}${r.cancel_reason ? html` · ${r.cancel_reason}` : ''}</p>
     <div class="actions"><button type="button" class="btn ghost" data-cl="printRx" data-value="${r.id}">${icon('receipt')} ${t('rx.print')}</button>
       ${r.status !== 'cancelled' && p ? html`<a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/${waNumber(p.phone) || ''}?text=${encodeURIComponent(rxMessage(s, r))}">${icon('send')} ${t('rx.send')}</a>` : ''}
       ${r.status === 'active' && canClinic(s, 'clinical.write') ? html`<details><summary class="link">${t('rx.cancel')}</summary><form class="withbtn" data-form="cl:rxCancel"><input type="hidden" name="id" value="${r.id}">
@@ -101,7 +103,7 @@ export function rxSection(s, c, v) {
 export const rxPaper = (s, p, r, allergies) => {
   return sheet(s, { title: t('rx.paper'), no: r.rx_no, date: r.at, signer: r.prescriber, note: t('sheet.rxNote'),
     fields: patientFields(p, [[t('rx.allergies'), allergies.length ? html`<b class="sh-alert">${allergies.join(', ')}</b>` : t('rx.noKnownAllergy')]]),
-    body: html`<p class="sh-rx" aria-hidden="true">Rx</p><ol class="sh-meds">${r.lines.map((l) => html`<li><b>${l.drug}</b><span>${lineText(l).split(' · ').join(', ')}</span>${l.instructions ? html`<em>${l.instructions}</em>` : ''}${dayBoxes(l)}</li>`)}</ol>` });
+    body: html`<p class="sh-rx" aria-hidden="true">Rx</p><ol class="sh-meds">${r.lines.map((l) => html`<li><b>${l.drug}</b><span>${lineText(l).split(' · ').join(', ')}</span>${l.instructions ? html`<em>${l.instructions}</em>` : ''}${dayBoxes(l)}</li>`)}</ol>${r.code ? codeOnPaper(r.code) : ''}` });
 };
 export function rxPrint(s, c) {
   const r = c.meds?.prescriptions.find((x) => x.id === c.printRx);
@@ -113,14 +115,14 @@ export function rxPrint(s, c) {
 
 // Famasyen: preskripsyon pou bay
 export function rxScreen(s) {
-  const c = s.clinic, q = c.rxq;
+  const c = s.clinic, q = c.rxq?.filter((r) => !outside(r));
   if (!canClinic(s, 'rx.dispense')) return html`${appbar(s, t('rx.queue'), '')}<div class="content"><p class="card panel">${t('error.denied')}</p></div>`;
   return html`${appbar(s, t('rx.queue'), s.account?.establishment.name || t('demo.badge'), '#/more')}<div class="content narrow">${statusline(s)}
     ${c.error ? html`<p class="notice danger" role="alert">${t(c.error)}</p>` : ''}<p class="meta">${t('rx.queueHelp')}</p>
     ${!q ? skeleton(2) : q.length ? html`<ul class="list one">${q.map((r) => html`<li class="card panel"><p class="row-top"><span class="grow">${who(r.patient)}
       <span class="meta block">${r.patient.record_no} · ${t('rx.no', { n: r.rx_no })} · ${day(r.at)} · ${r.prescriber || ''}</span></span></p>
       ${r.allergies.length ? html`<p class="notice danger">${icon('alert')} <b>${t('rx.allergies')}:</b> ${r.allergies.join(', ')}</p>` : ''}
-      <ol class="rx-lines">${r.lines.map((l) => html`<li><b>${l.drug}</b>${l.high_alert ? html` <span class="tag out">${t('rx.highAlert')}</span>` : ''}<span class="block">${lineText(l)}</span>${l.instructions ? html`<span class="meta block">${l.instructions}</span>` : ''}</li>`)}</ol>
+      <ol class="rx-lines">${r.lines.map((l) => html`<li><b>${l.drug}</b>${l.high_alert ? html` <span class="tag out">${t('rx.highAlert')}</span>` : ''}${l.given ? html` <span class="tag ok">${t('rxc.givenBy', { n: l.given.by, d: day(l.given.at) })}</span>` : ''}<span class="block">${lineText(l)}</span>${l.instructions ? html`<span class="meta block">${l.instructions}</span>` : ''}</li>`)}</ol>
       <div class="actions"><a class="btn ghost" href="#/sell">${icon('cart')} ${t('rx.toSell')}</a><button type="button" class="btn" data-cl="dispense" data-value="${r.id}">${t('rx.dispensed')}</button></div></li>`)}</ul>`
       : html`<p class="card empty">${t('rx.queueEmpty')}</p>`}</div>`;
 }

@@ -7,6 +7,7 @@ import { seesPlaces } from './places.js';
 import { seesLetterhead } from './sheet.js';
 import { seesControls } from './controls.js';
 import { seesChronic } from './chronic-views.js';
+import { seesRxCode } from './rx-code.js';
 import { seesPublic } from './public-profile.js';
 
 export function menu(s) {
@@ -24,7 +25,8 @@ export function menu(s) {
       ...item(clinic && (cl('lab.write') || cl('lab.manage')), 'lab', 'flask', 'lab.screen', 'lab.moreHelp'),
       ...item(clinic && cl('rx.dispense'), 'rx', 'rx', 'rx.queue', 'rx.moreHelp'),
       ...item(clinic && (cl('vaccine.view') || cl('vaccine.manage')), 'vax', 'syringe', 'vax.screen', 'vax.moreHelp'),
-      ...item(!care, 'sell', 'cart', 'nav.sell')] },
+      ...item(!care, 'sell', 'cart', 'nav.sell'),
+      ...item(seesRxCode(s), 'rxcode', 'rx', 'rxc.title', 'rxc.tile')] },
     { title: t('menu.stock'), items: [
       ...item(!lab && may('stock.view'), 'stock', 'stock', 'nav.stock', clinic ? 'home.qStock' : ''),
       ...item(may('purchasing.manage') && may('costs.view'), 'buy', 'receipt', 'mod.buy', 'more.buyHelp'),

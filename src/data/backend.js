@@ -205,6 +205,9 @@ export function createBackend(client) {
       prescribe: (id, op, visit, lines, override) => rpc('create_prescription', { p_establishment: id, p_op: op, p_visit: visit, p_lines: lines, p_override: override || null }),
       cancelRx: (id, rx, reason) => rpc('cancel_prescription', { p_establishment: id, p_id: rx, p_reason: reason }),
       rxQueue: (id) => rpc('rx_to_dispense', { p_establishment: id }),
+      rxCodeOpen: (id, code) => rpc('rx_code_open', { p_establishment: id, p_code: code }),
+      rxCodeGive: (id, code, lines) => rpc('rx_code_give', { p_establishment: id, p_code: code, p_lines: lines }),
+      rxCodeUndo: (id, code, line, reason) => rpc('rx_code_undo', { p_establishment: id, p_code: code, p_line: line, p_reason: reason }),
       dispense: (id, rx) => rpc('dispense_prescription', { p_establishment: id, p_id: rx }),
       // Laboratwa (0022_clinic_lab.sql)
       labCatalog: (id) => rpc('lab_catalog', { p_establishment: id }),

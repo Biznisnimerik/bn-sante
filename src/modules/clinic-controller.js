@@ -4,6 +4,7 @@ import { patientFrom, vitalsFrom, rxLinesFrom } from './clinic-forms.js';
 import { addDays } from '../core/finance.js';
 import { reminderLists } from '../core/reminders.js';
 import { createMemoryClinic } from '../data/memory-clinic.js';
+import { openScanner } from './scanner.js';
 import { can, isClinicLike } from '../core/permissions.js';
 import { reportCsv } from './vax-views.js';
 import { MAX_DOC, DOC_TYPES } from './records-views.js';
@@ -22,7 +23,7 @@ export function haitiToIso(date, time) {
 }
 const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft: null, op: null, setup: null, error: '', loading: false,
   queue: null, visit: null, balance: 0, history: null, historyFor: null, clinicians: null, amend: null, appts: null,
-  meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxOp: null,
+  meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxCode: null, rxOp: null,
   labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null, visitTab: null,
   records: null, recordsFor: null, printRef: null, refOp: null, printLab: null,
   chronic: null, chronicFor: null, chronicOp: null, chronicList: null, chronicPick: null, printChronic: null, preg: null, pregFor: null, pregOp: null, printPreg: null, vax: null, vaxFor: null, vaxCat: null, vaxDue: null, vaxTab: null, vaxEarly: null, vaxOp: null, printVax: null, report: null, reportMonth: null });
@@ -46,6 +47,10 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   const may = (perm) => can(state.account?.role || 'owner', perm, Boolean(state.account?.clinician), state.account?.establishment.kind);
   const clinicalOk = () => ['doctor', 'nurse'].includes(state.account?.role) || Boolean(state.account?.clinician);
 
+  async function openRxCode(code) {
+    c().error = '';
+    try { const data = await api().rxCodeOpen(pid(), code); c().rxCode = { code: data.code || code.replace(/[^0-9a-z]/gi, '').toUpperCase(), data }; redraw(); } catch (err) { c().rxCode = { code: '', data: null }; fail(err); }
+  }
   async function search(q = c().query) {
     const mine = ++request;
     c().query = q; c().loading = true; c().error = '';
@@ -269,6 +274,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     printLab: (id) => { Object.assign(c(), { printLab: id, printRx: null, printRef: null, printVax: null, printPreg: null, printChronic: null }); render(); window.print(); },
     printVax: (id) => { Object.assign(c(), { printVax: id, printRx: null, printRef: null, printLab: null, printPreg: null, printChronic: null }); render(); window.print(); },
     printChronic: (id) => { Object.assign(c(), { printChronic: id, printRx: null, printRef: null, printLab: null, printVax: null, printPreg: null }); render(); window.print(); },
+    rxScan: () => openScanner((code) => openRxCode(code)),
     chronicPick: (k) => { c().chronicPick = k; redraw(); },
     printPreg: (id) => { Object.assign(c(), { printPreg: id, printRx: null, printRef: null, printLab: null, printVax: null, printChronic: null }); render(); window.print(); },
     printReport: () => window.print(),
@@ -310,6 +316,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       c().error = '';
       if (route === 'services') return loadSetup();
       if (route === 'rx') return loadRxQueue();
+      if (route === 'rxcode') { c().rxCode = null; return redraw(); }
       if (route === 'lab' || labHome()) return loadLab();
       if (route === 'vax') return loadVaxScreen();
       if (route === 'chronic') { c().chronicList = null; try { c().chronicList = await api().chronicList(pid()); redraw(); } catch (err) { fail(err); } return; }
@@ -335,6 +342,13 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     async submit(kind, data) {
       const x = c();
       if (kind === 'search') return search(data.q.trim());
+      if (kind === 'rxCode') return openRxCode(data.code);
+      if (kind === 'rxGive' || kind === 'rxUndo') {
+        const code = x.rxCode.data.code, ids = Object.keys(data).filter((k) => k.startsWith('line_')).map((k) => Number(data[k]));
+        if (kind === 'rxGive' && !ids.length) return toast(t('rxc.pick'));
+        x.rxCode = { code, data: kind === 'rxGive' ? await api().rxCodeGive(pid(), code, ids) : await api().rxCodeUndo(pid(), code, Number(data.line), data.reason.trim()) };
+        toast(t('ctl.saved'), null, 'ok'); return redraw();
+      }
       if (kind === 'patient') return save(patientFrom(data), false);
       if (kind === 'department') { await api().saveDepartment(pid(), { name: data.name.trim(), active: true }); toast(t('clinic.saved'), null, 'ok'); return loadSetup(); }
       if (kind === 'service') {
