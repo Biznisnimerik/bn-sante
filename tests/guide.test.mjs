@@ -25,3 +25,14 @@ test('yon doktè jwenn etap konsiltasyon an, yon resepsyonis pa jwenn li', () =>
   const as = (r) => guideSteps(st('clinic', r, { account: { establishment: { id: 'e1', kind: 'clinic' }, role: r, clinic_role: null, clinician: true, entitlement: {} } })).map((x) => x.id);
   assert.ok(as('doctor').includes('consult')); assert.ok(!as('receptionist').includes('consult'));
 });
+test('premye etap la kenbe nouvo mèt la; yon biznis ki deja ap mache pa bloke', async () => {
+  const { firstStep } = await import('../src/modules/guide.js');
+  let n = 0; const s = (r, x = {}) => st('pharmacy', r, { user: { email: `m${n++}@b.c` }, online: true, inv: { data: {} }, sales: { data: { today: { count: 0 } } }, ...x });
+  assert.equal(firstStep(s('owner')).id, 'identity');
+  assert.equal(firstStep(s('owner', { inv: {} })), null);              // done yo poko chaje
+  assert.equal(firstStep(s('owner', { online: false })), null);
+  assert.equal(firstStep(s('owner', { products: [{ qty: 3 }] })), null);
+  // vant yon kòlèg pa konte pou premye pa nouvo kesye a; pwòp premye vant li konte
+  const old = s('cashier', { sales: { data: { today: { count: 5 } } } }); assert.equal(firstStep(old).id, 'sell');
+  const fresh = s('cashier'); assert.equal(firstStep(fresh).id, 'sell'); fresh.sales.data.today.count = 1; assert.equal(firstStep(fresh), null);
+});

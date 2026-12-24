@@ -12,7 +12,7 @@ import { planBadge } from './account.js';
 import { clinicHome, pharmacyHero } from './clinic-home.js';
 import { labScreen } from './lab-views.js';
 import { appbar, art3d, statusline, stockRow, skeleton } from './ui.js';
-import { guideCard } from './guide.js';
+import { guideCard, guideGate } from './guide.js';
 import { controlNotice } from './controls.js';
 import { finPerms, weekChart } from './fin-views.js';
 
@@ -21,6 +21,7 @@ const cats = (active) => html`<div class="cats">${CATS.map((c) => html`<button c
 const isLow = (p) => stockState(p) !== 'ok';
 
 export function home(s) {
+  const gate = guideGate(s); if (gate) return gate;
   if (s.account?.establishment.kind === 'clinic') return clinicHome(s);
   if (s.account?.establishment.kind === 'laboratory') return labScreen(s);
   const low = s.products.filter(isLow);

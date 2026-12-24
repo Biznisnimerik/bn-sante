@@ -14,7 +14,7 @@ import { createSalesController } from './modules/sales-controller.js';
 import { buyScreen } from './modules/buy-views.js';
 import { createBuyController } from './modules/buy-controller.js';
 import { createScanController } from './modules/scan-controller.js';
-import { guideScreen, createGuideController } from './modules/guide.js';
+import { guideScreen, guideBar, createGuideController } from './modules/guide.js';
 import { v360Screen, createV360Controller } from './modules/v360.js';
 import { finScreen, finPerms } from './modules/fin-views.js';
 import { createFinController } from './modules/fin-controller.js';
@@ -153,6 +153,7 @@ function render() {
   }
   const wasLoading = Boolean($('#main .skeleton'));
   $('#main').innerHTML = String(SCREENS[route()](state));
+  $('#main .content')?.insertAdjacentHTML('afterbegin', String(guideBar(state)));
   animateCounts($('#main'));
   if (wasLoading && !$('#main .skeleton')) playEnter($('#main'));
   if (x && $('.rail-scroll')) $('.rail-scroll').scrollLeft = x;
