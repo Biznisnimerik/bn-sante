@@ -391,4 +391,8 @@ table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:va
 .gd-step{padding:0 16px}.gd-step[open]{padding-bottom:16px}.gd-step summary{display:flex;align-items:center;gap:12px;min-height:56px;cursor:pointer;list-style:none}.gd-step summary::-webkit-details-marker{display:none}
 .gd-num{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--teal-100);color:var(--primary-strong);font-weight:700}.gd-num.ok{background:var(--ok-bg);color:var(--ok)}.gd-num svg{width:16px;height:16px}
 .gd-gate{border:2px solid var(--primary);display:grid;gap:12px;justify-items:start}.gd-gate p{margin:0}.gd-gate h2{margin:0;font-size:26px;line-height:1.2}.gd-gate .btn{width:100%}
-.gd-bar-top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:2px solid var(--primary)}.gd-bar-top p{margin:0;flex:1 1 180px}.gd-bar-top .tile-ico{flex:none}
+.gd-bar-top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;border:2px solid var(--primary)}.gd-bar-top>.grow{flex:1 1 180px}.gd-bar-top .gd-how{margin:8px 0 0}.gd-bar-top .tile-ico{flex:none}
+/* Nouvo pwodwi, fòm senp */
+.np-two{display:grid;gap:14px}.np-two .field{margin:0}.np-two{margin-bottom:14px}@media(min-width:600px){.np-two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.np-more{border-top:1px solid var(--line);margin-top:8px}.np-more summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--primary-strong)}
+.gd-tip{grid-column:1/-1;display:flex;align-items:flex-start;gap:14px;padding:16px;background:var(--ok-bg)}.gd-tip .tile-ico{flex:none}.gd-tip p,.gd-tip h2{margin:0}.gd-tip h2{font-size:17px}.gd-tip .gd-how{margin:8px 0 12px}

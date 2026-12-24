@@ -136,7 +136,7 @@ function detail(s, p) {
       <p class="meta">${t('inv.minimum', { q: qtyText(p, p.min_stock) })}</p>
       ${p.is_regulated ? html`<p class="notice">${t('inv.regulatedNote')}</p>` : ''}${p.status === 'archived' ? html`<p class="notice">${t('inv.archived')}</p>` : ''}
       <div class="actions">${perms.move && allowed && p.status === 'active' ? html`<a class="btn" href="#/stock/in/${p.id}">${t('inv.stockIn')}</a>` : ''}
-        ${perms.edit && allowed ? html`<a class="btn ghost" href="#/stock/edit/${p.id}">${t('inv.edit')}</a>` : ''}<a class="btn ghost" href="#/stock/label/${p.id}">${t('lbl.title')}</a></div></section>
+        ${perms.edit && allowed ? html`<a class="btn ghost" href="#/stock/edit/${p.id}">${t('inv.edit')}</a>` : ''}<a class="btn ghost" href="#/stock/label/${p.id}">${t('lbl.title')}</a>${perms.edit ? html`<a class="btn ghost" href="#/stock/new">${icon('plus')} ${t('inv.q.another')}</a>` : ''}</div></section>
     <section class="card panel"><h2 class="h2">${t('inv.prices')}</h2><ul class="modules">${p.units.map((u) => html`<li><span class="grow block"><b>${unitName(p, u.level)}</b>
       <span class="meta block">${u.level === 'base' ? t('inv.baseUnit') : t('inv.contains', { n: u.factor, u: p.base_unit })}${u.barcode ? `, ${u.barcode}` : ''}</span></span><b class="price">${money(u.price_minor, p.currency)}</b></li>`)}</ul>
       ${facts.length ? html`<dl class="quote">${facts.map(([k, v]) => html`<dt>${t(k)}</dt><dd class="wrapword">${v}</dd>`)}</dl>` : ''}</section>
@@ -155,6 +155,7 @@ function detail(s, p) {
 const formShell = (s, title, kind, body, submitLabel, backHref) => page(s, title, html`
   <form class="card panel" data-form="stk:${kind}">${body}<div class="submitbar"><button class="btn block">${submitLabel}</button></div></form>`, backHref);
 
+const UNITS = ['tablèt', 'gelil', 'flakon', 'boutèy', 'anpoul', 'sachè', 'tib', 'pake', 'bwat', 'twous', 'inite'];
 function productForm(s, p) {
   const perms = stockPerms(s);
   if (!perms.edit || (p && !touchable(perms, p))) return missing(s);
@@ -166,17 +167,37 @@ function productForm(s, p) {
     ${field(`${level}_factor`, t(`inv.f.factor.${level}`), 'type="number" inputmode="numeric" min="2" max="100000" step="1"', unit(level)?.factor)}
     ${field(`${level}_price`, t('inv.f.packPrice'), 'inputmode="decimal" autocomplete="off"', price(unit(level)))}${barcode(`${level}_barcode`, unit(level)?.barcode)}</fieldset>`;
   const prefill = !p && s.inv.prefillCode ? s.inv.prefillCode : '';
-  return formShell(s, t(p ? 'inv.editProduct' : 'inv.newProduct'), 'product', html`
+  // Nouvo pwodwi: sa ki nesesè pou vann li, ansanm ak premye kantite a. Tout rès la nan « Plis detay ».
+  if (!p) {
+    const kind = s.account?.establishment.kind, pick = [['', t('inv.choose')]];
+    return formShell(s, t('inv.newProduct'), 'product', html`${field('name', t('inv.f.name'), 'required minlength="2" maxlength="160" autocomplete="off" autofocus')}
+      <div class="np-two">${select('category', t('inv.f.category'), [...pick, ...CATEGORIES.map((c) => [c, t(`cat.${c}`)])], kind === 'laboratory' ? 'reagent' : '', 'required')}
+        ${select('base_unit', t('inv.q.unit'), [...pick, ...UNITS.map((u) => [u, u])], '', 'required')}</div>
+      ${field('base_price', t('inv.q.price'), `inputmode="decimal" autocomplete="off" ${!kind || kind === 'pharmacy' ? 'required' : ''}`)}
+      ${perms.move ? html`<div class="np-two">${field('quantity', t('inv.q.qty'), 'type="number" inputmode="numeric" min="1" max="1000000" step="1"', '', t('inv.q.qtyHelp'))}
+        ${field('expiry', t('inv.f.expiry'), `type="date" min="${s.inv.data.today}"`, '', t('inv.f.expiryHelp'))}</div>
+      ${check('no_expiry', t('inv.q.noExpiry'), false)}` : ''}
+      <details class="np-more" ${raw(prefill ? 'open' : '')}><summary>${t('inv.q.more')}</summary><div>
+        ${perms.move ? field('lot_number', t('inv.f.lot'), 'maxlength="60" autocomplete="off"', '', t('inv.q.lotHelp')) : ''}
+        ${barcode('base_barcode', prefill)}
+        ${field('min_stock', t('inv.f.minStock'), 'type="number" inputmode="numeric" min="0" max="1000000000" step="1"', 0, t('inv.f.minStockHelp'))}
+        ${perms.move && perms.costs ? field('cost', t('inv.f.cost'), 'inputmode="decimal" autocomplete="off"', '', t('inv.f.costHelp')) : ''}
+        ${field('generic_name', t('inv.f.generic'), 'maxlength="160" autocomplete="off"')}${field('brand', t('inv.f.brand'), 'maxlength="120" autocomplete="off"')}
+        ${select('currency', t('inv.f.currency'), CURRENCY_ORDER.map((c) => [c, curName(c)]), 'HTG')}${pack('blister')}${pack('box')}
+        ${check('is_regulated', t('inv.f.regulated'), false, !perms.regulated)}${field('storage_info', t('inv.f.storage'), 'maxlength="300"')}
+        <label class="field">${t('inv.f.description')}<textarea name="description" maxlength="1000" rows="3"></textarea></label></div></details>`, t('inv.saveProduct'), '#/stock');
+  }
+  return formShell(s, t('inv.editProduct'), 'product', html`
     ${field('name', t('inv.f.name'), 'required minlength="2" maxlength="160" autocomplete="off"', p?.name)}
     ${field('generic_name', t('inv.f.generic'), 'maxlength="160" autocomplete="off"', p?.generic_name)}
     ${field('brand', t('inv.f.brand'), 'maxlength="120" autocomplete="off"', p?.brand)}
-    ${select('category', t('inv.f.category'), CATEGORIES.map((c) => [c, t(`cat.${c}`)]), p?.category || (s.account?.establishment.kind === 'laboratory' ? 'reagent' : 'other'))}
+    ${select('category', t('inv.f.category'), CATEGORIES.map((c) => [c, t(`cat.${c}`)]), p.category)}
     <fieldset><legend>${t('inv.pack.base')}</legend>
       ${field('base_unit', t('inv.f.baseUnit'), 'required maxlength="30" autocomplete="off" list="units"', p?.base_unit, t('inv.f.baseUnitHelp'))}
-      <datalist id="units">${['tablèt', 'gelil', 'flakon', 'anpoul', 'sachè', 'tib', 'pake', 'twous', 'inite'].map((u) => html`<option value="${u}"></option>`)}</datalist>
+      <datalist id="units">${UNITS.map((u) => html`<option value="${u}"></option>`)}</datalist>
       ${select('currency', t('inv.f.currency'), CURRENCY_ORDER.map((c) => [c, curName(c)]), p?.currency || 'HTG')}
       ${field('base_price', t('inv.f.price'), 'inputmode="decimal" autocomplete="off"', price(unit('base')), t('inv.f.priceHelp'))}
-      ${barcode('base_barcode', unit('base')?.barcode || prefill)}</fieldset>
+      ${barcode('base_barcode', unit('base')?.barcode)}</fieldset>
     ${pack('blister')}${pack('box')}
     ${field('min_stock', t('inv.f.minStock'), 'type="number" inputmode="numeric" min="0" max="1000000000" step="1" required', p?.min_stock ?? 0, t('inv.f.minStockHelp'))}
     ${check('tracks_expiry', t('inv.f.tracksExpiry'), p ? p.tracks_expiry : true)}

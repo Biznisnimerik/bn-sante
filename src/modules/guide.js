@@ -40,7 +40,7 @@ export function guideSteps(s) {
   return STEPS.filter(([, page, , , , ok]) => (!page || routes.has(page)) && (!ok || ok(s)))
     .map(([id, , href, ic, auto]) => { const seen = Boolean(auto?.(s)); return { id, href, icon: ic, auto: seen, done: seen || mine.includes(id) }; });
 }
-const save = (m) => { try { localStorage.setItem(m.k, JSON.stringify({ done: m.done, hidden: m.hidden, base: m.base, started: m.started })); } catch { /* memwa sèlman */ } };
+const save = (m) => { try { localStorage.setItem(m.k, JSON.stringify({ done: m.done, hidden: m.hidden, base: m.base, started: m.started, seen: m.seen })); } catch { /* memwa sèlman */ } };
 
 /**
  * Premye etap ki poko fèt, oswa null. Li kenbe akèy la jiskaske moun nan fè l; meni an rete ouvè, paske yon ijans pa ka tann.
@@ -51,23 +51,30 @@ export function firstStep(s) {
   if (!s.account || m.started || !s.online || s.account.offline) return null;
   if (!s.inv?.data || !s.sales?.data || (s.account.establishment.kind !== 'pharmacy' && canClinic(s, 'patient.view') && !s.clinic?.results)) return null;   // done yo poko chaje
   const steps = guideSteps(s), auto = steps.filter((x) => x.auto).map((x) => x.id);
-  if (!m.base) { m.base = role(s) === 'owner' ? [] : auto; save(m); }
-  if (m.done.length || auto.some((id) => !m.base.includes(id))) { m.started = true; m.bravo = role(s) !== 'owner' || steps.filter((x) => x.done).length === 1; save(m); return null; }
-  return steps[0] || null;
+  if (!m.base) { m.base = role(s) === 'owner' ? [] : auto; m.started = role(s) === 'owner' && auto.some((id) => id !== 'identity'); save(m); if (m.started) return null; }   // biznis la deja ap mache
+  // Mèt yon famasi: idantite a ak premye pwodwi a obligatwa. Lòt moun: premye etap travay yo.
+  const must = role(s) === 'owner' && s.account.establishment.kind === 'pharmacy' ? steps.filter((x) => ['identity', 'product'].includes(x.id)) : steps.slice(0, 1);
+  const i = must.findIndex((x) => !m.done.includes(x.id) && !(x.auto && !m.base.includes(x.id)));
+  if (i < 0) { m.started = m.bravo = true; save(m); return null; }
+  return { ...must[i], n: i + 1, all: must.length };
 }
 const how = (id) => html`<ol class="gd-how">${t(`guide.${id}.how`).split('|').map((l) => html`<li>${l}</li>`)}</ol>`;
 /** Akèy yon nouvo moun: yon sèl bagay pou fè, san bouton pou kache l. */
 export function guideGate(s) {
   const x = firstStep(s);
-  return x && html`${appbar(s, s.account.establishment.name, t('home.greeting'))}<div class="content narrow"><section class="card panel gd-gate" aria-labelledby="h-gate"><p class="meta">${t('guide.gate')}</p>
+  return x && html`${appbar(s, s.account.establishment.name, t('home.greeting'))}<div class="content narrow"><section class="card panel gd-gate" aria-labelledby="h-gate"><p class="meta">${t('guide.gate', { n: x.n, all: x.all })}</p>
     <span class="tile-ico">${icon(x.icon)}</span><h2 id="h-gate">${t(`guide.${x.id}`)}</h2><p>${t(`guide.${x.id}.why`)}</p>${how(x.id)}<a class="btn block" href="${x.href}">${t('guide.start')}</a></section></div>`;
 }
 /** Sou lòt paj yo: yon ti ba ki raple premye etap la. Se sou paj etap la sèlman moun nan ka di li fè l. */
 export function guideBar(s) {
   const x = firstStep(s), here = location.hash;
-  if (!x || /^(#\/?(home|guide)?)?$/.test(here)) return '';
+  if (/^(#\/?(home|guide)?)?$/.test(here)) return '';
+  if (!x) {   // premye fwa sou paj sa a: 3 liy sou kijan li mache, jiskaske moun nan di li konprann
+    const tip = guideSteps(s).find((y) => y.href === here && !y.done && !memo(s).seen?.includes(y.id));
+    return tip ? html`<section class="card gd-tip" aria-labelledby="h-tip"><span class="tile-ico">${icon(tip.icon)}</span><div class="grow"><p class="meta">${t('guide.tip')}</p><h2 id="h-tip">${t(`guide.${tip.id}`)}</h2>${how(tip.id)}<button type="button" class="btn ghost" data-guide="seen:${tip.id}">${t('guide.understood')}</button></div></section>` : '';
+  }
   const on = here.startsWith(x.href), can = on && !STEPS.find(([id]) => id === x.id)[4] || on && memo(s).base.includes(x.id);
-  return html`<div class="card gd-bar-top"><span class="tile-ico">${icon(x.icon)}</span><p class="grow"><span class="meta block">${t('guide.gateShort')}</span><b>${t(`guide.${x.id}`)}</b></p>${can ? html`<button type="button" class="btn" data-guide="${x.id}">${t('guide.mark')}</button>` : on ? '' : html`<a class="btn" href="${x.href}">${t('guide.go')}</a>`}</div>`;
+  return html`<div class="card gd-bar-top"><span class="tile-ico">${icon(x.icon)}</span><div class="grow"><span class="meta block">${t('guide.gateShort')}</span><b>${t(`guide.${x.id}`)}</b>${on ? how(x.id) : ''}</div>${can ? html`<button type="button" class="btn" data-guide="${x.id}">${t('guide.mark')}</button>` : on ? '' : html`<a class="btn" href="${x.href}">${t('guide.go')}</a>`}</div>`;
 }
 const bar = (n, all) => html`<progress class="gd-bar" max="${all}" value="${n}" aria-label="${t('guide.progress', { n, all })}"></progress>`;
 
@@ -94,7 +101,8 @@ export function guideScreen(s) {
 export const createGuideController = ({ state, render }) => ({
   click(id) {
     const m = memo(state);
-    if (id === 'hide') m.hidden = true; else m.done = m.done.includes(id) ? m.done.filter((x) => x !== id) : [...m.done, id];
+    if (id.startsWith('seen:')) m.seen = [...(m.seen || []), id.slice(5)];
+    else if (id === 'hide') m.hidden = true; else m.done = m.done.includes(id) ? m.done.filter((x) => x !== id) : [...m.done, id];
     save(m); render();
   },
 });

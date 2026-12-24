@@ -36,3 +36,17 @@ test('premye etap la kenbe nouvo mèt la; yon biznis ki deja ap mache pa bloke',
   const old = s('cashier', { sales: { data: { today: { count: 5 } } } }); assert.equal(firstStep(old).id, 'sell');
   const fresh = s('cashier'); assert.equal(firstStep(fresh).id, 'sell'); fresh.sales.data.today.count = 1; assert.equal(firstStep(fresh), null);
 });
+test('mèt famasi: idantite, epi premye pwodwi, epi akèy la louvri', async () => {
+  const { firstStep } = await import('../src/modules/guide.js');
+  const s = st('pharmacy', 'owner', { user: { email: 'nouvo@b.c' }, online: true, inv: { data: {} }, sales: { data: { today: { count: 0 } } } });
+  assert.equal(firstStep(s).id, 'identity'); Object.assign(s.account.establishment, { address: 'Ri 1', phone: '37' });
+  const x = firstStep(s); assert.deepEqual([x.id, x.n, x.all], ['product', 2, 2]);
+  s.products = [{ qty: 5 }]; assert.equal(firstStep(s), null);
+});
+test('paj la eksplike kijan li mache yon sèl fwa', async () => {
+  const { guideBar, createGuideController } = await import('../src/modules/guide.js');
+  globalThis.location = { hash: '#/sell' };
+  const s = st('pharmacy', 'owner', { user: { email: 'tip@b.c' }, online: true, products: [{ qty: 5 }], inv: { data: {} }, sales: { data: { today: { count: 0 } } } });
+  assert.match(String(guideBar(s)), /seen:sell/);
+  createGuideController({ state: s, render() {} }).click('seen:sell'); assert.equal(String(guideBar(s)), '');
+});

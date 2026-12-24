@@ -365,6 +365,8 @@ document.addEventListener('click', (e) => {
   const sh = document.querySelector('details.sheet[open]');
   if (sh && !sh.contains(e.target) && matchMedia('(max-width:959px)').matches) { e.preventDefault(); e.stopPropagation(); sh.open = false; }
 }, true);
+// yon chan ki pa bon nan yon pati fèmen: louvri pati a pou moun nan wè l
+document.addEventListener('invalid', (e) => { const d = e.target.closest('details'); if (d) d.open = true; }, true);
 document.addEventListener('click', (event) => {
   const off = event.target.closest('[data-off]'); if (off) return offvisit.action(off.dataset.off, off.dataset.value);
   const el = event.target.closest('[data-guide],[data-v360],[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-cl],[data-sec],[data-pub],[data-place],[data-ctl],[data-print],[data-bill],[data-sub],[data-darkmode],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],[data-legal-back],[data-reveal],.skip');

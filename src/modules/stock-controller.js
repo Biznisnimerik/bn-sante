@@ -24,6 +24,7 @@ const amount = (v) => {
 
 export function createStockController({ state, getBackend, render, toast }) {
   let demo = null, request = 0, countChain = Promise.resolve();
+  let note = '';
   const ops = new Map(); // yon op_id pa fòm: re-voye menm fòm nan pa janm konte de fwa
   state.inv = fresh();
 
@@ -98,6 +99,10 @@ export function createStockController({ state, getBackend, render, toast }) {
     async product(d) {
       const [view, id] = state.sub;
       const old = view === 'edit' ? state.inv.data.products.find((p) => p.id === id) : null;
+      // fòm senp lan (nouvo pwodwi): kantite ak dat la tcheke ANVAN pwodwi a kreye
+      const tracks = old ? Boolean(d.tracks_expiry) : !d.no_expiry, qty = old ? 0 : Number(d.quantity || 0);
+      if (qty && tracks && !text(d.expiry)) throw formError('inv.err.needExpiry');
+      if (qty && d.is_regulated && !text(d.lot_number)) throw formError('inv.err.needLot');
       const units = [{ level: 'base', factor: 1, price_minor: amount(d.base_price), barcode: text(d.base_barcode) }];
       for (const level of ['blister', 'box']) {
         const factor = text(d[`${level}_factor`]);
@@ -108,11 +113,18 @@ export function createStockController({ state, getBackend, render, toast }) {
       const product = { ...(old ? { id: old.id, updated_at: old.updated_at, status: d.status } : {}),
         name: d.name.trim(), generic_name: text(d.generic_name), brand: text(d.brand), category: d.category,
         description: text(d.description), storage_info: text(d.storage_info), base_unit: d.base_unit.trim(), currency: d.currency,
-        min_stock: Number(d.min_stock), tracks_expiry: Boolean(d.tracks_expiry),
+        min_stock: Number(d.min_stock || 0), tracks_expiry: tracks,
         // kaz dezaktive yo pa voye nan fòm nan: kenbe ansyen valè a
         is_regulated: stockPerms(state).regulated ? Boolean(d.is_regulated) : Boolean(old?.is_regulated), units };
       const saved = await repo().saveProduct(pid(), product);
       state.inv.prefillCode = '';
+      if (qty) {
+        const op = operation(location.hash), cost = amount(d.cost), entry = `#/stock/in/${saved}`;
+        try {
+          await repo().stockIn(pid(), op, { product_id: saved, level: 'base', quantity: qty, lot_number: text(d.lot_number) || (tracks ? t('inv.q.noLot') : null), expiry: tracks ? text(d.expiry) : null,
+            supplier: null, note: null, ...(cost !== null ? { cost_minor: cost, cost_currency: d.currency } : {}) });
+        } catch (err) { console.warn(err); ops.set(entry, op); await load(); note = 'inv.q.qtyFailed'; return entry; }   // pwodwi a la; menm op la anpeche konte de fwa
+      }
       await load();
       return `#/stock/p/${saved}`;
     },
@@ -132,7 +144,7 @@ export function createStockController({ state, getBackend, render, toast }) {
   async function submit(kind, data) {
     if (!writable()) throw formError('inv.needOnline');
     const key = location.hash;
-    let next;
+    let next; note = '';
     try { next = await FORMS[kind](data); }
     catch (err) {
       // si done yo te chanje sou sèvè a, rafrechi yo (fòm nan rete jan li ye)
@@ -144,7 +156,7 @@ export function createStockController({ state, getBackend, render, toast }) {
     ops.delete(key);
     if (!next) { next = `#/stock/p/${state.sub[1]}`; await load(); }
     document.querySelector('#main form[data-dirty]')?.removeAttribute('data-dirty');
-    toast(t('inv.saved'), null, 'ok');
+    toast(t(note || 'inv.saved'), null, note ? undefined : 'ok');
     go(next);
   }
 
