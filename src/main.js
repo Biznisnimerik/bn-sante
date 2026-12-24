@@ -38,6 +38,7 @@ import { labScreen } from './modules/lab-views.js';
 import { vaxScreen, reportScreen } from './modules/vax-views.js';
 import { chronicScreen } from './modules/chronic-views.js';
 import { rxCodeScreen } from './modules/rx-code.js';
+import { patientLinkScreen, createPatientLink } from './modules/patient-link.js';
 import { finderScreen, createFinder } from './modules/finder.js';
 import { menu } from './modules/menu.js';
 import { placesScreen, createPlacesController } from './modules/places.js';
@@ -122,6 +123,14 @@ function render() {
     finder.load();
     return;
   }
+  // Dosye pasyan an sou telefòn li: lyen pèsonèl + kòd, san kont
+  if (segments()[0] === 'pasyan') {
+    document.body.classList.add('auth-mode');
+    $('#main').innerHTML = String(patientLinkScreen(segments()[1]));
+    $('#nav').innerHTML = '';
+    document.title = `BN Santé: ${t('plk.mine')}`;
+    return;
+  }
   document.body.classList.toggle('auth-mode', Boolean(state.auth || state.admin));
   if (state.admin && !state.auth) {
     $('#main').innerHTML = String(adminScreen(state.admin, backend.preview, admin.qrUrl));
@@ -151,6 +160,7 @@ function render() {
 }
 let backend = null;
 let shownHash = location.hash;
+const patientLink = createPatientLink(() => render(), () => backend);
 const finder = createFinder(() => render(), () => backend, (...a) => toast(...a));
 let legalFrom = false;
 
@@ -291,6 +301,7 @@ async function submitForm(form, submitter) {
   if (form.dataset.form.startsWith('ctl:')) return submitModule(controls, form, data);
   if (form.dataset.form.startsWith('place:')) return submitModule(places, form, data);
   if (form.dataset.form.startsWith('pub:')) return submitModule(publicProfile, form, data);
+  if (form.dataset.form.startsWith('link:')) return submitModule(patientLink, form, data);
   if (form.dataset.form.startsWith('care:')) return submitModule(finder, form, data);
   if (form.dataset.form.startsWith('bill:')) return submitModule(billing, form, data);
   if (form.dataset.form.startsWith('sub:')) return submitModule(subscribe, form, data);
@@ -465,7 +476,7 @@ export async function start(makeBackend, { preview = false } = {}) {
   let storageFailed = false;
   try { await loadLocalData(); }
   catch (err) { console.error(err); storageFailed = true; }
-  const splash = bnSplash({ name: 'BN Santé', colors: ['#175941', '#75e8be', '#1db17b'], lang: getLang(), quick: location.hash.startsWith('#/jwenn') });
+  const splash = bnSplash({ name: 'BN Santé', colors: ['#175941', '#75e8be', '#1db17b'], lang: getLang(), quick: /^#\/(jwenn|pasyan)/.test(location.hash) });
   backend = { ...makeBackend(), preview };
   backend.onAuth((event) => {
     if (event === 'PASSWORD_RECOVERY') showAuth('password');

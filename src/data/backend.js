@@ -89,6 +89,7 @@ export function createBackend(client) {
     care: {
       directory: () => rpc('public_directory'),
       request: (id, x) => rpc('request_appointment', { p_establishment: id, p_name: x.name, p_phone: x.phone, p_day: x.day, p_need: x.need || null }),
+      openLink: (token, pin) => rpc('patient_link_open', { p_token: token, p_pin: pin }),
       profile: (id) => rpc('get_public_profile', { p_establishment: id }),
       saveProfile: (id, p) => rpc('save_public_profile', { p_establishment: id, p_profile: p }),
       inbox: (id) => rpc('appointment_requests_inbox', { p_establishment: id }),
@@ -220,6 +221,9 @@ export function createBackend(client) {
       labResult: (id, op, item, value, reason) => rpc('record_lab_result', { p_establishment: id, p_op: op, p_item: item, p_value: value, p_reason: reason || null }),
       patientLabs: (id, patient) => rpc('patient_labs', { p_establishment: id, p_patient: patient }),
       // Vaksinasyon ak rapò chak mwa (0025, 0026)
+      link: (id, patient) => rpc('patient_link_status', { p_establishment: id, p_patient: patient }),
+      linkMake: (id, patient) => rpc('patient_link_make', { p_establishment: id, p_patient: patient }),
+      linkClose: (id, patient) => rpc('patient_link_close', { p_establishment: id, p_patient: patient }),
       chronic: (id, patient) => rpc('patient_chronic', { p_establishment: id, p_patient: patient }),
       saveChronic: (id, patient, x) => rpc('save_chronic_file', { p_establishment: id, p_patient: patient, p_x: x }),
       addChronicCheck: (id, op, file, x) => rpc('add_chronic_check', { p_establishment: id, p_op: op, p_file: file, p_x: x }),

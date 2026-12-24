@@ -1,5 +1,6 @@
 // BN Klinik: dosye pasyan (S3), fil datant, triyaj, ijans, konsiltasyon ak randevou (S4).
 // Sèvè a (0015_clinic_foundation.sql, 0017_clinic_visits.sql) verifye tout dwa yo.
+import { linkUrl } from './patient-link.js';
 import { checkFrom, withPending } from '../core/chronic.js';
 import { scopeOf, listQueue, queueCheck, saveChronic, readChronic, reopenOp, discardOp } from '../data/offline-sales.js';
 import { patientFrom, vitalsFrom, rxLinesFrom } from './clinic-forms.js';
@@ -28,7 +29,7 @@ const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft:
   meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxCode: null, rxOp: null,
   labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null, visitTab: null,
   records: null, recordsFor: null, printRef: null, refOp: null, printLab: null,
-  chronic: null, chronicFor: null, chronicOp: null, chronicList: null, chronicOps: [], chronicForm: null, chronicPick: null, printChronic: null, preg: null, pregFor: null, pregOp: null, printPreg: null, vax: null, vaxFor: null, vaxCat: null, vaxDue: null, vaxTab: null, vaxEarly: null, vaxOp: null, printVax: null, report: null, reportMonth: null });
+  link: null, linkFor: null, chronic: null, chronicFor: null, chronicOp: null, chronicList: null, chronicOps: [], chronicForm: null, chronicPick: null, printChronic: null, preg: null, pregFor: null, pregOp: null, printPreg: null, vax: null, vaxFor: null, vaxCat: null, vaxDue: null, vaxTab: null, vaxEarly: null, vaxOp: null, printVax: null, report: null, reportMonth: null });
 
 export function createClinicController({ addUnit, queued, state, getBackend, render, toast, t }) {
   state.clinic = fresh();
@@ -116,6 +117,13 @@ export function createClinicController({ addUnit, queued, state, getBackend, ren
       if (c().pregFor === patientId) { c().preg = { error: /could not find the function/i.test(err.message) ? '' : err.key || 'error.generic' }; redraw(); }
     }
   }
+  async function loadLink(patientId) {
+    if (c().linkFor !== patientId) c().link = null;
+    c().linkFor = patientId;
+    let x;
+    try { x = await api().link(pid(), patientId); } catch (err) { x = { error: /could not find the function/i.test(err.message) ? '' : err.key || 'error.generic' }; }
+    if (c().linkFor === patientId) { c().link = x; redraw(); }
+  }
   const linked = () => navigator.onLine !== false && !state.account?.offline;
   const loadChecks = async () => { c().chronicOps = (await listQueue(scopeOf(state)).catch(() => [])).filter((o) => o.type === 'chronic'); };
   /** Lis swivi a: sèvè a, oswa dènye kopi a si pa gen rezo. */
@@ -199,6 +207,7 @@ export function createClinicController({ addUnit, queued, state, getBackend, ren
     if (may('vaccine.view') && isClinicLike(state.account?.establishment.kind)) loadVax(id, true);
     if (c().file?.clinical_access && c().file.patient.sex !== 'M' && isClinicLike(state.account?.establishment.kind)) loadPreg(id);
     if (c().file?.clinical_access && isClinicLike(state.account?.establishment.kind)) loadChronic(id);
+    if (c().file?.clinical_access && isClinicLike(state.account?.establishment.kind)) loadLink(id);
     if (c().file?.clinical_access) { loadHistory(id, true); loadMeds(id, true); loadLabs(id, true); loadRecords(id, true); }
     else if (state.account?.establishment.kind === 'laboratory' && (may('lab.order') || may('lab.manage'))) { loadLabs(id, true); loadLabCat(); }
   }
@@ -319,6 +328,15 @@ export function createClinicController({ addUnit, queued, state, getBackend, ren
     printChronic: (id) => { Object.assign(c(), { printChronic: id, printRx: null, printRef: null, printLab: null, printVax: null, printPreg: null }); render(); window.print(); },
     rxPick: (v) => { const [line, product] = v.split('|'); pickRx(line, product); },
     rxScan: () => openScanner((code) => openRxCode(code)),
+    linkMake: async () => {
+      if (c().linkBusy) return;
+      const id = c().linkFor; c().linkBusy = true;
+      // Lyen an ak kòd la rete nan memwa paj la sèlman: sèvè a pa ka montre yo ankò
+      try { const made = await api().linkMake(pid(), id); if (c().linkFor === id) { c().link = { state: 'open', made }; redraw(); } } catch (err) { toast(t(err.key || 'error.generic')); }
+      finally { c().linkBusy = false; }
+    },
+    linkCopy: () => navigator.clipboard?.writeText(linkUrl(c().link.made.token)).then(() => toast(t('plk.copied'), null, 'ok'), () => {}),
+    linkClose: async () => { const id = c().linkFor; try { await api().linkClose(pid(), id); toast(t('plk.closed'), null, 'ok'); } catch (err) { return toast(t(err.key || 'error.generic')); } return loadLink(id); },
     chronicForm: (id) => { c().chronicForm = c().chronicForm === id ? null : id; c().chronicOp = null; redraw(); },
     chronicPick: (k) => { c().chronicPick = k; redraw(); },
     printPreg: (id) => { Object.assign(c(), { printPreg: id, printRx: null, printRef: null, printLab: null, printVax: null, printChronic: null }); render(); window.print(); },

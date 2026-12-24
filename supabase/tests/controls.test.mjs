@@ -188,3 +188,36 @@ test('kòd òdonans: famasi a wè sèlman sa l bezwen, chak medikaman yon sèl f
   for (let i = 0; i < 20; i++) assert.equal((await open('alice', F1, `NOPE${i}`)).status, 'not_found');
   await code(open('alice', F1, X.code), 'rx_code_wait'); assert.equal((await open('admin', F2, X.code)).status, 'active');
 });
+test('lyen pasyan an: doktè/enfimyè sèlman kreye l, pasyan an wè sèlman sa ki pwomèt, 5 move kòd bloke l', async () => {
+  const uid = async (n) => (await db.query('select id from auth.users where email = $1', [`${n}@test.ht`])).rows[0].id, bob = await uid('bob');
+  const K = (await db.query("insert into public.establishments (name, kind, city_id, trial_ends_at, created_by, phone) values ('Klinik Lyen', 'clinic', 1, now() + interval '9 days', $1, '37009999') returning id", [bob])).rows[0].id;
+  await db.query("select set_config('test.uid', $1, false)", [bob]);   // pwopriyetè a kreye pwòp klinik li
+  await db.query("insert into public.memberships (establishment_id, user_id, role) values ($1, $2, 'owner')", [K, bob]);
+  const inv = (await as('bob', "select invite_member($1, 'alice@test.ht', 'receptionist') id", [K]))[0].id; await as('alice', 'select accept_invitation($1)', [inv]);
+  const P = (await db.query("insert into public.patients (establishment_id, record_no, first_name, last_name, sex, birth_date, phone, nif, address) values ($1, 'L-1', 'Tès', 'Egzanp', 'F', '1960-01-01', '37000002', '123456789', 'Ri sekrè') returning id", [K])).rows[0].id;
+  const V = (await db.query('insert into public.visits (establishment_id, patient_id, ticket_no, visit_date) values ($1, $2, 1, current_date) returning id', [K, P])).rows[0].id;
+  await db.query("insert into public.appointments (establishment_id, patient_id, starts_at, note, status) values ($1, $2, now() + interval '3 days', 'nòt anndan', 'booked'), ($1, $2, now() + interval '4 days', null, 'cancelled'), ($1, $2, now() - interval '4 days', null, 'booked')", [K, P]);
+  const rx = async (no) => (await db.query("insert into public.prescriptions (establishment_id, rx_no, visit_id, patient_id, prescriber_id, allergy_override) values ($1, $2, $3, $4, $5, 'rezon alèji') returning id", [K, no, V, P, bob])).rows[0].id;
+  for (const id of [await rx('A1'), await rx('A2')]) await db.query("insert into public.prescription_lines (establishment_id, prescription_id, drug, dose, dose_unit, route, frequency) values ($1, $2, 'Parasetamòl', 500, 'mg', 'po', '3 fwa')", [K, id]);
+  await db.query("update public.prescriptions set status = 'cancelled', cancel_reason = 'move moun' where establishment_id = $1 and rx_no = 'A2'", [K]);
+  const make = async (w) => (await as(w, 'select patient_link_make($1, $2) r', [K, P]))[0].r, open = async (t, p) => (await as(null, 'select patient_link_open($1, $2) r', [t, p], 'anon'))[0].r;
+  const status = async () => (await as('bob', 'select patient_link_status($1, $2) r', [K, P]))[0].r;
+  await code(make('bob'), '42501');   // yon pwopriyetè ki pa klinisyen pa ka kreye l
+  await db.query('update public.memberships set is_clinician = true where establishment_id = $1 and user_id = $2', [K, bob]);
+  await code(make('alice'), '42501'); await code(as('alice', 'select patient_link_status($1, $2)', [K, P]), '42501'); await code(as('alice', 'select patient_link_close($1, $2)', [K, P]), '42501');
+  await code(as(null, 'select patient_link_make($1, $2)', [K, P], 'anon'), '42501'); await code(as(null, 'select * from public.patient_links', [], 'anon'), '42501'); await code(as('bob', 'select * from public.patient_links'), '42501');
+  assert.equal((await status()).state, 'none');
+  const a = await make('bob'); assert.match(a.token, /^[0-9A-HJKMNP-TV-Z]{20}$/); assert.match(a.pin, /^\d{6}$/);
+  assert.ok(!JSON.stringify((await db.query("select l.*, encode(token_hash, 'escape') e from public.patient_links l")).rows).includes(a.pin));
+  const wrong = a.pin === '000000' ? '111111' : '000000';
+  assert.deepEqual(await open('NOPE', a.pin), { status: 'closed' }); assert.deepEqual(await open(a.token, wrong), { status: 'wrong', left: 4 });
+  const r = await open(a.token, a.pin); assert.equal(r.status, 'ok'); assert.equal(r.appointments.length, 1); assert.equal(r.prescriptions.length, 1); assert.equal(r.prescriptions[0].lines[0].drug, 'Parasetamòl');
+  assert.doesNotMatch(JSON.stringify(r), /37000002|123456789|sekrè|1960|nòt anndan|rezon alèji|bob@|A2/);
+  assert.equal((await status()).opens, 1);
+  assert.equal((await open(a.token, wrong)).left, 4);   // bon kòd la te remete kontè a a zewo
+  for (let i = 0; i < 3; i++) await open(a.token, wrong); assert.equal((await open(a.token, null)).status, 'blocked');
+  assert.equal((await open(a.token, a.pin)).status, 'blocked'); assert.equal((await status()).state, 'blocked');
+  const b = await make('bob'); assert.equal((await open(a.token, a.pin)).status, 'closed'); assert.equal((await open(b.token, b.pin)).status, 'ok');
+  await db.query("update public.patient_links set expires_at = now() where establishment_id = $1", [K]); assert.equal((await open(b.token, b.pin)).status, 'closed');
+  const d = await make('bob'); await as('bob', 'select patient_link_close($1, $2)', [K, P]); assert.equal((await open(d.token, d.pin)).status, 'closed');
+});

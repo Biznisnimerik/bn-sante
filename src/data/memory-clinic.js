@@ -8,6 +8,7 @@ import { labFlag, LAB_SEED } from '../core/lab.js';
 export function createMemoryClinic({ clinical = false } = {}) {
   const patients = [], departments = [], services = [], ops = new Map();
   let pregWeeks = [];
+  const links = new Map();
   const chronics = [], pregs = [], visits = [], appts = [], allergies = [], rxs = [], labTests = [], labOrders = [], refs = [], docs = [], vaccines = [], vaxDoses = [];
   let seq = 0, ticket = 0;
   const me = 'demo@bn-sante.ht';
@@ -430,6 +431,25 @@ export function createMemoryClinic({ clinical = false } = {}) {
       const v = { id: crypto.randomUUID(), series, dose_no, ...row, is_active: true };
       vaccines.push(v);
       return copy(v);
+    },
+    // Lyen pasyan an (menm repons ak 0041_patient_link.sql)
+    async link(_id, pid) { const l = links.get(pid); return l ? { ...l, token: undefined, pin: undefined, state: l.misses >= 5 ? 'blocked' : 'open' } : { state: 'none' }; },
+    async linkMake(_id, pid) {
+      const r = crypto.getRandomValues(new Uint32Array(1))[0], token = crypto.randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase(), pin = String(r % 1e6).padStart(6, '0');
+      links.set(pid, { token, pin, misses: 0, opens: 0, last_opened_at: null, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 365 * 864e5).toISOString() });
+      return { token, pin };
+    },
+    async linkClose(_id, pid) { links.delete(pid); },
+    async linkOpen(token, pin) {
+      const [pid, l] = [...links].find(([, x]) => x.token === token) || [], p = pat(pid);
+      if (!l) return { status: 'closed' };
+      if (l.misses >= 5) return { status: 'blocked' };
+      if (pin !== l.pin) { l.misses += 1; return l.misses >= 5 ? { status: 'blocked' } : { status: 'wrong', left: 5 - l.misses }; }
+      Object.assign(l, { misses: 0, opens: l.opens + 1, last_opened_at: new Date().toISOString() });
+      return copy({ status: 'ok', today: today(), patient: { first_name: p.first_name, last_name: p.last_name, record_no: p.record_no }, clinic: { name: 'Klinik Egzanp', phone: '3700 0000' },
+        appointments: appts.filter((a) => a.patient_id === pid && a.status === 'booked' && Date.parse(a.starts_at) > Date.now() - 72e5).map((a) => ({ at: a.starts_at })).sort((a, b) => a.at.localeCompare(b.at)),
+        prescriptions: rxs.filter((r2) => r2.patient_id === pid && r2.status !== 'cancelled').sort((a, b) => b.at.localeCompare(a.at)).map((r2) => ({ rx_no: r2.rx_no, at: r2.at, status: r2.status, code: r2.code, lines: r2.lines.map((i) => ({ ...i, given: Boolean(i.given) })) })),
+        vaccines: vaxDoses.filter((d) => d.patient_id === pid && !d.void).map((d) => { const v = vaccines.find((y) => y.id === d.vaccine_id); return { series: v.series, dose_no: v.dose_no, on: d.given_on }; }).sort((a, b) => b.on.localeCompare(a.on)) });
     },
     async patientVaccines(_id, pid) {
       pat(pid) || fail('not_found');

@@ -72,6 +72,7 @@ export function createPreviewBackend() {
       receive: async (id, op, t) => { moves.find((m) => m.id === t).status = 'received'; }, cancel: async (id, op, t) => { moves.find((m) => m.id === t).status = 'cancelled'; },
     },
     care: {
+      openLink: (token, pin) => clinic.linkOpen(token, pin),
       directory: async () => [{ id: 'demo-klinik', n: 'Klinik Egzanp BN', k: 'clinic', a: 18.5402, o: -72.3331, c: 'Port-au-Prince', p: '3700 0000', h: false, s: ['gwoses', 'timoun', 'swivi'], about: 'Egzanp: etablisman an ekri prezantasyon li isit la.', book: true }],
       request: async (id, x) => { requests.push({ id: `r${requests.length}`, name: x.name, phone: x.phone, day: x.day, need: x.need || null }); },
       profile: async () => ({ verified: false, profile }), saveProfile: async (id, p) => { profile = p; },
