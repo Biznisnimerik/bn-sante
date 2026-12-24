@@ -33,6 +33,7 @@ const A = await rpc('alice', 'create_establishment', 'Famasi A', city);
 const B = await rpc('bob', 'create_establishment', 'Famasi B', city);
 await as('admin', `select admin_record_payment($1,'plus','month',100000,'cash','INV-A')`, [A]);
 await as('admin', `select admin_record_payment($1,'basic','month',50000,'cash','INV-B')`, [B]);
+for (const [w, id] of [['alice', A], ['bob', B]]) await rpc(w, 'set_cash_mode', id, 'register');
 for (const [n, role] of [['cash', 'cashier'], ['cash2', 'cashier'], ['mgr', 'manager'], ['phar', 'pharmacist'], ['stk', 'stock']]) {
   const inv = await rpc('alice', 'invite_member', A, `${n}@test.ht`, role);
   await rpc(n, 'accept_invitation', inv);

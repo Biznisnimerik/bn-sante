@@ -5,9 +5,8 @@ import { CATEGORIES, OUT_REASONS, breakdown, bucket, expiryAlerts, matches, stat
 import { can, isCare } from '../core/permissions.js';
 import { TEMPLATE_HEADERS, MAX_IMPORT } from '../core/import.js';
 import { icon } from '../design/icons.js';
-import { productArt } from '../design/art.js';
 import { labelBody } from './labels.js';
-import { appbar, statusline, formatDate, artFor, skeleton } from './ui.js';
+import { appbar, statusline, formatDate, packArt, packOf, skeleton } from './ui.js';
 
 export const MAX_ROWS = 100;
 const role = (s) => s.account?.role || 'owner';
@@ -56,14 +55,6 @@ export function filtered(s) {
     && (!s.onlyLow || statusOf(p, today) !== 'ok')
     && matches(p, s.query));
 }
-// Ki anbalaj pou montre sou etajè a: inite a ak non an di plis pase kategori a.
-const PACKS = [['siro', /siwo|siro|syrup|bout[ei]|flak|flac|bottle|\bml\b|sispansyon|suspension/], ['tib', /\btib|tube|pomad|pommade|krem|creme|cream|\bgel\b|ongan|onguent|ointment/], ['anpoul', /anpoul|ampoul|vyal|vial|piki|injec|insulin|vaksen|vaccin|sewom|serum/]];
-export function packOf(p) {
-  const text = `${p.base_unit} ${p.name}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const hit = PACKS.find(([, re]) => re.test(text));
-  if (hit) return hit[0];
-  return p.category === 'vitamin' && !p.units.some((u) => u.level === 'blister') ? 'poud' : `bwat-${p.category === 'reagent' ? 'care' : p.category}`;
-}
 // Yon pwodwi sou etajè a: 3 anbalaj = stock bon, 1 = stock ba, plas vid = fini.
 function onShelf(p, today) {
   const state = statusOf(p, today), soon = sortLots(p.lots.filter((l) => l.on_hand > 0))[0], when = soon ? bucket(soon.expiry, today) : 'none';
@@ -80,9 +71,8 @@ export function stockResults(s) {
   if (!found.length) return products.length ? html`<p class="card empty">${t('stock.empty')}</p>` : html`<div class="shelf bare"><p>${t('inv.emptyCatalog')}</p></div>`;
   if (!s.inv.asList) return html`${shelves(found.slice(0, MAX_ROWS), today)}${found.length > MAX_ROWS ? html`<p class="meta">${t('inv.more', { shown: MAX_ROWS, n: found.length })}</p>` : ''}`;
   return html`<ul class="list">${found.slice(0, MAX_ROWS).map((p) => {
-    const art = artFor(p);
     const soonest = sortLots(p.lots.filter((l) => l.on_hand > 0))[0];
-    return html`<li><a class="card row" href="#/stock/p/${p.id}"><span class="thumb">${productArt(art.art, art.tone)}</span>
+    return html`<li><a class="card row" href="#/stock/p/${p.id}"><span class="thumb">${packArt(p)}</span>
       <span class="grow block"><b class="name">${p.name}</b><span class="meta block">${qtyText(p, usableQty(p, today))}</span>
         ${soonest?.expiry ? html`<span class="meta block">${t('stock.expiry', { d: formatDate(soonest.expiry) })}</span>` : ''}</span>
       <span class="side">${statusTag(p, today)}${soonest ? expiryTag(bucket(soonest.expiry, today)) : ''}${p.is_regulated ? html`<span class="tag reg">${t('inv.regulated')}</span>` : ''}
@@ -107,7 +97,7 @@ function list(s) {
       ${perms.move || count ? tile('#/stock/count', 'count', t(count ? 'count.resume' : 'count.title')) : ''}</nav>` : ''}
     <div class="searchline"><label class="card search">${icon('search')}<span class="sr-only">${t('stock.search')}</span><input id="q" type="search" autocomplete="off" placeholder="${t('stock.search')}" value="${s.query}"></label>
       <button type="button" class="btn scanbtn" data-stk="scanFind">${icon('scan')}<span>${t('scan.short')}</span></button></div>
-    <div><div class="chips" role="group" aria-label="${t('inv.f.category')}">${['all', ...CATEGORIES.filter((c) => c !== 'reagent' || isCare(s.account?.establishment.kind) || products.some((p) => p.category === c))].map((c) => html`<button class="chip" data-cat="${c}" aria-pressed="${String(s.category === c)}">${t(`cat.${c}`)}</button>`)}</div>
+    <div><div class="chips" role="group" aria-label="${t('inv.f.category')}">${['all', ...CATEGORIES.filter((c) => products.some((p) => p.category === c))].map((c) => html`<button class="chip" data-cat="${c}" aria-pressed="${String(s.category === c)}">${t(`cat.${c}`)}</button>`)}</div>
       <label class="check"><input type="checkbox" id="onlyLow" ${raw(s.onlyLow ? 'checked' : '')}>${t('stock.onlyLow')}</label>
       ${products.some((p) => p.status === 'archived') ? html`<label class="check"><input type="checkbox" id="showArchived" ${raw(s.inv.showArchived ? 'checked' : '')}>${t('inv.showArchived')}</label>` : ''}</div>
     ${products.length ? html`<div class="segment view-pick" role="group" aria-label="${t('stock.view')}"><button type="button" data-stk="asShelf" aria-pressed="${String(!s.inv.asList)}">${t('stock.shelf')}</button><button type="button" data-stk="asList" aria-pressed="${String(Boolean(s.inv.asList))}">${t('stock.list')}</button></div>` : ''}
@@ -327,3 +317,4 @@ export function stockScreen(s) {
   if (lot && view === 'adjust') return adjustForm(s, p, lot);
   return missing(s);
 }
+export { packOf };

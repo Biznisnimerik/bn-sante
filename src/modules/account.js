@@ -1,7 +1,7 @@
 import { payPanel } from './subscribe.js';
 import { html, raw } from '../core/html.js';
 import { t, getLang } from '../core/i18n.js';
-import { ROLES_FOR } from '../core/permissions.js';
+import { ROLES_FOR, isClinicLike } from '../core/permissions.js';
 import { formatMoney } from '../core/money.js';
 import { ecgPath } from '../design/art.js';
 import { icon } from '../design/icons.js';
@@ -86,9 +86,10 @@ export function team(s) {
     : a.offline ? html`<section class="card panel"><p>${t('error.network')}</p></section>` : html`
     ${s.teamError ? html`<p class="notice danger" role="alert">${t(s.teamError)}</p>` : ''}
     <section class="card panel"><h2 class="h2">${t('team.count', { n: s.team.filter((m) => m.is_active).length, max: a.entitlement.max_members })}</h2>
-      <ul class="modules">${s.team.map((m) => html`<li><div class="grow"><b class="wrapword">${m.email}</b><p class="meta">${t(`role.${m.role}`)}${m.is_clinician ? `, ${t('team.clinician')}` : ''}${m.is_active ? '' : `, ${t('team.inactive')}`}</p></div>
+      <ul class="modules">${s.team.map((m) => html`<li><div class="grow"><b class="wrapword">${m.email}</b><p class="meta">${t(`role.${m.role}`)}${m.is_clinician ? `, ${t('team.clinician')}` : ''}${m.in_pharmacy ? `, ${t('team.pharmacy')}` : ''}${m.is_active ? '' : `, ${t('team.inactive')}`}</p></div>
+        ${isClinicLike(a.establishment.kind) && m.is_active && m.role !== 'pharmacist' ? html`<button class="btn ghost" data-cl="pharmacy" data-value="${m.user_id}">${t(m.in_pharmacy ? 'team.pharmacyOff' : 'team.pharmacyOn')}</button>` : ''}
         ${a.establishment.kind === 'clinic' && m.is_active && ['owner', 'manager'].includes(m.role) ? html`<button class="btn ghost" data-cl="clinician" data-value="${m.user_id}">${t(m.is_clinician ? 'team.clinicianOff' : 'team.clinicianOn')}</button>` : ''}
-        ${m.role === 'owner' ? '' : html`<button class="btn ghost" data-member="${m.user_id}">${t(m.is_active ? 'team.disable' : 'team.enable')}</button>`}</li>`)}</ul></section>
+        ${m.role === 'owner' ? '' : html`<button class="btn ghost" data-member="${m.user_id}">${t(m.is_active ? 'team.disable' : 'team.enable')}</button>`}</li>`)}</ul>${isClinicLike(a.establishment.kind) ? html`<p class="meta">${t('team.pharmacyHelp')}</p>` : ''}</section>
     <form class="card panel" data-form="invite"><h2 class="h2">${t('team.invite')}</h2>${field('email', t('auth.email'), 'type="email" required maxlength="254" autocomplete="off"')}
       <label class="field">${t('team.role')}<select name="role">${ROLES_FOR[a.establishment.kind || 'pharmacy'].filter((r) => r !== 'owner').map((r) => html`<option value="${r}" ${raw(r === (a.establishment.kind === 'clinic' ? 'receptionist' : 'cashier') ? 'selected' : '')}>${t(`role.${r}`)}</option>`)}</select></label>
       <button class="btn">${t('team.send')}</button><p class="meta">${t('team.noEmail')}</p></form>

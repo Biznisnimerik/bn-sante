@@ -10,8 +10,9 @@ const CURS = ['HTG', 'USD', 'DOP'];
 
 export function createMemorySales(inventory, { establishment = () => ({ name: 'Famasi Demo', city: 'Cap-Haïtien' }) } = {}) {
   const { items, move, today, once } = inventory.internal;
-  const settings = { max_discount_bp: 0, tax_enabled: false, tax_rate_bp: 1000, tax_included: true, tax_number: null, usd_rate: null, dop_rate: null, receipt_footer: null, cash_mode: 'register' };
+  const settings = { max_discount_bp: 0, tax_enabled: false, tax_rate_bp: 1000, tax_included: true, tax_number: null, usd_rate: null, dop_rate: null, receipt_footer: null, cash_mode: 'direct' };
   const exempt = new Set(), customers = [], sessions = [], sales = [], money = [], entries = [], quarantine = [];
+  const debts = [];
   let serial = 0;
   const id = (p) => `${p}-${++serial}`;
   const now = () => new Date().toISOString();
@@ -20,7 +21,7 @@ export function createMemorySales(inventory, { establishment = () => ({ name: 'F
   const open = () => sessions.find((s) => !s.closed_at);
   // Mòd dirèk: menm jan ak private.my_open_cash, nou ouvri yon kès dirèk otomatikman
   const mustOpen = () => open() || (settings.cash_mode === 'direct'
-    ? (sessions.push({ id: id('cash'), opened_at: now(), opening: { HTG: 0, USD: 0, DOP: 0 }, is_direct: true }), open()) : fail('cash_closed'));
+    ? (sessions.push({ id: id('cash'), opened_at: now(), opening: {}, is_direct: true }), open()) : fail('cash_closed'));
   const sale = (sid) => sales.find((s) => s.id === sid) || fail('not_found');
   const expected = (s) => Object.fromEntries(CURS.map((c) => [c, (s.opening[c] || 0)
     + money.filter((m) => m.session === s.id && m.method === 'cash' && m.currency === c).reduce((n, m) => n + m.amount, 0)]));
@@ -117,6 +118,7 @@ export function createMemorySales(inventory, { establishment = () => ({ name: 'F
           refunds_minor: sales.flatMap((s) => s.returns).reduce((n, r) => n + r.refund_minor, 0) } });
     },
     // Done brit pou rapò finansye a (demo sèlman). Pri a pran nan lo yo.
+    accountingFacts: () => ({ settings, list: sales, debts }),
     financeFacts: async () => {
       const lotCost = (lotId) => { for (const p of items) { const l = p.lots.find((x) => x.id === lotId); if (l) return l.cost; } return null; };
       const lineCost = (line) => {
@@ -148,6 +150,7 @@ export function createMemorySales(inventory, { establishment = () => ({ name: 'F
       return c.id;
     },
     openCash: async (_, op, opening) => once(op, ['cash_open', opening], () => {
+      if (open()?.is_direct) open().closed_at = now();   // menm jan ak sèvè a (0044)
       if (open()) fail('cash_already_open');
       const s = { id: id('cash'), opened_at: now(), opening: { HTG: 0, USD: 0, DOP: 0, ...opening } };
       sessions.push(s);
@@ -240,6 +243,7 @@ export function createMemorySales(inventory, { establishment = () => ({ name: 'F
       if (value < 1 || value > balance(customer)) fail('payment_over');
       money.push({ session: session.id, method: pay.method, currency: pay.currency, amount: pay.amount_minor, reference: pay.reference || null });
       entries.push({ customer, amount: -value });
+      debts.push({ id: op, at: now(), method: pay.method, amount: value, reference: pay.reference || null, name: customers.find((c) => c.id === customer)?.name || null });
       return { balance_minor: balance(customer) };
     }),
     list: async (_, before, receipt) => copy([...sales].reverse().filter((s) => (!before || s.receipt_no < before) && (!receipt || s.receipt_no === receipt)).slice(0, 30)

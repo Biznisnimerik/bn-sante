@@ -33,7 +33,8 @@ export const TEMPLATE_HEADERS = COLUMNS.map((c) => c[1]);
 const FIELD = new Map(COLUMNS.flatMap(([key, ...names]) => names.map((n) => [n, key])));
 const CATEGORY_NAMES = {
   pain: ['doule', 'douleur', 'pain'], antibiotic: ['antibyotik', 'antibiotique', 'antibiotic'], vitamin: ['vitamin', 'vitamine', 'vitamins', 'vitamines'],
-  digestive: ['dijesyon', 'digestion', 'digestif', 'digestive'], care: ['swen', 'soins', 'care'], reagent: ['reyaktif', 'reactif', 'reactifs', 'reagent', 'reagents'], other: ['lot', 'autre', 'other', ''],
+  digestive: ['dijesyon', 'digestion', 'digestif', 'digestive'], care: ['swen', 'soins', 'care'], cosmetic: ['kosmetik', 'bote', 'cosmetique', 'cosmetiques', 'cosmetic', 'cosmetics', 'beaute', 'beauty'],
+  hygiene: ['ijyen', 'hygiene', 'toilette'], baby: ['tibebe', 'bebe', 'baby'], food: ['manje', 'manje ak bwason', 'bwason', 'alimentation', 'aliments et boissons', 'boissons', 'food', 'food and drinks', 'drinks'], equipment: ['aparey', 'aparey ak materyel', 'materyel', 'appareils et materiel', 'appareils', 'materiel', 'equipment', 'devices'], reagent: ['reyaktif', 'reactif', 'reactifs', 'reagent', 'reagents'], other: ['lot', 'autre', 'other', ''],
 };
 const CATEGORY = new Map(CATEGORIES.flatMap((c) => CATEGORY_NAMES[c].map((n) => [n, c])));
 const YES = ['wi', 'oui', 'yes', '1'], NO = ['', 'non', 'no', '0'];

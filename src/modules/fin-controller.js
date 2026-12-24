@@ -1,12 +1,13 @@
-// Aksyon ekran finans yo. Sèvè a verifye wòl la ankò; rapò a se yon ESTIMASYON.
+// Aksyon ekran finans yo. Sèvè a verifye wòl la ankò.
 import { t } from '../core/i18n.js';
 import { parseAmount } from '../core/money.js';
 import { haitiToday } from '../core/inventory.js';
 import { PERIODS, periodRange, validRange } from '../core/finance.js';
 import { createMemoryFinance } from '../data/memory-finance.js';
 import { formError } from './stock-controller.js';
+import { createAcc, freshAcc, TABS } from './acc.js';
 
-const fresh = () => ({ period: 'week', from: null, to: null, group: 'day', data: null, week: null, expenses: null, loadError: '', error: '', readOnly: false, voiding: null });
+const fresh = () => ({ period: 'month', from: null, to: null, group: 'day', data: null, week: null, expenses: null, loadError: '', error: '', readOnly: false, voiding: null, acc: freshAcc() });
 
 export function createFinController({ state, getBackend, stock, sales, render, toast }) {
   let demo = null, request = 0;
@@ -22,10 +23,14 @@ export function createFinController({ state, getBackend, stock, sales, render, t
   const range = () => {
     const f = state.fin;
     if (f.period === 'custom' && f.from && f.to) return { from: f.from, to: f.to };
-    return periodRange(PERIODS.includes(f.period) ? f.period : 'week', haitiToday());
+    return periodRange(PERIODS.includes(f.period) ? f.period : 'month', haitiToday(), f.acc.over?.fy_month || 10);
   };
 
+  const onAcc = () => TABS.includes(state.sub?.[0]);
+  const acc = createAcc({ state, repo: () => repo().accounting, pid, operation, done: (k) => ops.delete(k), range, render, show: () => { if (onFin() && !dirty()) render(); } });
+
   async function load() {
+    if (onAcc()) { state.fin.readOnly = !writable(); return acc.load(); }
     const mine = ++request, f = state.fin, { from, to } = range();
     f.readOnly = !writable();
     try {
@@ -61,15 +66,17 @@ export function createFinController({ state, getBackend, stock, sales, render, t
   };
   async function submit(kind, data) {
     if (kind !== 'range' && !writable()) throw formError('sale.needOnline');
-    try { await FORMS[kind](data); }
+    try { await (FORMS[kind] || acc.forms[kind])(data); }
     catch (err) { if (err.key === 'inv.err.operation_conflict') ops.clear(); throw err; }
     document.querySelector('#main form[data-dirty]')?.removeAttribute('data-dirty');
     if (kind !== 'range') toast(t('inv.saved'), null, 'ok');
     render();
   }
   const actions = {
-    reload: () => { state.fin.loadError = ''; render(); load(); },
-    period: (v) => { Object.assign(state.fin, { period: v, data: null, expenses: null }); render(); load(); },
+    ...acc.actions,
+    reload: () => { state.fin.loadError = ''; state.fin.acc.error = ''; render(); load(); },
+    period: (v) => { Object.assign(state.fin, { period: v, data: null, expenses: null });
+      state.fin.acc.journal = null; render(); load(); },
     group: (v) => { state.fin.group = v; render(); },
     askVoid: (v) => { state.fin.voiding = v; render(); },
     cancelVoid: () => { state.fin.voiding = null; render(); },
@@ -81,9 +88,10 @@ export function createFinController({ state, getBackend, stock, sales, render, t
     if (!state.auth && !state.admin && /^(#\/?(home)?)?$/.test(location.hash)) render();
   }
   return {
-    load, submit, home,
-    reset() { request++; ops.clear(); state.fin = fresh(); },
-    entered() { state.fin.error = ''; state.fin.voiding = null; load(); },
+    load, submit, home, repo,
+    reset() { request++; acc.reset(); ops.clear(); state.fin = fresh(); },
+    entered() { state.fin.error = ''; state.fin.voiding = null; load(); requestAnimationFrame(() => { const a = document.querySelector('.acc-tabs [aria-current]'), n = a?.parentElement; if (n) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; }); },
+    account: (v) => acc.actions.ledger(v),
     click: (name, value) => actions[name]?.(value),
   };
 }

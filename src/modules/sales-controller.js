@@ -143,7 +143,8 @@ export function createSalesController({ state, getBackend, stock, render, toast 
   function rxInCart() {
     const x = state.rxSale; if (!x) return null;
     const lines = Object.keys(x.lines).filter((id) => cartBase(state, x.lines[id]) > 0).map(Number);
-    return lines.length ? { code: x.code, lines } : null;
+    const full = lines.length === x.total && Object.entries(x.need || {}).every(([p, n]) => cartBase(state, p) >= n);
+    return lines.length ? { code: x.code, id: x.id, full, lines } : null;
   }
   async function paidOffline(q) {
     const sales = state.sales, inv = state.inv.data;
@@ -215,9 +216,10 @@ export function createSalesController({ state, getBackend, stock, render, toast 
       const status = payStatus(state);
       if (status.error) throw formError(`inv.err.${status.error}`);
       const rx = rxInCart();
-      if (isOffline()) { const to = await paidOffline(q); if (rx) sales.rxNote = { sale: sales.justSold, ok: false }; return to; }
+      if (isOffline()) { const to = await paidOffline(q); if (rx) sales.rxNote = { sale: sales.justSold, inside: Boolean(rx.id), ok: false }; return to; }
       if (rx) {
-        const now = await getBackend().clinic.rxCodeOpen(pid(), rx.code).catch(() => null);
+        const now = rx.id ? null : await getBackend().clinic.rxCodeOpen(pid(), rx.code).catch(() => null), wait = rx.id && await getBackend().clinic.rxQueue(pid()).catch(() => null);
+        if (wait && !wait.some((r) => r.id === rx.id)) throw formError('inv.err.rx_given');
         if (now && (now.status !== 'active' || now.lines.some((l) => rx.lines.includes(l.id) && l.given))) throw formError('inv.err.rx_given');
       }
       const done = await repo().create(pid(), operation('sale'), { ...payload(), expected_total_minor: q.total_minor,
@@ -226,8 +228,8 @@ export function createSalesController({ state, getBackend, stock, render, toast 
       state.cart.clear();
       sales.draft = freshDraft(); sales.quote = null; sales.justSold = done.sale_id; sales.list = null;
       if (rx) {
-        const marked = await getBackend().clinic.rxCodeGive(pid(), rx.code, rx.lines).catch(() => null);
-        sales.rxNote = { sale: done.sale_id, ok: marked?.status === 'active' }; state.rxSale = null;
+        const marked = rx.id ? rx.full && await getBackend().clinic.dispense(pid(), rx.id).catch(() => null) : await getBackend().clinic.rxCodeGive(pid(), rx.code, rx.lines).catch(() => null);
+        sales.rxNote = { sale: done.sale_id, inside: Boolean(rx.id), ok: rx.id ? marked?.status === 'dispensed' : marked?.status === 'active' }; state.rxSale = null;
       }
       await reloadAll();
       return `#/sell/receipt/${done.sale_id}`;

@@ -67,7 +67,7 @@ export function createMemoryInventory({ products = [], today = () => haitiToday(
   }
   return {
     // pou memory-sales.js sèlman: li dwe wè menm stock la ak menm jounal mouvman an
-    internal: { items, move, today, once },
+    internal: { items, moves, move, today, once },
     snapshot: async () => copy({ today: today(),
       count: count && { ...count, lines: count.lines.map(({ mark, ...l }) => ({ ...l, conflict: l.counted !== l.expected && conflicts({ ...l, mark }) })) },
       products: [...items].sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ ...p, lots: [...p.lots].sort((a, b) => (a.expiry || '9999').localeCompare(b.expiry || '9999')) })) }),

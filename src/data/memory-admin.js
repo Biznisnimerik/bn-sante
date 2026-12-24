@@ -74,6 +74,7 @@ export function createMemoryAdmin({ shops, history, plans, me, establishment }) 
       messages.forEach((m) => { if (m.establishment_id === id && m.from_bn) m.read_at ||= iso(Date.now()); });
       return thread(id).map((m) => ({ id: m.id, from_bn: m.from_bn, body: m.body, created_at: m.created_at, by: m.from_bn ? null : m.by }));
     },
+    feedback: async (id, kind, body) => { if (String(body || '').trim().length < 3) fail('invalid_message'); await bn.send(id, `BN:feedback_${kind}\n${body.trim()}`); },
     async send(id, body) {
       if (!String(body || '').trim()) fail('invalid_message');
       messages.push({ id: crypto.randomUUID(), establishment_id: id, from_bn: false, body: body.trim(), created_at: iso(Date.now()), by: me()?.email, read_at: null });

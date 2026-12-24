@@ -56,6 +56,7 @@ test('demo: vann, doub klik, anile, retou an karantèn, kès', async () => {
   const q = await repo.quote('x', cart);
   assert.equal(q.total_minor, 22500);
   const input = { ...cart, expected_total_minor: 22500, payments: [cash(25000)] };
+  await repo.setCashMode('x', 'register');
   await assert.rejects(repo.create('x', randomUUID(), input), /cash_closed/);
   await repo.openCash('x', randomUUID(), { HTG: 100000 });
   await assert.rejects(repo.create('x', randomUUID(), { ...input, expected_total_minor: 1 }), /price_changed/);

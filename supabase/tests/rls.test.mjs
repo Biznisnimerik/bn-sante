@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql', '0026_vaccine_source.sql', '0027_drop_kapital_leftovers.sql', '0028_bn_enterprise_link.sql', '0029_basic_full_access.sql', '0030_public_care.sql', '0031_stock_transfers.sql', '0032_intelligence_all_plans.sql', '0033_controls.sql', '0034_offline_readings.sql', '0035_print_names.sql', '0036_pregnancies.sql', '0037_signers.sql', '0038_offline_visits.sql', '0039_chronic_care.sql', '0040_rx_code.sql', '0042_reagents.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql', '0026_vaccine_source.sql', '0027_drop_kapital_leftovers.sql', '0028_bn_enterprise_link.sql', '0029_basic_full_access.sql', '0030_public_care.sql', '0031_stock_transfers.sql', '0032_intelligence_all_plans.sql', '0033_controls.sql', '0034_offline_readings.sql', '0035_print_names.sql', '0036_pregnancies.sql', '0037_signers.sql', '0038_offline_visits.sql', '0039_chronic_care.sql', '0040_rx_code.sql', '0042_reagents.sql', '0043_feedback.sql', '0044_direct_default_categories.sql', '0045_accounting.sql', '0046_inside_pharmacy.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -624,6 +624,7 @@ test('klinik S5: ijans an lekti sèlman pase san fakti; fakti a kreye apre', asy
 });
 test('klinik S5: peman pasyèl ak monnen, mobil ak referans inik, kès obligatwa', async () => {
   const c = await clinic(); const { inv } = await billed(c);
+  await as(c.owner, "select set_cash_mode($1,'register')", [c.id]);
   await assert.rejects(payInv(c, c.receptionist, inv.id, [{ method: 'cash', amount_minor: 20000 }]), /cash_closed/);
   await as(c.receptionist, 'select open_cash($1,$2,$3)', [c.id, op(), J({ HTG: 0 })]);
   const r1 = await payInv(c, c.receptionist, inv.id, [{ method: 'cash', amount_minor: 20000 }]);
@@ -1146,4 +1147,36 @@ test('reyaktif: teknisyen an retire reyaktif sèlman, li pa antre stock ni kreye
   const h = (await as(c.owner, 'select demand_history($1) r', [c.id]))[0].r;
   assert.deepEqual(h.products.map((p) => [p.id, p.daily]), [[rea.id, [[0, 3]]]]);
   assert.ok(h.first_sale_day);
+});
+
+test('konsèy ak kritik: tout manm ka ekri, moun deyò pa ka, 5 pa moun pa è', async () => {
+  const s = await shop(), other = await shop(), c = await add(s, 'cashier');
+  const send = (who, body = 'Bouton an twò piti', kind = 'critique') => as(who, 'select feedback_send($1,$2,$3)', [s.id, kind, body]);
+  await send(c);
+  await denied(send(other.owner)); await denied(as(null, 'select feedback_send($1,$2,$3)', [s.id, 'advice', 'alo'], 'anon'));
+  await assert.rejects(send(c, 'x'), /invalid_message/); await assert.rejects(send(c, 'bonjou', 'lòt'), /invalid_message/);
+  const th = (await as('admin', 'select admin_thread($1) t', [s.id]))[0].t;
+  assert.deepEqual(th.messages.map((m) => m.body), ['BN:feedback_critique\nBouton an twò piti']);
+  await denied(as(c, 'select support_thread($1)', [s.id]));
+  for (let i = 0; i < 4; i++) await send(c);
+  await assert.rejects(send(c), /BN:rate/);
+  await as(s.owner, "select support_send($1,'Bonjou')", [s.id]);
+});
+
+test('famasi entèn: mèt klinik la ouvri l pou yon mis, li ka retire l, epi pèsonn pa ka bay tèt li l', async () => {
+  const c = await clinic(false, ['nurse', 'receptionist']), who = async (u) => (await db.query('select user_id from memberships where establishment_id=$1 and role=$2', [c.id, u])).rows[0].user_id;
+  const nurse = await who('nurse');
+  await denied(as(c.nurse, 'select rx_to_dispense($1)', [c.id]));
+  await denied(as(c.nurse, 'select set_pharmacy_member($1,$2,true)', [c.id, nurse]));
+  await as(c.owner, 'select set_pharmacy_member($1,$2,true)', [c.id, nurse]);
+  assert.deepEqual((await as(c.nurse, 'select rx_to_dispense($1) l', [c.id]))[0].l, []);
+  const can = async (p) => (await as(c.nurse, 'select $1::uuid = any(private.my_establishments($2)) and private.has_permission($1, $2) y', [c.id, p], 'postgres'))[0].y;
+  assert.equal(await can('sales.create'), true); assert.equal(await can('members.manage'), false); assert.equal(await can('reports.finance'), false);
+  await denied(as(c.nurse, 'select * from list_team($1)', [c.id]));
+  await denied(as(c.receptionist, 'select rx_to_dispense($1)', [c.id]));
+  assert.equal((await as(c.owner, 'select * from list_team($1)', [c.id])).filter((m) => m.in_pharmacy).length, 1);
+  await as(c.owner, 'select set_pharmacy_member($1,$2,false)', [c.id, nurse]);
+  await denied(as(c.nurse, 'select rx_to_dispense($1)', [c.id]));
+  const s = await shop();
+  await assert.rejects(as(s.owner, 'select set_pharmacy_member($1,$2,true)', [s.id, nurse]), /not_clinic/);
 });

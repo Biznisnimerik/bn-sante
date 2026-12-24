@@ -1,5 +1,7 @@
 // BN Klinik: dosye pasyan (S3), fil datant, triyaj, ijans, konsiltasyon ak randevou (S4).
 // Sèvè a (0015_clinic_foundation.sql, 0017_clinic_visits.sql) verifye tout dwa yo.
+import { rxNeed } from './meds-views.js';
+import { cartKey } from './ui.js';
 import { linkUrl } from './patient-link.js';
 import { checkFrom, withPending } from '../core/chronic.js';
 import { scopeOf, listQueue, queueCheck, saveChronic, readChronic, reopenOp, discardOp } from '../data/offline-sales.js';
@@ -8,7 +10,7 @@ import { addDays } from '../core/finance.js';
 import { reminderLists } from '../core/reminders.js';
 import { createMemoryClinic } from '../data/memory-clinic.js';
 import { openScanner } from './scanner.js';
-import { can, isClinicLike } from '../core/permissions.js';
+import { can, isClinicLike, setInsidePharmacy } from '../core/permissions.js';
 import { reportCsv } from './vax-views.js';
 import { MAX_DOC, DOC_TYPES } from './records-views.js';
 
@@ -310,6 +312,14 @@ export function createClinicController({ addUnit, queued, state, getBackend, ren
     retry: () => { c().error = ''; search(); },
     keepNew: () => save(c().draft, true),
     cancelDupes: () => { c().dupes = null; render(); },
+    pharmacy: async (userId) => {
+      const m = state.team.find((x) => x.user_id === userId); if (!m) return;
+      try {
+        await api().setPharmacy(pid(), userId, !m.in_pharmacy); m.in_pharmacy = !m.in_pharmacy;
+        if (userId === state.user?.id) { state.account.pharmacy = m.in_pharmacy; setInsidePharmacy(m.in_pharmacy); }
+        render(); toast(t(m.in_pharmacy ? 'team.pharmacyDone' : 'team.pharmacyGone'), null, 'ok');
+      } catch (err) { state.teamError = err.key || 'error.generic'; render(); }
+    },
     clinician: async (userId) => {
       const m = state.team.find((x) => x.user_id === userId);
       if (!m) return;
@@ -366,6 +376,20 @@ export function createClinicController({ addUnit, queued, state, getBackend, ren
         const url = await api().openDoc(pid(), id);
         if (w) w.location.href = url; else location.assign(url);
       } catch (err) { w?.close(); fail(err); }
+    },
+    // Òdonans klinik la nan panye famasi entèn lan: vant lan bese stock la epi make òdonans lan "bay"
+    rxToCart: (id) => {
+      const r = c().rxq?.find((x) => x.id === id); if (!r) return;
+      if (state.cart.size && state.rxSale?.id !== id) return toast(t('sale.finishFirst'));
+      state.cart.clear(); state.rxSale = null;
+      const x = { id, name: `${r.patient.last_name.toUpperCase()} ${r.patient.first_name}`, lines: {}, need: {}, total: r.lines.length }; let short = 0;
+      r.lines.forEach((l, i) => {
+        const n = rxNeed(state, l); if (n.take < n.ask) short++;
+        if (!n.take || !addUnit(`${n.p.id}|base`)) return;
+        const k = cartKey(n.p.id); if (state.cart.has(k)) state.cart.set(k, Math.min(n.have, state.cart.get(k) - 1 + n.take));
+        x.lines[i] = n.p.id; x.need[n.p.id] = (x.need[n.p.id] || 0) + n.ask;
+      });
+      state.rxSale = x; location.hash = '#/sell'; toast(t(short ? 'rx.cartShort' : 'rx.cartReady', { n: short }), null, short ? undefined : 'ok');
     },
     dispense: async (id) => {
       try { await api().dispense(pid(), id); toast(t('rx.dispensedOk'), null, 'ok'); await loadRxQueue(); } catch (err) { fail(err); }

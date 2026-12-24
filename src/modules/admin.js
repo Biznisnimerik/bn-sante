@@ -31,7 +31,8 @@ export const tone = (st) => (st === 'approved' ? 'ok' : st === 'rejected' ? 'out
 export const msgText = (body) => {
   if (body === 'BN:payment_approved') return t('adm.msg.approved');
   if (body?.startsWith('BN:payment_rejected')) return t('adm.msg.rejected', { note: body.replace(/^BN:payment_rejected:?\s*/, '') || '·' });
-  return body;
+  const note = body?.match(/^BN:feedback_(advice|critique|problem)\n([\s\S]*)$/);
+  return note ? `${t(`fb.${note[1]}`)}: ${note[2]}` : body;
 };
 
 // Plan peyan pou kalite etablisman ki chwazi a (Free ak Antrepriz pa nan lis la).

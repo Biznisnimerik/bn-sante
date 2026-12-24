@@ -39,7 +39,7 @@ const signs = (s) => Boolean(s.account && canClinic(s, 'patient.view') && ['clin
 export const seesLetterhead = (s) => owns(s) || signs(s);
 export function letterheadScreen(s) {
   const e = s.account?.establishment, off = raw(s.online && !s.account?.offline ? '' : 'disabled');
-  return html`${appbar(s, t('sheet.title'), e?.name || '', '#/more')}<div class="content narrow stack">${!seesLetterhead(s) ? html`<p class="notice">${t('error.denied')}</p>` : html`
+  return html`${appbar(s, t('sheet.title'), e?.name || '', '#/more')}<div class="content narrow stack set-cols">${!seesLetterhead(s) ? html`<p class="notice">${t('error.denied')}</p>` : html`
     <section class="card panel"><h2 class="h2">${t('sheet.preview')}</h2><div class="sheet sh-demo">${head(e, kindOf(s))}</div></section>
     ${signs(s) ? html`<form class="card panel stack" data-form="sheet:name"><label class="field">${t('sheet.myName')}<input name="full_name" required minlength="2" maxlength="120" autocomplete="name" value="${s.signers?.[s.user?.email]?.name || ''}"></label>
       <button class="btn" ${off}>${t('ctl.save')}</button><p class="meta">${t('sheet.myNameHelp')}</p></form>` : ''}

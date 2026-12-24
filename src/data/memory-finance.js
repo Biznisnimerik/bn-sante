@@ -1,6 +1,7 @@
 // Finans nan memwa: demo ak apèsi SÈLMAN. Li imite rapò 0009 la; vrè kalkil la se sou sèvè a.
 import { BackendError } from './backend.js';
 import { toHtg } from '../core/sales.js';
+import { createMemoryAccounting } from './memory-accounting.js';
 
 const fail = (code) => { throw new BackendError(`inv.err.${code}`); };
 const copy = (v) => JSON.parse(JSON.stringify(v));
@@ -18,6 +19,7 @@ export function createMemoryFinance(sales, inventory) {
   const range = (from, to) => { if (!from || !to || from > to || span(from, to) > 400) fail('invalid_range'); };
 
   return {
+    accounting: createMemoryAccounting(sales, inventory, () => expenses),
     addExpense: async (_, op, x) => once(op, ['expense', x], () => {
       if (!CATS.includes(x.category)) fail('invalid_category');
       if (!Number.isInteger(x.amount_minor) || x.amount_minor < 1 || x.amount_minor > 1e12) fail('invalid_amount');

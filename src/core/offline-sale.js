@@ -32,7 +32,7 @@ export function localQuote({ products, settings, exempt = [], payload }) {
  * Pa gen kredi, pa gen apwobasyon (rabè pi wo pase limit, pwodwi reglemante): sèvè a ta refize yo.
  */
 export function offlineBlock({ quote, payload, settings, session, products, today }) {
-  if (!session) return 'cash_closed';
+  if (!session && settings.cash_mode !== 'direct') return 'cash_closed';   // dirèk: sèvè a ouvri kès dirèk la lè vant lan rive
   if (payload.customer_id || payload.credit_minor) return 'offline_credit';
   if (quote.lines.some((l) => l.regulated)) return 'offline_regulated';
   if ((payload.discount_bp || 0) > (settings.max_discount_bp || 0)) return 'offline_discount';

@@ -8,8 +8,7 @@ import { receiptLines } from '../core/receipt.js';
 import { PAY_METHODS, ratesOf, tender } from '../core/sales.js';
 import { sheet } from './sheet.js';
 import { icon } from '../design/icons.js';
-import { productArt } from '../design/art.js';
-import { appbar, statusline, skeleton, artFor, price, cartLines, cartBase, cartSubtotal, unitName } from './ui.js';
+import { appbar, statusline, skeleton, art3d, packArt, price, cartLines, cartBase, cartSubtotal, unitName } from './ui.js';
 import { syncPage } from './sync-views.js';
 
 export const salePerms = (s) => {
@@ -43,17 +42,21 @@ const page = (s, title, body, back = '#/sell') => html`${appbar(s, title, s.acco
   ${s.sales.error ? html`<p class="notice danger" role="alert">${t(s.sales.error)}</p>` : ''}
   ${body}</div>`;
 
+// Kès dirèk: sèvè a louvri l poukont li, san lajan ouvèti; pèsonn pa konte l ni fèmen l.
+const isDirect = (x) => Boolean(x && (x.is_direct || (x.opening && !Object.keys(x.opening).length)));
+const direct = (s) => (s.sales.data.settings.cash_mode || 'direct') === 'direct';
+
 // ---------- Panye ----------
 export function sellProducts(s) {
   const { products, today } = s.inv.data;
   const found = products.filter((p) => p.status === 'active' && (s.sales.category === 'all' || p.category === s.sales.category) && matches(p, s.sales.query));
   if (!found.length) return html`<p class="card empty">${t(products.length ? 'stock.empty' : 'inv.emptyCatalog')}</p>`;
-  return html`<ul class="list">${found.slice(0, 60).map((p) => {
-    const art = artFor(p), qty = usableQty(p, today);
+  return html`<ul class="pgrid">${found.slice(0, 60).map((p) => {
+    const qty = usableQty(p, today);
     const unit = p.units.find((u) => u.level === 'base');
     const full = cartBase(s, p.id) >= qty;
-    return html`<li class="card row"><span class="thumb">${productArt(art.art, art.tone)}</span>
-      <span class="grow block"><b class="name">${p.name}</b><span class="price block">${price(s, unit?.price_minor ?? null, p.currency)}</span>
+    return html`<li class="card pcard"><span class="pic">${packArt(p)}</span>
+      <span class="block"><b class="name">${p.name}</b><span class="price block">${price(s, unit?.price_minor ?? null, p.currency)}</span>
         <span class="meta block">${qty} ${p.base_unit}</span>${p.is_regulated ? html`<span class="tag reg">${t('inv.regulated')}</span>` : ''}</span>
       <button class="btn" data-add="${p.id}" ${dis(full || !p.units.some((u) => u.price_minor !== null && u.price_minor !== undefined))} aria-label="${t('sell.addName', { name: p.name })}">${t('sell.add')}</button></li>`;
   })}</ul>${found.length > 60 ? html`<p class="meta">${t('inv.more', { shown: 60, n: found.length })}</p>` : ''}`;
@@ -76,7 +79,7 @@ function cartBox(s) {
       ${session || (s.sales.data.settings.cash_mode === 'direct' && perms.cash) ? html`<a class="btn block pay" href="#/sell/pay">${t('sale.checkout')}</a>`
         : perms.cash ? html`<a class="btn block pay" href="#/sell/cash">${t('cash.openFirst')}</a>` : html`<p class="notice">${t(perms.write ? 'cash.noRight' : 'inv.readOnly')}</p>`}
       <div class="btnrow"><button class="btn ghost" data-sale="hold">${t('sale.hold')}</button><button class="btn ghost" data-clear>${t('sell.clear')}</button></div>`
-      : html`<p class="meta">${t('sell.cartEmpty')}</p>`}
+      : html`<div class="cartnone">${art3d('medikaman')}<p class="meta">${t('sell.cartEmpty')}</p></div>`}
     ${s.sales.held.length ? html`<h3 class="h3">${t('sale.held', { n: s.sales.held.length })}</h3><ul class="plain">${s.sales.held.map((h, i) =>
       html`<li><span class="grow">${h.label}</span><button class="btn ghost" data-sale="resume" data-value="${i}">${t('sale.resume')}</button>
         <button class="btn ghost" data-sale="dropHeld" data-value="${i}" aria-label="${t('sale.delete')}: ${h.label}">${t('sale.delete')}</button></li>`)}</ul>` : ''}
@@ -96,14 +99,14 @@ function main(s) {
   return page(s, t('sell.title'), html`
     <section class="card summary"><div class="value"><h2>${t('sale.today')}</h2><p class="bignum">${htg(d.today.total_minor)}</p>
       <p class="meta">${t('sale.todayMeta', { n: d.today.count })}${d.today.credit_minor ? html` · ${t('sale.onCredit', { v: htg(d.today.credit_minor) })}` : ''}${d.today.refunds_minor ? html` · ${t('sale.refunded', { v: htg(d.today.refunds_minor) })}` : ''}</p>
-      <p><span class="tag ${d.session ? 'ok' : 'low'}">${t(d.session ? 'cash.isOpen' : 'cash.isClosed')}</span></p></div></section>
+      <p><span class="tag ${d.session || direct(s) ? 'ok' : 'low'}">${t(d.session && !isDirect(d.session) ? 'cash.isOpen' : direct(s) ? 'mode.direct' : 'cash.isClosed')}</span></p></div></section>
     ${waiting.length ? html`<a class="notice linknotice" href="#/sell/approvals">${t('approval.waiting', { n: waiting.length })}</a>` : ''}
     <nav class="quick" aria-label="${t('sell.title')}">${tile('#/sell/cash', 'wallet', t('cash.title'))}${tile('#/sell/history', 'receipt', t('sale.history'))}
       ${tile('#/sell/customers', 'users', t('customer.title'))}
       ${perms.decide || perms.approve ? tile('#/sell/returns', 'alert', t('return.quarantine'), d.quarantine.length) : ''}
       ${perms.rates ? tile('#/sell/settings', 'other', t('sale.settings')) : ''}</nav>
     <div class="sell-layout"><section><label class="card search">${icon('search')}<span class="sr-only">${t('stock.search')}</span><input id="saleQuery" type="search" value="${s.sales.query}" placeholder="${t('stock.search')}"></label>
-      <div class="chips">${['all', ...CATEGORIES.filter((c) => c !== 'reagent')].map((c) => html`<button data-sale="category" data-value="${c}" aria-pressed="${String(s.sales.category === c)}">${t(`cat.${c}`)}</button>`)}
+      <div class="chips">${['all', ...CATEGORIES.filter((c) => c !== 'reagent' && s.inv.data.products.some((p) => p.status === 'active' && p.category === c))].map((c) => html`<button data-sale="category" data-value="${c}" aria-pressed="${String(s.sales.category === c)}">${t(`cat.${c}`)}</button>`)}
         <button data-sale="scan">${icon('scan')}${t('scan.short')}</button></div>
       <div id="saleResults">${sellProducts(s)}</div>${cartBar(s)}</section>${cartBox(s)}</div>`, null);
 }
@@ -191,7 +194,7 @@ function receipt(s) {
   const returnable = !d.offline && !d.void && d.lines.some((l) => l.returned < l.quantity);
   const voidable = !d.offline && perms.approve && perms.write && !d.void && d.session_open && !d.returns.length;
   return page(s, t('receipt.no', { n: d.receipt_no }), html`
-    ${s.sales.rxNote?.sale === d.id ? html`<p class="notice ${s.sales.rxNote.ok ? 'okbox' : 'danger'}" role="status">${t(s.sales.rxNote.ok ? 'rxc.sold' : 'rxc.soldNotMarked')}</p>` : ''}
+    ${s.sales.rxNote?.sale === d.id ? html`<p class="notice ${s.sales.rxNote.ok ? 'okbox' : 'danger'}" role="status">${t(s.sales.rxNote.ok ? 'rxc.sold' : s.sales.rxNote.inside ? 'rx.soldOpen' : 'rxc.soldNotMarked')}</p>` : ''}
     ${s.sales.justSold === d.id ? html`<section class="card panel success" role="status"><span class="successmark">${icon('check')}</span><h2 class="h2">${t('sale.done')}</h2>
       ${d.change_minor ? html`<p class="bignum">${htg(d.change_minor)}</p><p class="meta">${t('pay.giveChange')}</p>` : ''}<a class="btn" href="#/sell">${t('sale.next')}</a></section>` : ''}
     ${d.void ? html`<p class="notice danger">${t('receipt.voidedBecause', { r: d.void.reason })}</p>` : ''}
@@ -225,9 +228,10 @@ function sessionCard(x) {
 const cashFields = (start = {}) => ['HTG', 'USD', 'DOP'].map((c) => field(c, t('pay.cashIn', { c: curName(c) }), money, start[c] ? String(start[c] / 100) : ''));
 function cash(s) {
   const d = s.sales.data, perms = salePerms(s);
-  const others = d.sessions.filter((x) => !x.mine && !x.closed_at);
+  const others = d.sessions.filter((x) => !x.mine && !x.closed_at && !isDirect(x));
   return page(s, t('cash.title'), html`
-    ${d.session ? html`<form class="card panel" data-form="sale:closeCash" novalidate><h2 class="h2">${t('cash.close')}</h2>
+    ${direct(s) && (!d.session || isDirect(d.session)) ? html`<p class="notice">${t('cash.optional')}</p>` : ''}
+    ${d.session && !isDirect(d.session) ? html`<form class="card panel" data-form="sale:closeCash" novalidate><h2 class="h2">${t('cash.close')}</h2>
         <p class="meta">${t('cash.since', { d: when(d.session.opened_at) })} · ${t('cash.count', { n: d.session.sales_count })}</p>
         ${d.session.expected ? html`<p class="meta">${t('cash.expected')}: ${amounts(d.session.expected)}</p>` : html`<p class="notice">${t('cash.blind')}</p>`}
         <input type="hidden" name="session" value="${d.session.id}">${cashFields()}${field('note', t('inv.f.note'), 'maxlength="500"')}
@@ -314,7 +318,7 @@ function settings(s) {
   if (!perms.approve) return page(s, t('sale.settings'), html`<p class="notice">${t('error.denied')}</p>`);
   const products = s.inv.data.products.filter((p) => p.status === 'active');
   const exempt = new Set(s.sales.data.exempt);
-  const mode = c.cash_mode || 'register';
+  const mode = c.cash_mode || 'direct';
   const modeForm = can(s.account?.role || 'owner', 'establishment.manage') ? html`<form class="card panel stack" data-form="sale:cashMode"><h2 class="h2">${t('mode.title')}</h2>
     ${['direct', 'register'].map((m) => html`<label class="kind"><input type="radio" name="mode" value="${m}" ${raw(mode === m ? 'checked' : '')}><span class="grow"><b>${t(`mode.${m}`)}</b><span class="meta block">${t(`mode.${m}Help`)}</span></span></label>`)}
     <button class="btn">${t('mode.save')}</button></form>` : '';

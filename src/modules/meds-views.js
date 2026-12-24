@@ -1,5 +1,6 @@
 // BN Klinik S6a: alèji ak preskripsyon (0021_clinic_prescriptions.sql).
 // Sèvè a verifye dwa yo ak alèji yo; isit nou avèti davans epi nou kache sa moun nan pa ka fè.
+import { usableQty } from '../core/inventory.js';
 import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { DOSE_UNITS, ROUTES } from '../core/meds.js';
@@ -113,6 +114,15 @@ export function rxPrint(s, c) {
   return rxPaper(s, p, r, active(c).map((a) => a.substance));
 }
 
+// Yon liy òdonans devan stock famasi entèn lan: konbyen ki mande, konbyen ki ka soti kounye a
+export function rxNeed(s, l) {
+  const p = l.product_id && s.inv.data?.products.find((x) => x.id === l.product_id && x.status === 'active');
+  const ask = Math.max(1, Math.ceil(Number(l.quantity) || 1)), have = p ? usableQty(p, s.inv.data.today) : 0;
+  const priced = p && p.units.some((u) => u.price_minor !== null && u.price_minor !== undefined);
+  return { p, ask, have, take: priced ? Math.min(ask, have) : 0, priced };
+}
+const inStock = (s, l) => { if (!s.inv.data) return ''; const n = rxNeed(s, l);
+  return !n.p ? html`<span class="tag">${t('rx.notOurs')}</span>` : html`<span class="tag ${n.have >= n.ask ? 'ok' : n.have ? 'low' : 'out'}">${n.have ? t('rx.haveStock', { n: n.have, u: n.p.base_unit }) : t('stock.out')}</span>${n.priced ? '' : html` <span class="tag low">${t('v360.unpriced')}</span>`}`; };
 // Famasyen: preskripsyon pou bay
 export function rxScreen(s) {
   const c = s.clinic, q = c.rxq?.filter((r) => !outside(r));
@@ -122,7 +132,7 @@ export function rxScreen(s) {
     ${!q ? skeleton(2) : q.length ? html`<ul class="list one">${q.map((r) => html`<li class="card panel"><p class="row-top"><span class="grow">${who(r.patient)}
       <span class="meta block">${r.patient.record_no} · ${t('rx.no', { n: r.rx_no })} · ${day(r.at)} · ${r.prescriber || ''}</span></span></p>
       ${r.allergies.length ? html`<p class="notice danger">${icon('alert')} <b>${t('rx.allergies')}:</b> ${r.allergies.join(', ')}</p>` : ''}
-      <ol class="rx-lines">${r.lines.map((l) => html`<li><b>${l.drug}</b>${l.high_alert ? html` <span class="tag out">${t('rx.highAlert')}</span>` : ''}${l.given ? html` <span class="tag ok">${t('rxc.givenBy', { n: l.given.by, d: day(l.given.at) })}</span>` : ''}<span class="block">${lineText(l)}</span>${l.instructions ? html`<span class="meta block">${l.instructions}</span>` : ''}</li>`)}</ol>
-      <div class="actions"><a class="btn ghost" href="#/sell">${icon('cart')} ${t('rx.toSell')}</a><button type="button" class="btn" data-cl="dispense" data-value="${r.id}">${t('rx.dispensed')}</button></div></li>`)}</ul>`
+      <ol class="rx-lines">${r.lines.map((l) => html`<li><b>${l.drug}</b>${l.high_alert ? html` <span class="tag out">${t('rx.highAlert')}</span>` : ''}${l.given ? html` <span class="tag ok">${t('rxc.givenBy', { n: l.given.by, d: day(l.given.at) })}</span>` : ''}<span class="block">${lineText(l)}</span>${l.instructions ? html`<span class="meta block">${l.instructions}</span>` : ''}${inStock(s, l)}</li>`)}</ol>
+      <div class="actions"><button type="button" class="btn ghost" data-cl="dispense" data-value="${r.id}">${t('rx.dispensed')}</button>${r.lines.some((l) => rxNeed(s, l).take > 0) ? html`<button type="button" class="btn" data-cl="rxToCart" data-value="${r.id}">${icon('cart')} ${t('rx.toCart')}</button>` : ''}</div></li>`)}</ul>`
       : html`<p class="card empty">${t('rx.queueEmpty')}</p>`}</div>`;
 }

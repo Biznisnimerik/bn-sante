@@ -3,15 +3,16 @@ const iso = (d) => d.toISOString().slice(0, 10);
 const utc = (s) => new Date(`${s}T00:00:00Z`);
 export const addDays = (s, n) => { const d = utc(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 
-export const PERIODS = ['today', 'week', 'month', 'lastmonth'];
+export const PERIODS = ['today', 'week', 'month', 'lastmonth', 'year'];
 
 // today = "YYYY-MM-DD" (jou Ayiti). Retounen { from, to }.
-export function periodRange(kind, today) {
+export function periodRange(kind, today, fyMonth = 10) {
   if (kind === 'today') return { from: today, to: today };
   if (kind === 'week') return { from: addDays(today, -6), to: today };
   const first = `${today.slice(0, 8)}01`;
   if (kind === 'month') return { from: first, to: today };
   if (kind === 'lastmonth') { const end = addDays(first, -1); return { from: `${end.slice(0, 8)}01`, to: end }; }
+  if (kind === 'year') { const y = Number(today.slice(0, 4)), start = (n) => `${n}-${String(fyMonth).padStart(2, '0')}-01`; return { from: start(y) <= today ? start(y) : start(y - 1), to: today }; }
   throw new Error(`peryòd enkoni: ${kind}`);
 }
 

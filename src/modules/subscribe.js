@@ -72,6 +72,18 @@ export function supportScreen(s) {
     <p class="meta">${t('sup.help')}</p></div>`;
 }
 
+/** Paj #/feedback: tout manm ekip la ka bay yon konsèy oswa yon kritik. */
+export function feedbackScreen(s) {
+  const x = s.feedback || {}, kind = x.kind || 'advice';
+  return html`${appbar(s, t('fb.title'), t('fb.lead'), '#/more')}<div class="content narrow">
+    ${!s.account ? html`<p class="card panel">${t('error.denied')}</p>` : x.sent ? html`<section class="card panel stack" role="status"><h2 class="h2">${t('fb.thanks')}</h2><p>${t(canChat(s) ? 'fb.replyMe' : 'fb.replyBoss')}</p>
+      <div class="actions"><button type="button" class="btn" data-sub="fbAgain">${t('fb.again')}</button>${canChat(s) ? html`<a class="btn ghost" href="#/support">${t('sup.title')}</a>` : ''}</div></section>`
+    : html`<form class="card panel stack" data-form="sub:feedback"><fieldset class="fb-kinds"><legend>${t('fb.kind')}</legend>${['advice', 'critique', 'problem'].map((k) => html`<label class="check"><input type="radio" name="kind" value="${k}" ${raw(k === kind ? 'checked' : '')}> ${t(`fb.${k}`)}</label>`)}</fieldset>
+      <label class="field">${t('fb.body')}<textarea name="body" required minlength="3" maxlength="900" rows="6" placeholder="${t('fb.hint')}">${x.body || ''}</textarea></label>
+      <p class="notice">${t(canChat(s) ? 'sup.help' : 'fb.seen')}</p>${x.error ? html`<p class="notice danger" role="alert">${t(x.error)}</p>` : ''}
+      <button class="btn" ${raw(x.busy ? 'disabled' : '')}>${icon('send')} ${t('fb.send')}</button></form>`}</div>`;
+}
+
 // Foto a vin pi piti (1600 px, JPEG) pou l monte vit sou rezo mobil.
 async function shrink(file) {
   if (!file?.type?.startsWith('image/')) throw Object.assign(new Error('photo'), { key: 'sub.photoBad' });
@@ -124,6 +136,7 @@ export function createSubscribeController({ state, getBackend, render, toast }) 
     async entered(route) {
       if (route === 'plans') { await refreshStatus(); return loadOptions(); }
       if (route === 'support') return loadThread();
+      if (route === 'feedback' && state.feedback?.sent) { state.feedback = null; render(); }
       if (['home', 'more'].includes(route)) { const before = JSON.stringify(state.bn); await refreshStatus(); if (JSON.stringify(state.bn) !== before) render(); }
       return undefined;
     },
@@ -136,9 +149,16 @@ export function createSubscribeController({ state, getBackend, render, toast }) 
       render();
     },
     click(name, value) {
+      if (name === 'fbAgain') { state.feedback = null; render(); }
       if (name === 'copy') navigator.clipboard?.writeText(value).then(() => toast(t('sub.copied'), null, 'ok'), () => {});
     },
     async submit(kind, data) {
+      if (kind === 'feedback') {
+        if (state.feedback?.busy) return;
+        const x = state.feedback = { kind: data.kind, body: data.body, busy: true }; render();
+        try { await bn().feedback(id(), x.kind, x.body.trim()); state.feedback = { sent: true }; } catch (err) { x.error = err.key || 'error.generic'; x.busy = false; }
+        render(); return;
+      }
       if (kind === 'send') {
         const x = state.support;
         if (!x || x.busy) return;

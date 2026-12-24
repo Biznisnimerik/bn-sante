@@ -6,7 +6,8 @@ import { can } from '../core/permissions.js';
 import { stockState } from '../core/stock-status.js';
 import { expiryAlerts } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
-import { productArt } from '../design/art.js';
+import { theme } from '../design/theme.js';
+import { bnApps } from './bn-apps.js';
 import { planBadge } from './account.js';
 import { clinicHome, pharmacyHero } from './clinic-home.js';
 import { labScreen } from './lab-views.js';
@@ -40,8 +41,8 @@ export function home(s) {
 
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
 // Paramèt: paj sa yo rete nan griy « Kont ak reglaj » la, pa nan gwoup travay yo
-const SETTINGS = ['places', 'letterhead', 'public', 'support', 'security'];
-const setTile = (s, x) => html`<li class="set-li"><a class="card tile" href="#/${x.route}"><span class="tile-ico">${icon(x.icon)}</span><b>${x.label}</b>${x.route === 'support' && s.bn?.unread ? html`<span class="badge">${s.bn.unread}</span>` : ''}${x.help ? html`<span class="meta">${x.help}</span>` : ''}</a></li>`;
+const SETTINGS = ['places', 'letterhead', 'public', 'security', 'support', 'feedback'];
+const setTile = (s, x) => html`<li class="set-li"><a class="card tile" href="#/${x.route}"><span class="tile-ico">${icon(x.icon)}</span><span class="set-text"><b>${x.label}</b>${x.help ? html`<span class="meta">${x.help}</span>` : ''}</span>${x.route === 'support' && s.bn?.unread ? html`<span class="badge">${s.bn.unread}</span>` : ''}</a></li>`;
 const setGrid = (s, title, items, cls = '') => (items.length ? html`<section class="${cls}"><h2 class="set-title">${title}</h2><ul class="set-grid">${items.map((x) => setTile(s, x))}</ul></section>` : '');
 export function more(s) {
   const groups = menu(s), all = groups.flatMap((g) => g.items), a = s.account;
@@ -55,8 +56,10 @@ export function more(s) {
   ${groups.map((g) => setGrid(s, g.title, g.items.filter((x) => x.route !== 'home' && !SETTINGS.includes(x.route)), 'set-phone'))}
   ${setGrid(s, t('menu.settings'), settings)}
   <section class="card panel set-prefs"><div><h2 class="h2">${t('more.language')}</h2><div class="segment">${LANGS.map(([c, n]) => html`<button data-lang="${c}" lang="${c}" aria-pressed="${String(getLang() === c)}">${n}</button>`)}</div></div>
+    <div><h2 class="h2">${t('more.look')}</h2><div class="segment">${['light', 'dark'].map((k) => html`<button type="button" ${theme() === k ? '' : raw('data-darkmode')} aria-pressed="${String(theme() === k)}">${t(`more.${k}`)}</button>`)}</div></div>
     <div><h2 class="h2">${t('more.currency')}</h2><div class="segment">${CURRENCY_ORDER.map((c) => html`<button data-currency="${c}" aria-pressed="${String(s.currency === c)}">${curName(c)}</button>`)}</div>
       <p class="meta">${['USD', 'DOP'].map((c) => html`<span class="block">${t('more.rateLabel', { c: curName(c) })}: <b>${s.rates[c] ? rateToString(s.rates[c]) : t('more.noRate')}</b></span>`)}</p></div></section>
+  ${bnApps()}
   <section class="card panel set-about"><img src="public/icons/icon-64.png" alt="" width="40" height="40"><p class="grow"><b class="block">BN Santé</b><span class="meta">${t('more.developedBy')}</span></p>
     <nav aria-label="${t('legal.title')}"><a class="link" href="#/legal/privacy">${t('legal.privacy')}</a><a class="link" href="#/legal/terms">${t('legal.terms')}</a><a class="link" href="https://biznimerik.com" target="_blank" rel="noopener noreferrer">biznimerik.com</a></nav>
     ${s.canInstall ? html`<button class="btn" data-install>${t('more.install')}</button>` : html`<p class="meta set-wide">${t('more.installHelp')}</p>`}${a ? '' : html`<p class="meta set-wide">${t('sync.local')}</p>`}</section></div>`;

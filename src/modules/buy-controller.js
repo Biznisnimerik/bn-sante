@@ -159,7 +159,7 @@ export function createBuyController({ state, getBackend, stock, render, toast })
   };
   const lineField = { product: 'product_id', level: 'level', qty: 'quantity', cost: 'cost', lot: 'lot', expiry: 'expiry' };
   return {
-    load, submit,
+    load, submit, repo,
     reset() { request++; ops.clear(); state.buy = fresh(); },
     resetDemo() { demo = null; },
     entered() {

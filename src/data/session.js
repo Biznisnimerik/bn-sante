@@ -1,4 +1,5 @@
 // Deside ki ekran pou montre, ak sa ki posib san entènèt.
+import { isClinicLike } from '../core/permissions.js';
 import { openDatabase, getSetting, setSetting } from './db.js';
 import { offlineAccess } from '../core/offline-access.js';
 
@@ -25,7 +26,7 @@ export async function loadContext(backend, user, now = Date.now(), prefer = null
     }
     const chosen = memberships.find((m) => m.establishment.id === prefer) || memberships.find((m) => m.establishment.id === mine?.establishment.id) || memberships[0];
     const entitlement = await backend.entitlement(chosen.establishment.id);
-    const context = { establishment: chosen.establishment, role: chosen.role, clinician: Boolean(chosen.is_clinician), entitlement, syncedAt: now, lastSeenAt: now };
+    const context = { establishment: chosen.establishment, role: chosen.role, clinician: Boolean(chosen.is_clinician), pharmacy: Boolean(chosen.in_pharmacy) && isClinicLike(chosen.establishment.kind), entitlement, syncedAt: now, lastSeenAt: now };
     await saveContext(user.id, context).catch(() => {});
     return { screen: 'app', ...context, memberships, offline: false };
   } catch (err) {

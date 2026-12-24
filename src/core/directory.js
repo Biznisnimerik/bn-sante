@@ -8,14 +8,14 @@ const CARE = ['hospital', 'health_center', 'clinic', 'dispensary'];
 export const NEEDS = Object.freeze([
   { id: 'ijans', icon: 'siren', kinds: ['hospital'] },
   { id: 'medikaman', icon: 'medicines', kinds: ['pharmacy'] },
-  { id: 'lafyev', icon: 'pulse', kinds: CARE },
-  { id: 'gwoses', icon: 'stetho', kinds: ['hospital', 'health_center'] },
-  { id: 'timoun', icon: 'users', kinds: ['hospital', 'health_center', 'clinic'] },
+  { id: 'lafyev', icon: 'thermo', kinds: CARE },
+  { id: 'gwoses', icon: 'pregnant', kinds: ['hospital', 'health_center'] },
+  { id: 'timoun', icon: 'baby', kinds: ['hospital', 'health_center', 'clinic'] },
   { id: 'vaksen', icon: 'syringe', kinds: ['health_center', 'dispensary', 'hospital'] },
-  { id: 'swivi', icon: 'care', kinds: ['health_center', 'clinic', 'hospital', 'dispensary'] },
+  { id: 'swivi', icon: 'heart', kinds: ['health_center', 'clinic', 'hospital', 'dispensary'] },
   { id: 'analiz', icon: 'flask', kinds: ['laboratory'] },
-  { id: 'dan', icon: 'plus', kinds: ['dentist'] },
-  { id: 'je', icon: 'search', kinds: [] },
+  { id: 'dan', icon: 'tooth', kinds: ['dentist'] },
+  { id: 'je', icon: 'eyecare', kinds: [] },
 ]);
 const fold = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 

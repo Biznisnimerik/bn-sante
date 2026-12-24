@@ -4,7 +4,7 @@ import { convert, formatMoney } from '../core/money.js';
 import { stockState } from '../core/stock-status.js';
 import { bucket } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
-import { productArt, ecgPath } from '../design/art.js';
+import { ecgPath } from '../design/art.js';
 import { theme } from '../design/theme.js';
 
 export const cartCount = (s) => [...s.cart.values()].reduce((a, b) => a + b, 0);
@@ -66,24 +66,36 @@ export const formatDate = (iso) => {
   const [y, m, d] = iso.split('-');
   return getLang() === 'en' ? iso : `${d}/${m}/${y}`;
 };
-const ART = { pain: 'blister', antibiotic: 'box', vitamin: 'bottle', digestive: 'syrup', care: 'box', reagent: 'bottle', other: 'box' };
-export const artFor = (p) => ({ art: ART[p.category] || 'box', tone: p.name.length % 2 ? 'teal' : 'navy' });
+// Ki anbalaj pou montre sou etajè a: inite a ak non an di plis pase kategori a.
+const PACKS = [['siro', /siwo|siro|syrup|bout[ei]|flak|flac|bottle|\bml\b|sispansyon|suspension/], ['tib', /\btib|tube|pomad|pommade|krem|creme|cream|\bgel\b|ongan|onguent|ointment/], ['anpoul', /anpoul|ampoul|vyal|vial|piki|injec|insulin|vaksen|vaccin|sewom|serum/]];
+const OTHER_PACK = { cosmetic: 'tib', hygiene: 'flakon', baby: 'poud', food: 'bwat-other', equipment: 'bwat-care' };
+export function packOf(p) {
+  const text = `${p.base_unit} ${p.name}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const hit = PACKS.find(([, re]) => re.test(text));
+  // Alkòl, dezenfektan, chanpou: yon flakon, pa yon siwo ak gode pou bwè
+  if (hit?.[0] === 'siro' && ['care', 'hygiene', 'cosmetic', 'equipment', 'reagent'].includes(p.category)) return 'flakon';
+  if (hit) return hit[0];
+  if (OTHER_PACK[p.category]) return OTHER_PACK[p.category];
+  return p.category === 'vitamin' && !p.units.some((u) => u.level === 'blister') ? 'poud' : `bwat-${p.category === 'reagent' ? 'care' : p.category}`;
+}
+/** Menm anbalaj 3D a toupatou: akèy, vant, stock. */
+export const packArt = (p) => html`<img src="public/art/et-${p.pack || packOf(p)}.webp" alt="" width="320" height="320" loading="lazy" decoding="async">`;
 // Fòm senp yon pwodwi pou paj akèy la ak paj vant lan
 export const toCard = (p, usable, soonest) => ({ id: p.id, name: p.name, form: p.base_unit, category: p.category, currency: p.currency,
   priceMinor: p.units.find((u) => u.level === 'base')?.price_minor ?? null, qty: usable, min: p.min_stock,
-  expiry: soonest?.expiry || null, lot: soonest?.lot_number || '', ...artFor(p) });
+  expiry: soonest?.expiry || null, lot: soonest?.lot_number || '', pack: packOf(p) });
 /** Pri a an santim HTG, oswa null si pa gen pri oswa pa gen to. */
 export const htgPrice = (s, p) => (p.priceMinor === null ? null : convert(p.priceMinor, p.currency, 'HTG', s.rates));
 export const sellable = (p, s) => htgPrice(s, p) !== null && cartBase(s, p.id) < p.qty;
 const tag = (kind) => html`<span class="tag ${kind}">${t(`stock.${kind}`)}</span>`;
 export const productCard = (s, p) => html`<article class="card product">
-  <div class="art">${productArt(p.art, p.tone)}${stockState(p) === 'ok' ? '' : tag(stockState(p))}</div><h3>${p.name}</h3>
+  <div class="art">${packArt(p)}${stockState(p) === 'ok' ? '' : tag(stockState(p))}</div><h3>${p.name}</h3>
   <p class="meta">${p.qty} ${p.form}</p><p class="price">${price(s, p.priceMinor, p.currency)}</p>
   <button class="btn" data-add="${p.id}" ${raw(sellable(p, s) ? '' : 'disabled')} aria-label="${t('sell.addName', { name: p.name })}">${t('sell.add')}</button></article>`;
 export const stockRow = (s, p) => {
   const st = stockState(p), when = bucket(p.expiry, s.inv.data?.today || new Date().toISOString().slice(0, 10));
   const ex = when === 'expired' ? 'expired' : ['d30', 'd60', 'd90'].includes(when) ? 'expiring' : null;
-  return html`<li><a class="card row" href="#/stock/p/${p.id}"><span class="thumb">${productArt(p.art, p.tone)}</span>
+  return html`<li><a class="card row" href="#/stock/p/${p.id}"><span class="thumb">${packArt(p)}</span>
     <span class="grow block"><b class="name">${p.name}</b><span class="meta block">${p.qty} ${p.form}</span>
       ${p.expiry ? html`<span class="meta block">${t('stock.expiry', { d: formatDate(p.expiry) })}</span>` : ''}${p.lot ? html`<span class="meta block">${t('stock.lot', { l: p.lot })}</span>` : ''}</span>
     <span class="side">${tag(st)}${ex ? tag(ex) : ''}<span class="price">${price(s, p.priceMinor, p.currency)}</span></span></a></li>`;

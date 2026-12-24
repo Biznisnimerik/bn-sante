@@ -85,6 +85,7 @@ export function createMemoryClinic({ clinical = false } = {}) {
     async saveDepartment(_id, x) { const d = { id: crypto.randomUUID(), name: x.name, is_active: true }; departments.push(d); return d.id; },
     async saveService(_id, x) { const v = { id: crypto.randomUUID(), name: x.name, department_id: x.department, price_minor: x.price, currency: x.currency, is_active: true }; services.push(v); return v.id; },
     async setClinician() {},
+    async setPharmacy() {},
     async queue() {
       const d = today();
       const list = visits.filter((v) => v.visit_date === d || OPEN.includes(v.status)).sort((a, b) =>

@@ -9,6 +9,7 @@ const nat = (v, lo, hi, err = 'invalid_quantity') => { if (!Number.isInteger(v) 
 export function createMemoryPurchasing(inventory) {
   const { items, today, once } = inventory.internal;
   const suppliers = [], orders = [], receipts = [], entries = [];
+  inventory.internal.supplierEntries = entries;   // pou kontablite demo a
   let serial = 0, poNo = 0, rcNo = 0;
   const id = (p) => `${p}-${++serial}`;
   const now = () => new Date().toISOString();

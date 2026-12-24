@@ -1,3 +1,4 @@
+import { setInsidePharmacy } from './core/permissions.js';
 import { html } from './core/html.js';
 import { t, setLang, getLang } from './core/i18n.js';
 import { CURRENCIES } from './core/money.js';
@@ -13,6 +14,7 @@ import { createSalesController } from './modules/sales-controller.js';
 import { buyScreen } from './modules/buy-views.js';
 import { createBuyController } from './modules/buy-controller.js';
 import { createScanController } from './modules/scan-controller.js';
+import { v360Screen, createV360Controller } from './modules/v360.js';
 import { finScreen, finPerms } from './modules/fin-views.js';
 import { createFinController } from './modules/fin-controller.js';
 import { intelScreen } from './modules/intel-views.js';
@@ -49,10 +51,10 @@ import { controlsScreen, createControlsController } from './modules/controls.js'
 import { publicScreen, createPublicController } from './modules/public-profile.js';
 import { healthScreen } from './modules/health-views.js';
 import { bnSplash } from './splash/bn-splash.js';
-import { supportScreen, createSubscribeController } from './modules/subscribe.js';
+import { supportScreen, feedbackScreen, createSubscribeController } from './modules/subscribe.js';
 
-const ROUTES = { home: 'home', controls: 'controls', letterhead: 'letterhead', offvisit: 'offvisit', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans', patients: 'patients', services: 'services', queue: 'queue', appointments: 'appointments', security: 'security', billing: 'billing', support: 'support', rx: 'rx', rxcode: 'rxcode', lab: 'lab', vax: 'vax', chronic: 'chronic', report: 'report', health: 'health', public: 'public', places: 'places' };
-const SCREENS = { ...views, controls: controlsScreen, letterhead: letterheadScreen, offvisit: offVisitScreen, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans, patients: patientsScreen, services: servicesScreen, queue: queueScreen, appointments: appointmentsScreen, security: securityScreen, billing: billingScreen, support: supportScreen, rx: rxScreen, lab: labScreen, vax: vaxScreen, chronic: chronicScreen, rxcode: rxCodeScreen, report: reportScreen, health: healthScreen, public: publicScreen, places: placesScreen };
+const ROUTES = { home: 'home', v360: 'v360', controls: 'controls', letterhead: 'letterhead', offvisit: 'offvisit', stock: 'stock', sell: 'sell', buy: 'buy', fin: 'fin', intel: 'intel', more: 'more', team: 'team', plans: 'plans', patients: 'patients', services: 'services', queue: 'queue', appointments: 'appointments', security: 'security', billing: 'billing', support: 'support', feedback: 'feedback', rx: 'rx', rxcode: 'rxcode', lab: 'lab', vax: 'vax', chronic: 'chronic', report: 'report', health: 'health', public: 'public', places: 'places' };
+const SCREENS = { ...views, v360: v360Screen, controls: controlsScreen, letterhead: letterheadScreen, offvisit: offVisitScreen, stock: stockScreen, sell: salesScreen, buy: buyScreen, fin: finScreen, intel: intelScreen, team, plans, patients: patientsScreen, services: servicesScreen, queue: queueScreen, appointments: appointmentsScreen, security: securityScreen, billing: billingScreen, support: supportScreen, feedback: feedbackScreen, rx: rxScreen, lab: labScreen, vax: vaxScreen, chronic: chronicScreen, rxcode: rxCodeScreen, report: reportScreen, health: healthScreen, public: publicScreen, places: placesScreen };
 const freshAuth = (view, extra = {}) => ({ view, error: '', info: '', busy: false, email: '', cities: [], invitations: [], establishmentName: '', user: null, ...extra });
 const NAV_PHARMACY = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['buy', 'receipt'], ['more', 'more']];
 // Klinik: pasyan an premye. Kès la vini nan S6.
@@ -156,7 +158,7 @@ function render() {
   if (selector) $(selector)?.focus({ preventScroll: true });
   renderNav();
   $('.skip').textContent = t('skip');
-  document.title = `BN Santé: ${t(`nav.${route()}`)}`;
+  document.title = `BN Santé: ${route() === 'home' ? t('nav.home') : $('#main h1')?.textContent.trim() || ''}`;
 }
 let backend = null;
 let shownHash = location.hash;
@@ -178,10 +180,12 @@ const places = createPlacesController({ state, getBackend: () => backend, stock,
 const letterhead = createLetterheadController({ state, getBackend: () => backend, render, toast });
 const controls = createControlsController({ state, getBackend: () => backend, render, toast, queued: () => sales.refreshQueue() });
 const offvisit = createOffVisitController({ state, render, toast, queued: async () => { await sales.refreshQueue(); await sales.sync(); } });
-const entered = () => { if (route() === 'offvisit') offvisit.entered(); if (route() === 'controls') controls.entered(); if (route() === 'home') controls.entered(true); subscribe.entered(route()); if (route() === 'places') places.entered(); if (route() === 'public') publicProfile.entered(); if (route() === 'security') security.entered(); if (route() === 'billing') billing.entered(); if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'home' && !['clinic', 'laboratory'].includes(state.account?.establishment.kind) && finPerms(state).see) fin.home(); if (route() === 'intel') intel.entered(); if (['patients', 'services', 'queue', 'appointments', 'rx', 'lab', 'vax', 'report', 'chronic', 'rxcode'].includes(route()) || (route() === 'home' && ['clinic', 'laboratory'].includes(state.account?.establishment.kind))) clinic.entered(); };
+const v360 = createV360Controller({ state, getBackend: () => backend, demo: () => ({ inventory: stock.repo(), sales: sales.repo(), finance: fin.repo(), purchasing: buy.repo() }), render });
+const entered = () => { if (route() === 'v360') { v360.entered(); controls.entered(true); } if (route() === 'offvisit') offvisit.entered(); if (route() === 'controls') controls.entered(); if (route() === 'home') controls.entered(true); subscribe.entered(route()); if (route() === 'places') places.entered(); if (route() === 'public') publicProfile.entered(); if (route() === 'security') security.entered(); if (route() === 'billing') billing.entered(); if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'home' && !['clinic', 'laboratory'].includes(state.account?.establishment.kind) && finPerms(state).see) fin.home(); if (route() === 'intel') intel.entered(); if (['patients', 'services', 'queue', 'appointments', 'rx', 'lab', 'vax', 'report', 'chronic', 'rxcode'].includes(route()) || (route() === 'home' && ['clinic', 'laboratory'].includes(state.account?.establishment.kind))) clinic.entered(); };
 // Chaje stock la ak vant yo (famasi ki konekte a, oswa done demonstrasyon yo)
 function openStock() {
-  state.controls = {}; stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset(); clinic.reset();
+  setInsidePharmacy(state.account?.pharmacy);
+  state.controls = {}; stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); v360.reset(); intel.reset(); clinic.reset();
   state.sub = segments().slice(1);
   Promise.all([stock.load(), sales.load()]).then(entered);
 }
@@ -262,8 +266,8 @@ async function authAction(action) {
     await clearContext().catch(() => {});
     if (state.account && state.user) await saveChronic(scopeOf(state), null).catch((e) => console.warn(e));
     if (state.account && state.user) await stock.forget(state.account.establishment.id, state.user.id);
-    closeScanner(); sales.forget(); stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset();
-    state.bn = null; state.pay = null; state.support = null;
+    closeScanner(); sales.forget(); stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); v360.reset(); intel.reset();
+    state.bn = null; state.pay = null; state.support = null; state.feedback = null;
     state.user = null; state.account = null; state.cart.clear(); state.team = []; state.pending = [];
     location.hash = '#/home';
     return showAuth('login');
@@ -360,12 +364,13 @@ document.addEventListener('click', (e) => {
 }, true);
 document.addEventListener('click', (event) => {
   const off = event.target.closest('[data-off]'); if (off) return offvisit.action(off.dataset.off, off.dataset.value);
-  const el = event.target.closest('[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-cl],[data-sec],[data-pub],[data-place],[data-ctl],[data-print],[data-bill],[data-sub],[data-darkmode],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],[data-legal-back],[data-reveal],.skip');
+  const el = event.target.closest('[data-v360],[data-stk],[data-sale],[data-buy],[data-scan],[data-fin],[data-intel],[data-cl],[data-sec],[data-pub],[data-place],[data-ctl],[data-print],[data-bill],[data-sub],[data-darkmode],[data-admin],[data-auth],[data-accept],[data-member],[data-revoke],[data-add],[data-dec],[data-clear],[data-cat],[data-low],[data-lang],[data-currency],[data-install],[data-legal-back],[data-reveal],.skip');
   if (!el) return;
   const d = el.dataset;
   if ('reveal' in d) { const i = el.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', String(show)); return; }
   if (el.classList.contains('skip')) { event.preventDefault(); $('#main').focus(); return; }
   if ('legalBack' in d) { if (legalFrom) history.back(); else location.hash = '#/'; return; }
+  if (d.v360) { v360.click(d.v360); return; }
   if (d.stk) { stock.click(d.stk, d.value); return; }
   if (d.sale) { sales.click(d.sale, d.value); return; }
   if (d.buy) { buy.click(d.buy, d.value); return; }
@@ -427,6 +432,7 @@ document.addEventListener('change', (e) => {
   sales.change(e.target);
   buy.change(e.target);
   scan.change(e.target);
+  if (e.target.matches?.('[data-fin-account]')) fin.account(e.target.value);
   subscribe.change(e.target);
   const form = e.target.closest?.('[data-form=establishment]');
   if (!form) return;

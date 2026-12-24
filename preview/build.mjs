@@ -18,8 +18,11 @@ for (const n of [64, 192]) {
 }
 // objè 3D yo: "public/art/${name}.webp" vin yon tablo done anndan paj la
 const ART = {};
-for (const n of ['famasi', 'klinik', 'sante', 'medikaman', 'laboratwa', 'vaksen', 'pasyan']) ART[n] = await uri(`public/art/${n}.webp`, 'image/webp');
+for (const n of ['famasi', 'klinik', 'sante', 'medikaman', 'laboratwa', 'vaksen', 'pasyan', 'o-lajan', 'o-revey', 'et-bwat-other']) ART[n] = await uri(`public/art/${n}.webp`, 'image/webp');
 js = `var BN_ART=${JSON.stringify(ART)};` + js.replace(/public\/art\/\$\{(\w+)\}\.webp/g, '${BN_ART[$1]}');
+const APP = {};
+for (const n of ['kapital', 'school']) APP[n] = await uri(`public/apps/${n}.webp`, 'image/webp');
+js = `var BN_APP=${JSON.stringify(APP)};` + js.replace(/public\/apps\/\$\{(\w+)\}\.webp/g, '${BN_APP[$1]}');
 await mkdir(new URL('preview/out/', root), { recursive: true });
 await writeFile(new URL('preview/out/bn-sante-apercu.html', root),
   `<meta charset="utf-8">

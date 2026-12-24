@@ -37,6 +37,7 @@ for (const [n, role] of [['cash', 'cashier'], ['cash2', 'cashier'], ['mgr', 'man
   const inv = await rpc('alice', 'invite_member', A, `${n}@test.ht`, role);
   await rpc(n, 'accept_invitation', inv);
 }
+for (const [w, id] of [['alice', A], ['bob', B]]) await rpc(w, 'set_cash_mode', id, 'register');   // tès sa yo verifye règ kès la
 const day = (n) => new Date(Date.now() - 5 * 36e5 + n * 864e5).toISOString().slice(0, 10);
 const product = (name, price = 500, extra = {}) => ({ name, category: 'pain', base_unit: 'tablèt', currency: 'HTG', min_stock: 0,
   units: [{ level: 'base', factor: 1, price_minor: price }, { level: 'box', factor: 10, price_minor: price * 9 }], ...extra });
@@ -362,4 +363,21 @@ test('mòd vann dirèk: san kès ouvè, sèvè a ouvri yon kès dirèk; mòd kè
   const s = await one(`select count(*)::int n, bool_and(is_direct) d from public.cash_sessions where establishment_id = $1 and opened_by = $2 and closed_at is null`, [A, U[u]]);
   assert.deepEqual(s, { n: 1, d: true });
   await rpc('alice', 'set_cash_mode', A, 'register');
+});
+
+test('0044: nouvo etablisman vann dirèk; yon moun ka ouvri yon vrè kès kanmenm, epi tounen vann dirèk', async () => {
+  const C = await rpc('phar', 'create_establishment', 'Famasi C', city);
+  const id = await rpc('phar', 'save_product', C, product('Krèm po', 700, { category: 'cosmetic' }));
+  await rpc('phar', 'stock_in', C, randomUUID(), { product_id: id, level: 'base', quantity: 9, lot_number: 'K1', expiry: day(300) });
+  const buy = () => sell('phar', cart([[id, 1]]), { ph: C });
+  const sess = async () => (await db.query('select is_direct d, closed_at is null o, counted from public.cash_sessions where establishment_id=$1 order by opened_at', [C])).rows;
+  await buy(); assert.deepEqual(await sess(), [{ d: true, o: true, counted: null }]);
+  await open('phar', 5000, C); await buy();
+  assert.deepEqual((await sess()).map((x) => [x.d, x.o]), [[true, false], [false, true]]);
+  await fails(open('phar', 5000, C), /BN:cash_already_open/);
+  const s = await one('select id from public.cash_sessions where establishment_id=$1 and closed_at is null', [C]);
+  const r = await rpc('phar', 'close_cash', C, randomUUID(), s.id, { HTG: 5700 }, null);
+  assert.equal(r.expected.HTG, 5700);
+  await buy(); assert.equal((await sess()).length, 3);
+  await fails(rpc('phar', 'save_product', C, product('X', 1, { category: 'zam' })), /check|invalid/);
 });

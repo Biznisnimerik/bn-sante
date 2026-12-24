@@ -9,6 +9,7 @@ import { seesControls } from './controls.js';
 import { seesChronic } from './chronic-views.js';
 import { seesRxCode } from './rx-code.js';
 import { seesPublic } from './public-profile.js';
+import { sees360 } from './v360.js';
 
 export function menu(s) {
   const kind = s.account?.establishment.kind, role = s.account?.role || 'owner';
@@ -17,16 +18,20 @@ export function menu(s) {
   return [
     { title: t(clinic ? 'menu.care' : lab ? 'menu.lab' : 'menu.pharmacy'), items: [
       ...item(true, 'home', lab ? 'flask' : 'home', 'nav.home'),
+      ...item(sees360(s), 'v360', 'chart', 'v360.title', 'v360.tile'),
       ...item(clinic && cl('patient.view'), 'queue', 'clock', 'nav.queue'),
       ...item(care && cl('patient.view'), 'patients', 'users', 'nav.patients'),
       ...item(seesOffVisit(s), 'offvisit', 'note', 'off.title', 'off.tile'),
       ...item(clinic && cl('patient.view'), 'appointments', 'calendar', 'nav.appointments'),
       ...item(clinic && seesChronic(s), 'chronic', 'pulse', 'chr.title', 'chr.tile'),
       ...item(clinic && (cl('lab.write') || cl('lab.manage')), 'lab', 'flask', 'lab.screen', 'lab.moreHelp'),
-      ...item(clinic && cl('rx.dispense'), 'rx', 'rx', 'rx.queue', 'rx.moreHelp'),
       ...item(clinic && (cl('vaccine.view') || cl('vaccine.manage')), 'vax', 'syringe', 'vax.screen', 'vax.moreHelp'),
       ...item(!care, 'sell', 'cart', 'nav.sell'),
       ...item(seesRxCode(s), 'rxcode', 'rx', 'rxc.title', 'rxc.tile')] },
+    // Famasi ki anndan klinik la: òdonans doktè yo, vant dirèk, menm stock ak menm kontablite
+    { title: t('menu.inside'), items: clinic ? [
+      ...item(cl('rx.dispense'), 'rx', 'rx', 'rx.queue', 'rx.moreHelp'),
+      ...item(may('sales.create'), 'sell', 'cart', 'nav.sell', 'inside.sellHelp')] : [] },
     { title: t('menu.stock'), items: [
       ...item(may('stock.view'), 'stock', 'stock', 'nav.stock', lab ? 'cat.reagent' : clinic ? 'home.qStock' : ''),
       ...item(may('purchasing.manage') && may('costs.view'), 'buy', 'receipt', 'mod.buy', 'more.buyHelp'),
@@ -41,6 +46,7 @@ export function menu(s) {
       ...item(seesLetterhead(s), 'letterhead', 'receipt', 'sheet.title', 'sheet.subtitle'),
       ...item(seesPublic(s), 'public', 'building', 'pub.title', 'pub.subtitle'),
       ...item(s.account && may('support.chat'), 'support', 'chat', 'sup.title', 'sup.moreHelp'),
+      ...item(s.account, 'feedback', 'note', 'fb.title', 'fb.tile'),
       ...item(s.account, 'security', 'lock', 'sec.title', 'sec.moreHelp')] },
     { title: t('menu.public'), items: [
       ...item(true, 'jwenn', 'pin', 'find.title', 'find.lead'),

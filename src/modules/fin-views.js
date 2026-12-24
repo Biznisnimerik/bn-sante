@@ -1,4 +1,4 @@
-// Ekran Faz 5C: rapò finansye (ESTIMASYON) ak depans.
+// Finans: rezime, depans, epi kontablite a (acc.js).
 import { html, raw } from '../core/html.js';
 import { t, curName } from '../core/i18n.js';
 import { formatMoney } from '../core/money.js';
@@ -6,6 +6,7 @@ import { can } from '../core/permissions.js';
 import { valuation } from '../core/inventory.js';
 import { PERIODS, groupDaily, marginPct } from '../core/finance.js';
 import { icon } from '../design/icons.js';
+import { TABS, tabBar, accBody } from './acc.js';
 import { appbar, longDate, statusline, skeleton } from './ui.js';
 
 export const finPerms = (s) => {
@@ -23,6 +24,7 @@ const select = (name, label, options, current = '') =>
 
 const page = (s, title, body, back = '#/more') => html`${appbar(s, title, s.account?.establishment.name || t('demo.badge'), back)}<div class="content">
   ${statusline(s)}
+  ${finPerms(s).see ? tabBar(s) : ''}
   ${s.fin.readOnly ? html`<p class="notice">${t(s.online ? 'inv.readOnly' : 'sale.needOnline')}</p>` : ''}
   ${s.fin.error ? html`<p class="notice danger" role="alert">${t(s.fin.error)}</p>` : ''}
   ${body}</div>`;
@@ -43,6 +45,11 @@ export function weekChart(s) {
 }
 const row = (label, value, cls = '') => html`<li class="row ${cls}"><span class="grow">${label}</span><b class="price">${value}</b></li>`;
 
+const rangeForm = (r) => html`<form class="card panel formgrid" data-form="fin:range" novalidate>
+      <label class="field">${t('fin.from')}<input type="date" name="from" value="${r.from || ''}" required></label>
+      <label class="field">${t('fin.to')}<input type="date" name="to" value="${r.to || ''}" required></label>
+      <button class="btn ghost">${t('fin.show')}</button></form>`;
+
 function report(s) {
   const f = s.fin, r = f.data, margin = marginPct(r);
   const val = s.inv.data ? valuation(s.inv.data.products) : null;
@@ -51,11 +58,7 @@ function report(s) {
   const collected = Object.entries(r.collected || {});
   return page(s, t('fin.title'), html`
     ${periodBar(s)}
-    <form class="card panel formgrid" data-form="fin:range" novalidate>
-      <label class="field">${t('fin.from')}<input type="date" name="from" value="${r.from}" required></label>
-      <label class="field">${t('fin.to')}<input type="date" name="to" value="${r.to}" required></label>
-      <button class="btn ghost">${t('fin.show')}</button></form>
-    <p class="notice">${t('fin.estimate')}</p>
+    ${rangeForm(r)}
     <section class="card summary"><div class="value"><h2>${t('fin.net')}</h2><p class="bignum ${r.net_minor < 0 ? 'neg' : ''}">${G(r.net_minor)}</p>
       <p class="meta">${day(r.from)} – ${day(r.to)} · ${t('fin.salesCount', { n: r.sales_count })}</p></div></section>
     ${r.unknown_cost_lines ? html`<p class="notice" role="status">${t('fin.unknownCost', { n: r.unknown_cost_lines })}</p>` : ''}
@@ -75,7 +78,6 @@ function report(s) {
     <section class="card panel"><h2 class="h2">${t('fin.stockValue')}</h2>
       ${val && Object.keys(val.totals).length ? html`<ul class="list">${Object.entries(val.totals).map(([c, v]) => row(curName(c), formatMoney(v, c)))}</ul>` : html`<p class="meta">${t('fin.noStockValue')}</p>`}
       ${val?.uncosted ? html`<p class="meta">${t('fin.uncosted', { n: val.uncosted })}</p>` : ''}</section>
-    <a class="btn block" href="#/fin/expenses">${icon('plus')} ${t('fin.expensesLink')}</a>
 `);
 }
 
@@ -108,6 +110,7 @@ export function finScreen(s) {
   const perms = finPerms(s);
   if (!perms.see) return page(s, t('fin.title'), html`<p class="card empty">${t('fin.noRight')}</p>`);
   const f = s.fin;
+  if (TABS.includes(s.sub[0])) return page(s, t('fin.title'), html`${s.sub[0] === 'books' ? '' : html`${periodBar(s)}${rangeForm(f.acc.over || f)}`}${accBody(s, perms)}`);
   if (!f.data) return page(s, t('fin.title'), f.loadError ? html`<section class="card panel"><p class="notice danger" role="alert">${t(f.loadError)}</p><button class="btn" data-fin="reload">${t('auth.retry')}</button></section>` : skeleton(4));
   return s.sub[0] === 'expenses' ? expenses(s) : report(s);
 }

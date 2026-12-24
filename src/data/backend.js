@@ -116,7 +116,7 @@ export function createBackend(client) {
       await client.auth.refreshSession().catch(() => {});
     },
     async memberships(userId) {
-      return check(await client.from('memberships').select('role, is_clinician, establishment:establishments(id,name,kind,verification,address,phone,city:cities(name))')
+      return check(await client.from('memberships').select('role, is_clinician, in_pharmacy, establishment:establishments(id,name,kind,verification,address,phone,city:cities(name))')
         .eq('user_id', userId).eq('is_active', true));
     },
     inventory: {
@@ -172,6 +172,16 @@ export function createBackend(client) {
       voidExpense: (id, op, expense, reason) => rpc('void_expense', { p_establishment: id, p_op: op, p_expense: expense, p_reason: reason }),
       listExpenses: (id, from, to) => rpc('list_expenses', { p_establishment: id, p_from: from, p_to: to }),
       report: (id, from, to) => rpc('finance_report', { p_establishment: id, p_from: from, p_to: to }),
+      accounting: {
+        overview: (id, from, to) => rpc('acc_overview', { p_establishment: id, p_from: from, p_to: to }),
+        journal: (id, from, to, account = null, offset = 0, limit = 100) => rpc('acc_journal', { p_establishment: id, p_from: from, p_to: to, p_account: account, p_offset: offset, p_limit: limit }),
+        addEntry: (id, op, entry) => rpc('acc_add_entry', { p_establishment: id, p_op: op, p_entry: entry }),
+        reverseEntry: (id, op, entry, reason) => rpc('acc_reverse_entry', { p_establishment: id, p_op: op, p_entry: entry, p_reason: reason }),
+        saveAccount: (id, a) => rpc('acc_save_account', { p_establishment: id, p_key: a.key, p_code: a.code, p_name: a.name, p_type: a.type }),
+        saveYear: (id, month) => rpc('acc_save_year', { p_establishment: id, p_month: month }),
+        close: (id, closing, to) => rpc('acc_close', { p_establishment: id, p_id: closing, p_to: to }),
+        reopen: (id, closing, reason) => rpc('acc_reopen', { p_establishment: id, p_id: closing, p_reason: reason }),
+      },
     },
     intelligence: {
       history: (id, days) => rpc('demand_history', { p_establishment: id, p_days: days }),
@@ -183,6 +193,7 @@ export function createBackend(client) {
       setup: (id) => rpc('clinic_setup', { p_establishment: id }),
       saveDepartment: (id, x) => rpc('save_department', { p_establishment: id, p_id: x.id || null, p_name: x.name, p_active: x.active }),
       saveService: (id, x) => rpc('save_service', { p_establishment: id, p_id: x.id || null, p_name: x.name, p_department: x.department, p_price_minor: x.price, p_currency: x.currency, p_active: x.active }),
+      setPharmacy: (id, user, on) => rpc('set_pharmacy_member', { p_establishment: id, p_user: user, p_on: on }),
       setClinician: (id, user, on) => rpc('set_clinician', { p_establishment: id, p_user: user, p_on: on }),
       queue: (id) => rpc('queue_today', { p_establishment: id }),
       checkIn: (id, op, patient, x = {}) => rpc('check_in', { p_establishment: id, p_op: op, p_patient: patient, p_service: x.service || null, p_appointment: x.appointment || null, p_emergency: Boolean(x.emergency) }),
@@ -288,6 +299,7 @@ export function createBackend(client) {
       qrUrl: (path) => (path ? client.storage.from('pay-qr').getPublicUrl(path).data.publicUrl : ''),
       status: (id) => rpc('support_status', { p_establishment: id }),
       thread: (id) => rpc('support_thread', { p_establishment: id }),
+      feedback: (id, kind, body) => rpc('feedback_send', { p_establishment: id, p_kind: kind, p_body: body }),
       send: (id, body) => rpc('support_send', { p_establishment: id, p_body: body }),
     },
     admin: {
