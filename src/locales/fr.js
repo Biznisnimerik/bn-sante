@@ -656,6 +656,8 @@ export default {
   "feature.branches": "Plusieurs succursales",
   "feature.custom": "Limites et fonctions selon vos besoins",
   "more.account": "Mon compte",
+  "more.teamHelp": "Les personnes et leurs droits",
+  "more.plansHelp": "Votre abonnement et les prix",
   "more.team": "Gérer l’équipe",
   "more.plans": "Voir les formules",
   "onboard.department": "Département",

@@ -39,20 +39,25 @@ export function home(s) {
 
 
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
-export const more = (s) => html`${appbar(s, t('more.title'), 'BN Santé, BizNimerik')}<div class="content">
-  ${statusline(s)}${menu(s).map((g) => html`<section class="menu-group"><h2>${g.title}</h2><ul>${g.items.filter((x) => x.route !== 'home').map((x) => html`<li><a href="#/${x.route}">${icon(x.icon)}<span class="grow block"><b class="name">${x.label}</b>${x.route === 'support' && s.bn?.unread ? html` <span class="adm-count">${s.bn.unread}</span>` : ''}${x.help ? html`<span class="meta block">${x.help}</span>` : ''}</span>${icon('chevron')}</a></li>`)}</ul></section>`)}<div class="two">
-  <section class="card panel"><h2 class="h2">${t('more.account')}</h2>${s.account ? html`<p><b>${s.account.establishment.name}</b></p><p class="meta wrapword">${s.user.email}, ${t(`role.${s.account.role}`)}</p>${planBadge(s)}` : ''}
-    <a class="btn" href="#/team">${t('more.team')}</a><a class="btn ghost" href="#/plans">${t('more.plans')}</a>
-    <button class="btn ghost" data-auth="${s.account ? 'logout' : 'login'}">${t(s.account ? 'auth.logout' : 'auth.login')}</button></section>
-  <section class="card panel"><h2 class="h2">${t('more.language')}</h2><div class="segment">${LANGS.map(([c, n]) => html`<button data-lang="${c}" lang="${c}" aria-pressed="${String(getLang() === c)}">${n}</button>`)}</div>
-    <h2 class="h2">${t('more.currency')}</h2><div class="segment">${CURRENCY_ORDER.map((c) => html`<button data-currency="${c}" aria-pressed="${String(s.currency === c)}">${curName(c)}</button>`)}</div></section>
-  <section class="card panel"><h2 class="h2">${t('more.rates')}</h2><p class="meta">${t('more.rateHelp')}</p>
-    ${['USD', 'DOP'].map((c) => html`<p>${t('more.rateLabel', { c: curName(c) })}: <b>${s.rates[c] ? rateToString(s.rates[c]) : t('more.noRate')}</b></p>`)}
-    ${can(s.account?.role || 'owner', 'sales.approve') ? html`<a class="btn" href="#/sell/settings">${t('sale.settings')}</a>` : ''}</section>
-  <section class="card panel"><h2 class="h2">${t('more.device')}</h2><p class="meta">${t('more.installHelp')}</p>
-    ${s.canInstall ? html`<button class="btn" data-install>${t('more.install')}</button>` : ''}<p class="meta">${t('sync.local')}</p></section>
-  <section class="card panel"><h2 class="h2">${t('legal.title')}</h2><p class="meta">${t('legal.help')}</p>
-    <a class="btn ghost" href="#/legal/privacy">${t('legal.privacy')}</a><a class="btn ghost" href="#/legal/terms">${t('legal.terms')}</a></section>
-  <section class="card panel about"><img src="public/icons/icon-64.png" alt="" width="48" height="48"><h2 class="h2">BN Santé</h2>
-    <p>${t('more.developedBy')}</p><a class="btn ghost" href="https://biznimerik.com" target="_blank" rel="noopener noreferrer">biznimerik.com</a></section>
-  </div></div>`;
+// Paramèt: paj sa yo rete nan griy « Kont ak reglaj » la, pa nan gwoup travay yo
+const SETTINGS = ['places', 'letterhead', 'public', 'support', 'security'];
+const setTile = (s, x) => html`<li class="set-li"><a class="card tile" href="#/${x.route}"><span class="tile-ico">${icon(x.icon)}</span><b>${x.label}</b>${x.route === 'support' && s.bn?.unread ? html`<span class="badge">${s.bn.unread}</span>` : ''}${x.help ? html`<span class="meta">${x.help}</span>` : ''}</a></li>`;
+const setGrid = (s, title, items, cls = '') => (items.length ? html`<section class="${cls}"><h2 class="set-title">${title}</h2><ul class="set-grid">${items.map((x) => setTile(s, x))}</ul></section>` : '');
+export function more(s) {
+  const groups = menu(s), all = groups.flatMap((g) => g.items), a = s.account;
+  const settings = [{ route: 'team', icon: 'users', label: t('more.team'), help: t('more.teamHelp') }, { route: 'plans', icon: 'wallet', label: t('more.plans'), help: t('more.plansHelp') },
+    ...(can(a?.role || 'owner', 'sales.approve') ? [{ route: 'sell/settings', icon: 'dollar', label: t('sale.settings'), help: t('more.rates') }] : []),
+    ...SETTINGS.flatMap((r) => all.filter((x) => x.route === r))];
+  return html`${appbar(s, t('more.title'), 'BN Santé, BizNimerik')}<div class="content">
+  ${statusline(s)}
+  <section class="card panel set-me">${a ? html`<div><h2 class="h2">${a.establishment.name}</h2><p class="meta wrapword">${s.user.email}, ${t(`role.${a.role}`)}</p></div>` : html`<h2 class="h2">${t('more.account')}</h2>`}
+    <button class="btn ghost" data-auth="${a ? 'logout' : 'login'}">${t(a ? 'auth.logout' : 'auth.login')}</button></section>
+  ${groups.map((g) => setGrid(s, g.title, g.items.filter((x) => x.route !== 'home' && !SETTINGS.includes(x.route)), 'set-phone'))}
+  ${setGrid(s, t('menu.settings'), settings)}
+  <section class="card panel set-prefs"><div><h2 class="h2">${t('more.language')}</h2><div class="segment">${LANGS.map(([c, n]) => html`<button data-lang="${c}" lang="${c}" aria-pressed="${String(getLang() === c)}">${n}</button>`)}</div></div>
+    <div><h2 class="h2">${t('more.currency')}</h2><div class="segment">${CURRENCY_ORDER.map((c) => html`<button data-currency="${c}" aria-pressed="${String(s.currency === c)}">${curName(c)}</button>`)}</div>
+      <p class="meta">${['USD', 'DOP'].map((c) => html`<span class="block">${t('more.rateLabel', { c: curName(c) })}: <b>${s.rates[c] ? rateToString(s.rates[c]) : t('more.noRate')}</b></span>`)}</p></div></section>
+  <section class="card panel set-about"><img src="public/icons/icon-64.png" alt="" width="40" height="40"><p class="grow"><b class="block">BN Santé</b><span class="meta">${t('more.developedBy')}</span></p>
+    <nav aria-label="${t('legal.title')}"><a class="link" href="#/legal/privacy">${t('legal.privacy')}</a><a class="link" href="#/legal/terms">${t('legal.terms')}</a><a class="link" href="https://biznimerik.com" target="_blank" rel="noopener noreferrer">biznimerik.com</a></nav>
+    ${s.canInstall ? html`<button class="btn" data-install>${t('more.install')}</button>` : html`<p class="meta set-wide">${t('more.installHelp')}</p>`}${a ? '' : html`<p class="meta set-wide">${t('sync.local')}</p>`}</section></div>`;
+}

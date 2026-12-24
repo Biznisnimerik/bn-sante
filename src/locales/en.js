@@ -656,6 +656,8 @@ export default {
   "feature.branches": "Multiple branches",
   "feature.custom": "Limits and features to fit your needs",
   "more.account": "My account",
+  "more.teamHelp": "People and what they can do",
+  "more.plansHelp": "Your subscription and prices",
   "more.team": "Manage team",
   "more.plans": "See plans",
   "onboard.department": "Department",

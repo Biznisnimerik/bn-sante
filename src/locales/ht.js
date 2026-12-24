@@ -656,6 +656,8 @@ export default {
   "feature.branches": "Plizyè siksisal",
   "feature.custom": "Limit ak fonksyon selon bezwen w",
   "more.account": "Kont mwen",
+  "more.teamHelp": "Moun ki travay la ak dwa yo",
+  "more.plansHelp": "Abònman ou ak pri yo",
   "more.team": "Jere ekip la",
   "more.plans": "Wè plan yo",
   "onboard.department": "Depatman",
