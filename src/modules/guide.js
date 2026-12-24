@@ -76,6 +76,13 @@ export function guideBar(s) {
   const on = here.startsWith(x.href), can = on && !STEPS.find(([id]) => id === x.id)[4] || on && memo(s).base.includes(x.id);
   return html`<div class="card gd-bar-top"><span class="tile-ico">${icon(x.icon)}</span><div class="grow"><span class="meta block">${t('guide.gateShort')}</span><b>${t(`guide.${x.id}`)}</b>${on ? how(x.id) : ''}</div>${can ? html`<button type="button" class="btn" data-guide="${x.id}">${t('guide.mark')}</button>` : on ? '' : html`<a class="btn" href="${x.href}">${t('guide.go')}</a>`}</div>`;
 }
+/** Etap limyè a dwe swiv kounye a (tour.js): etap obligatwa a, oswa paj moun nan fèk dekouvri a. */
+export function activeStep(s) {
+  const x = firstStep(s), here = location.hash;
+  if (x) return here === '#/guide' ? null : { ...x, forced: true };
+  const m = memo(s), base = here.replace(/^(#\/sell)\/pay$/, '$1').replace(/^(#\/patients)\/p\/.*/, '$1');
+  return guideSteps(s).find((y) => y.href === base && !y.done && !m.seen?.includes(y.id)) || null;
+}
 const bar = (n, all) => html`<progress class="gd-bar" max="${all}" value="${n}" aria-label="${t('guide.progress', { n, all })}"></progress>`;
 
 /** Kat sou akèy la: pwochen etap la sèlman. Li disparèt lè tout fini oswa lè moun nan kache l. */

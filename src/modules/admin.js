@@ -152,8 +152,8 @@ function list(a) {
       <ul class="list adm-list">${a.rows.map((p) => html`<li><button class="card row adm-row" data-admin="open" data-value="${p.id}">
         <span class="adm-avatar ${p.kind === 'clinic' ? 'clinic' : ''}">${icon(p.kind === 'clinic' ? 'stetho' : 'medicines')}</span>
         <span class="grow"><b>${p.name}</b><span class="meta">${t(`kind.${p.kind || 'pharmacy'}`)} · ${place(p)}</span><span class="meta wrapword">${p.owner_email}</span><span class="meta">${subscription(p)}</span></span>${badge(p.verification)}</button></li>`)}</ul>
-      <div class="pager"><button class="btn ghost" data-admin="page" data-value="${a.offset - PAGE}" ${raw(a.offset ? '' : 'disabled')}>${t('admin.prev')}</button>
-        <button class="btn ghost" data-admin="page" data-value="${a.offset + PAGE}" ${raw(a.offset + PAGE < total ? '' : 'disabled')}>${t('admin.next')}</button></div>`
+      ${total > PAGE ? html`<div class="pager"><button class="btn ghost" data-admin="page" data-value="${a.offset - PAGE}" ${raw(a.offset ? '' : 'disabled')}>${t('admin.prev')}</button>
+        <button class="btn ghost" data-admin="page" data-value="${a.offset + PAGE}" ${raw(a.offset + PAGE < total ? '' : 'disabled')}>${t('admin.next')}</button></div>` : ''}`
       : a.error ? '' : html`<p class="card empty">${t('adm.empty')}</p>`}`;
 }
 
@@ -244,13 +244,13 @@ function planEditor(a) {
   return html`${KINDS.filter((k) => a.plans.some((p) => p.kind === k.code)).map((k) => html`<section class="card adm-panel"><h2 class="adm-h">${icon('layers')}${t(`kind.${k.code}`)}</h2><div class="plan-grid">
     ${plansFor(a.plans.map((p) => ({ ...p, is_active: true })), k.code).map((pl) => {
       const real = a.plans.find((p) => p.code === pl.code), m = monthPrice(real);
-      return html`<form class="plan-edit" data-form="adminPlan:${pl.code}"><h3>${planName(pl.code)}</h3>
+      return html`<details class="adm-fold"><summary><b class="grow">${planName(pl.code)}</b><span class="meta">${m ? `${htg(m)} / ${t('sub.month')}` : ''}</span></summary><form class="plan-edit" data-form="adminPlan:${pl.code}">
         <label class="field">${t('admin.planName')}<input name="name" required minlength="2" maxlength="40" value="${real.name}"></label>
         ${['free', 'custom'].includes(real.tier) ? '' : html`<label class="field">${t('admin.planPrice')}<input name="month" type="number" inputmode="numeric" required min="1" max="1000000" step="1" value="${m ? m / 100 : ''}"></label>
           ${m ? html`<p class="meta">${CYCLES.slice(1).map((c) => `${t(`admin.cycle.${c}`)}: ${htg(planAmount(m, c))}`).join(' · ')}</p>` : ''}`}
         ${real.tier === 'custom' ? '' : html`<label class="field">${t('admin.planUsers')}<input name="max" type="number" inputmode="numeric" required min="1" max="100000" step="1" value="${real.max_members ?? ''}"></label>`}
         ${real.tier === 'free' ? '' : html`<label class="check"><input type="checkbox" name="active" ${raw(real.is_active ? 'checked' : '')}> ${t('admin.planActive')}</label>`}
-        <button class="btn" ${dis(a)}>${t('admin.save')}</button></form>`;
+        <button class="btn" ${dis(a)}>${t('admin.save')}</button></form></details>`;
     })}</div></section>`)}<p class="meta">${t('admin.planHelp')}</p>`;
 }
 
@@ -264,8 +264,8 @@ function methods(a, qrUrl) {
       ${s.usd_rate ? html`<p class="adm-rate-now"><b>1 $ = ${Number(s.usd_rate).toFixed(2)} G</b><span class="meta">${t('adm.rateOf', { d: day(s.usd_rate_date) })}</span></p>` : html`<p class="notice">${t('adm.rateMissing')}</p>`}
       <form class="adm-inline" data-form="adminRate"><label class="field grow">${t('adm.rateValue')}<input name="rate" type="number" inputmode="decimal" min="50" max="1000" step="0.0001" required value="${s.usd_rate ?? ''}"></label>
         <label class="field grow">${t('adm.rateDate')}<input name="date" type="date" required max="${today}" value="${s.usd_rate_date || today}"></label><button class="btn" ${dis(a)}>${t('admin.save')}</button></form></section>
-    <div class="adm-methods">${s.methods.map((m) => html`<section class="card adm-panel adm-method ${m.active ? 'on' : ''}">
-      <div class="section-head"><h2 class="adm-h">${icon(m.currency === 'USD' ? 'dollar' : 'phone')}${m.label}</h2><span class="tag ${m.active ? 'ok' : ''}">${m.currency} · ${t(m.active ? 'adm.m.on' : 'adm.m.off')}</span></div>
+    <div class="adm-methods">${s.methods.map((m) => html`<details class="card adm-fold adm-method ${m.active ? 'on' : ''}">
+      <summary><h2 class="adm-h">${icon(m.currency === 'USD' ? 'dollar' : 'phone')}${m.label}</h2><span class="tag ${m.active ? 'ok' : ''}">${m.currency} · ${t(m.active ? 'adm.m.on' : 'adm.m.off')}</span></summary>
       <form class="stack" data-form="adminMethod:${m.code}">
         <label class="check"><input type="checkbox" name="active" ${raw(m.active ? 'checked' : '')}> ${t('adm.m.active')}</label>
         ${KIND_FOR[m.code].length > 1 ? html`<label class="field">${t('adm.m.kind')}<select name="kind">${KIND_FOR[m.code].map((k) => option(k, t(`adm.m.kind.${k}`), m.account_kind))}</select></label>` : html`<input type="hidden" name="kind" value="${KIND_FOR[m.code][0]}">`}
@@ -279,7 +279,7 @@ function methods(a, qrUrl) {
           <input name="qr" type="file" accept="image/png,image/jpeg,image/webp" aria-label="${t('adm.m.qr')}">
           <div class="actions"><button class="btn ghost small" ${dis(a)}>${icon('upload')} ${t('adm.m.qrUpload')}</button>
           ${m.qr_path ? html`<button class="btn ghost small" name="remove" value="1" formnovalidate ${dis(a)}>${icon('trash')} ${t('adm.m.qrRemove')}</button>` : ''}</div></div></form>
-    </section>`)}</div>`;
+    </details>`)}</div>`;
 }
 
 // ---------- Admin yo ----------
@@ -345,10 +345,15 @@ function side(a) {
       <button type="button" class="adm-link" data-auth="logout">${icon('logout')}<span>${t('auth.logout')}</span></button></div></aside>`;
 }
 
+/** Ba anba sou telefòn: 4 paj admin nan louvri chak jou yo, ak meni an pou rès la. */
+const TABS = ['dash', 'pay', 'est', 'inbox'];
+const tabs = (a) => html`<nav class="adm-tabs" aria-label="${t('admin.title')}">${SECTIONS.flatMap(([, items]) => items).filter(([k]) => TABS.includes(k)).map(([k, ic]) => html`<button type="button" data-admin="go" data-value="${k}" ${raw(a.sec === k ? 'aria-current="page"' : '')}>${icon(ic)}<span>${t(`adm.nav.${k}`)}</span>${count(a, k) ? html`<b class="adm-count">${count(a, k)}</b>` : ''}</button>`)}
+  <button type="button" data-admin="menu" aria-controls="adm-side" aria-expanded="${String(Boolean(a.menu))}" ${raw(TABS.includes(a.sec) ? '' : 'aria-current="page"')}>${icon('menu')}<span>${t('nav.more')}</span></button></nav>`;
+
 export const adminScreen = (a, preview, qrUrl = () => '') => html`<div class="adm ${a.menu ? 'open' : ''}">
   ${side(a)}${a.menu ? html`<div class="adm-scrim" data-admin="menu" role="presentation"></div>` : ''}
   <div class="adm-main">
     <header class="adm-top"><button type="button" class="iconbtn adm-menu" data-admin="menu" aria-label="${t('adm.menu')}" aria-controls="adm-side" aria-expanded="${String(Boolean(a.menu))}">${icon('menu')}</button>
       <div class="grow"><h1 tabindex="-1">${t(`adm.nav.${a.sec}`)}</h1>${a.stats ? html`<p class="sub">${t('adm.updated', { t: when(a.stats.generated_at) })}</p>` : ''}</div>
       ${themeButton()}<button type="button" class="iconbtn ${a.loadingAll ? 'spin' : ''}" data-admin="refresh" aria-label="${t('adm.refresh')}" title="${t('adm.refresh')}">${icon('refresh')}</button></header>
-    <div class="adm-body">${preview ? html`<p class="notice">${t('preview.admin')}</p>` : ''}${note(a)}${body(a, qrUrl)}</div></div></div>`;
+    <div class="adm-body">${preview ? html`<p class="notice">${t('preview.admin')}</p>` : ''}${note(a)}${body(a, qrUrl)}</div></div>${tabs(a)}</div>`;

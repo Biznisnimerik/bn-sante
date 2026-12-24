@@ -14,6 +14,7 @@ import { createSalesController } from './modules/sales-controller.js';
 import { buyScreen } from './modules/buy-views.js';
 import { createBuyController } from './modules/buy-controller.js';
 import { createScanController } from './modules/scan-controller.js';
+import { createTour } from './modules/tour.js';
 import { guideScreen, guideBar, createGuideController } from './modules/guide.js';
 import { v360Screen, createV360Controller } from './modules/v360.js';
 import { finScreen, finPerms } from './modules/fin-views.js';
@@ -183,6 +184,7 @@ const letterhead = createLetterheadController({ state, getBackend: () => backend
 const controls = createControlsController({ state, getBackend: () => backend, render, toast, queued: () => sales.refreshQueue() });
 const offvisit = createOffVisitController({ state, render, toast, queued: async () => { await sales.refreshQueue(); await sales.sync(); } });
 const guide = createGuideController({ state, render });
+createTour({ state });
 const v360 = createV360Controller({ state, getBackend: () => backend, demo: () => ({ inventory: stock.repo(), sales: sales.repo(), finance: fin.repo(), purchasing: buy.repo() }), render });
 const entered = () => { if (route() === 'v360') { v360.entered(); controls.entered(true); } if (route() === 'offvisit') offvisit.entered(); if (route() === 'controls') controls.entered(); if (route() === 'home') controls.entered(true); subscribe.entered(route()); if (route() === 'places') places.entered(); if (route() === 'public') publicProfile.entered(); if (route() === 'security') security.entered(); if (route() === 'billing') billing.entered(); if (route() === 'plans') loadPlans(); if (route() === 'stock') stock.entered(); if (route() === 'sell') sales.entered(); if (route() === 'buy') buy.entered(); if (route() === 'fin') fin.entered(); if (route() === 'home' && !['clinic', 'laboratory'].includes(state.account?.establishment.kind) && finPerms(state).see) fin.home(); if (route() === 'intel') intel.entered(); if (['patients', 'services', 'queue', 'appointments', 'rx', 'lab', 'vax', 'report', 'chronic', 'rxcode'].includes(route()) || (route() === 'home' && ['clinic', 'laboratory'].includes(state.account?.establishment.kind))) clinic.entered(); };
 // Chaje stock la ak vant yo (famasi ki konekte a, oswa done demonstrasyon yo)
