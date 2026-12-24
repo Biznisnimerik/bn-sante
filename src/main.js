@@ -26,6 +26,7 @@ import { createAdminController } from './modules/admin-controller.js';
 import { loadContext, clearContext } from './data/session.js';
 import { patientsScreen, servicesScreen } from './modules/clinic-views.js';
 import { queueScreen, appointmentsScreen } from './modules/care-views.js';
+import { saveChronic, scopeOf } from './data/offline-sales.js';
 import { createClinicController } from './modules/clinic-controller.js';
 import { mountCaptcha, captchaToken, resetCaptcha } from './modules/captcha.js';
 import { legalScreen } from './modules/legal-views.js';
@@ -159,7 +160,7 @@ const buy = createBuyController({ state, getBackend: () => backend, stock, rende
 const scan = createScanController({ state, buy, stock, render });
 const fin = createFinController({ state, getBackend: () => backend, stock, sales, render, toast });
 const intel = createIntelController({ state, getBackend: () => backend, stock, sales, render });
-const clinic = createClinicController({ addUnit: (key) => sales.addUnit(key), state, getBackend: () => backend, render, toast, t });
+const clinic = createClinicController({ addUnit: (key) => sales.addUnit(key), queued: async () => { await sales.refreshQueue(); await sales.sync(); }, state, getBackend: () => backend, render, toast, t });
 const security = createSecurityController({ state, getBackend: () => backend, render, toast });
 const billing = createBillingController({ state, getBackend: () => backend, render, toast, clinicApi: () => clinic.api() });
 const publicProfile = createPublicController({ state, getBackend: () => backend, render, toast });
@@ -249,6 +250,7 @@ async function authAction(action) {
     // Nou pa efase baz famasi a: li ka gen operasyon ki poko senkronize.
     try { await backend.signOut(); } catch (err) { console.warn(err); }
     await clearContext().catch(() => {});
+    if (state.account && state.user) await saveChronic(scopeOf(state), null).catch((e) => console.warn(e));
     if (state.account && state.user) await stock.forget(state.account.establishment.id, state.user.id);
     closeScanner(); sales.forget(); stock.reset(); sales.reset(); buy.reset(); scan.reset(); fin.reset(); intel.reset();
     state.bn = null; state.pay = null; state.support = null;
@@ -400,7 +402,7 @@ document.addEventListener('click', (event) => {
   else if ('install' in d && installEvent) { installEvent.prompt(); installEvent = null; state.canInstall = false; render(); }
 });
 document.addEventListener('input', (e) => {
-  e.target.closest?.('[data-form^="stk:"], [data-form^="buy:"], [data-form^="fin:"], [data-form^="sale:"]:not([data-form="sale:find"]), [data-form="cl:rx"], [data-form="off:visit"]')?.setAttribute('data-dirty', '');
+  e.target.closest?.('[data-form^="stk:"], [data-form^="buy:"], [data-form^="fin:"], [data-form^="sale:"]:not([data-form="sale:find"]), [data-form="cl:rx"], [data-form="cl:chronicCheck"], [data-form="off:visit"]')?.setAttribute('data-dirty', '');
   // Chèche nan yon lis kaz (tès lab): kache sa ki pa koresponn, san re-desine
   if (e.target.matches?.('[data-filter]')) { const q = e.target.value.trim().toLowerCase(); e.target.closest('fieldset').querySelectorAll('label.check').forEach((l) => { l.hidden = Boolean(q) && !l.textContent.toLowerCase().includes(q) && !l.querySelector('input').checked; }); }
   stock.input(e.target);

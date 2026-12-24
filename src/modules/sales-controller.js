@@ -179,16 +179,17 @@ export function createSalesController({ state, getBackend, stock, render, toast 
       await refreshQueue();
       if (!state.queue.pending) return;
       const b = getBackend();
-      await syncNow({ syncOffline: (...a) => b.sales.syncOffline(...a), readTemp: (...a) => b.controls.read(...a), syncVisit: (...a) => b.clinic.syncVisit(...a) }, scope(), () => { applied++; }, pid());
+      await syncNow({ syncOffline: (...a) => b.sales.syncOffline(...a), readTemp: (...a) => b.controls.read(...a), syncVisit: (...a) => b.clinic.syncVisit(...a), addCheck: (...a) => b.clinic.addChronicCheck(...a) }, scope(), () => { applied++; }, pid());
     } catch (err) { console.warn('sync', err); }
     finally { syncing = false; }
     await refreshQueue();
-    if (applied) { window.dispatchEvent(new Event('bn:synced')); await reloadAll(); toast(t('sync.done', { n: applied }), null, 'ok'); }
+    window.dispatchEvent(new Event('bn:synced'));   // menm si sèvè a refize: paj yo dwe montre sa ki pou korije
+    if (applied) { await reloadAll(); toast(t('sync.done', { n: applied }), null, 'ok'); }
     if (state.sub[0] === 'sync' && onSell()) loadSyncPage();
   }
   async function loadSyncPage() {
     const sy = state.sales.sync;
-    sy.ops = (await listQueue(scope()).catch(() => [])).map((o) => ({ seq: o.seq, status: o.status, reason: o.reason, attempts: o.attempts, createdAt: o.createdAt, ref: o.type === 'visit' ? `${t('off.title')}: ${o.payload.patient.last_name} ${o.payload.patient.first_name}` : o.type === 'temp' ? `${o.payload.reading.name}: ${String(o.payload.reading.temp).replace('.', ',')} °C` : o.payload?.sale?.offline_ref, total_minor: o.payload?.local?.total_minor }));
+    sy.ops = (await listQueue(scope()).catch(() => [])).map((o) => ({ seq: o.seq, status: o.status, reason: o.reason, attempts: o.attempts, createdAt: o.createdAt, ref: o.type === 'chronic' ? `${t('chr.title')}: ${o.payload.patient.last_name} ${o.payload.patient.first_name}` : o.type === 'visit' ? `${t('off.title')}: ${o.payload.patient.last_name} ${o.payload.patient.first_name}` : o.type === 'temp' ? `${o.payload.reading.name}: ${String(o.payload.reading.temp).replace('.', ',')} °C` : o.payload?.sale?.offline_ref, total_minor: o.payload?.local?.total_minor }));
     sy.conflictsError = '';
     if (navigator.onLine && !account()?.offline && salePerms(state).approve) {
       try { sy.conflicts = await repo().conflicts(pid(), true); } catch (err) { sy.conflicts = []; sy.conflictsError = err.key || 'error.generic'; }

@@ -94,7 +94,7 @@ export function chronicSection(s, c, p) {
       <dl class="preg-now">${goals(f).map(([k, v, u]) => html`<div><dt>${t(`chr.goal.${k}`)}</dt><dd>${v} <small>${u}</small></dd></div>`)}
         <div><dt>${t('chr.next')}</dt><dd>${f.next_on ? formatDate(f.next_on) : t('chr.due.none')}${f.next_on ? html` ${dueTag(f.next_on, x.today)}` : ''}</dd></div></dl>
       ${goals(f).length ? '' : html`<p class="notice">${t('chr.noGoals')}</p>`}${f.notes ? html`<p class="pre">${f.notes}</p>` : ''}
-      ${charts(f)}${write ? html`<details class="sheet" ${raw(f.checks.length ? '' : 'open')}><summary><b>${t('chr.addCheck')}</b></summary>${checkForm(f, x)}</details>` : ''}
+      ${charts(f)}${c.chronicOps.some((o) => o.payload.file === f.id) ? html`<p class="notice" role="status">${t('chr.waitingOne', { n: c.chronicOps.filter((o) => o.payload.file === f.id).length })} <a href="#/chronic">${t('chr.title')}</a></p>` : ''}${write ? html`<details class="sheet" ${raw(f.checks.length ? '' : 'open')}><summary><b>${t('chr.addCheck')}</b></summary>${checkForm(f, x)}</details>` : ''}
       <h3 class="h3">${t('chr.checks')}</h3>${checkTable(f, write)}
       ${canClinic(s, 'queue.manage') ? html`<a class="btn ghost block" href="#/appointments/new/${p.id}">${icon('calendar')} ${t('care.book')}</a>` : ''}
       ${write ? html`<details class="sheet"><summary><b>${t('chr.edit')}</b></summary>${fileForm(p, f, x.today)}</details>` : ''}<p class="meta">${t('chr.notice')}</p>`
@@ -128,6 +128,15 @@ function summary(q) {
       <ul class="plain ch-key">${parts.map(([k, v]) => html`<li><i class="${k}"></i><span class="grow">${t(`chr.t.${k}`)}</span><b>${v}</b></li>`)}</ul></div></section>
     <section class="card panel"><div class="section-head"><h2 class="h2">${t('chr.sumVisits')}</h2>${art3d('pasyan')}</div><ul class="plain ch-bars" ${grow('bars')}>${due.map(([k, v]) => html`<li><span>${t(`chr.due.${k}`)}</span><b>${v}</b><i class="${k}"><u style="--w:${(v / all) * 100}%"></u></i></li>`)}</ul></section></div>`;
 }
+/** Vizit ki rete sou aparèy la: sa k ap tann, ak sa sèvè a refize. */
+function kept(ops, today) {
+  if (!ops.length) return '';
+  const wait = ops.filter((o) => o.status === 'pending').length, bad = ops.filter((o) => o.status !== 'pending');
+  return html`${wait ? html`<p class="notice" role="status">${t('chr.waiting', { n: wait })}</p>` : ''}${bad.map(({ seq, reason, payload: { patient: p, check: k } }) => html`<section class="card panel stack"><p class="row-top"><b class="grow">${p.last_name} ${p.first_name}</b><span class="tag out">${t('off.review')}</span></p>
+    <p class="meta">${formatDate(k.seen_on)}${k.bp_sys ? html`, ${t('chr.bp')} ${bpOf(k)}` : ''}${k.glucose ? html`, ${t('chr.glucoseS')} ${k.glucose}` : ''}</p><p class="notice danger" role="alert">${t(reason || 'error.generic')}</p>
+    <form class="stack" data-form="cl:chronicFix"><input type="hidden" name="seq" value="${seq}">${input('next_on', t('chr.next'), 'type="date"', k.next_on > today ? k.next_on : '')}<button class="btn">${t('sync.retry')}</button></form>
+    <details><summary>${t('chr.drop')}</summary><form class="stack" data-form="cl:chronicDrop"><input type="hidden" name="seq" value="${seq}"><p class="meta">${t('off.discardHelp')}</p>${input('reason', t('inv.f.reason'), 'required minlength="3" maxlength="300"')}<button class="btn danger">${t('sync.discardConfirm')}</button></form></details></section>`)}`;
+}
 function row(s, q, f) {
   const m = measures(f, f), p = f.patient, wa = waNumber(p.phone), late = dueState(f.next_on, q.today) === 'late';
   const val = (k, text, u) => (text ? html`<span class="${m[k] === false ? 'ch-off' : ''}">${t(`chr.${k}`)} ${text} ${u}${m[k] === false ? html`, ${t('chr.off')}` : ''}</span>` : '');
@@ -136,6 +145,8 @@ function row(s, q, f) {
   return html`<li class="card panel ch-row"><p class="row-top"><a class="grow" href="#/patients/p/${p.id}"><b>${p.last_name} ${p.first_name}</b><span class="meta block">${p.record_no}, ${names(f)}</span></a>${dueTag(f.next_on, q.today)}</p>
     <p class="ch-vals">${val('bp', bpOf(f), 'mmHg')}${val('glucose', num(f.glucose), 'mg/dL')}${val('hba1c', num(f.hba1c), '%')}</p>
     <p class="meta">${f.last_on ? t('chr.lastOn', { d: formatDate(f.last_on) }) : t('chr.noChecks')}${f.next_on ? ` ${t('chr.nextOn', { d: formatDate(f.next_on) })}` : ''}</p>
+    ${f.waiting ? html`<p class="notice">${t('chr.waitingOne', { n: f.waiting })}</p>` : ''}
+    ${canClinic(s, 'clinical.write') ? html`<button type="button" class="btn ghost" data-cl="chronicForm" data-value="${f.id}" aria-expanded="${String(s.clinic.chronicForm === f.id)}">${t('chr.addCheck')}</button>${s.clinic.chronicForm === f.id ? checkForm(f, q) : ''}` : ''}
     ${late && p.phone ? html`<div class="actions"><a class="btn ghost" href="tel:${p.phone.replace(/[^\d+]/g, '')}">${icon('phone')} ${t('rem.call')}</a>${wa ? html`<a class="btn" target="_blank" rel="noopener noreferrer" href="https://wa.me/${wa}?text=${encodeURIComponent(text)}">WhatsApp</a>` : ''}</div>` : ''}</li>`;
 }
 export function chronicScreen(s) {
@@ -144,6 +155,7 @@ export function chronicScreen(s) {
   if (!seesChronic(s)) return html`${top}<div class="content"><p class="card panel">${t('error.denied')}</p></div>`;
   const pick = c.chronicPick || 'all', shown = q ? q.items.filter((f) => match(f, pick, q.today)) : [];
   return html`${top}<div class="content stack">${statusline(s)}${c.error ? html`<p class="notice danger" role="alert">${t(c.error)}</p>` : ''}
+    ${kept(c.chronicOps, q?.today || '')}${q?.savedAt ? html`<p class="notice" role="status">${t('chr.copy', { d: new Date(q.savedAt).toLocaleString('fr-HT', { timeZone: 'America/Port-au-Prince', dateStyle: 'short', timeStyle: 'short' }) })}</p>` : ''}
     ${!q ? (c.error ? '' : skeleton(3)) : !q.items.length ? html`<div class="card empty art">${art3d('pasyan')}<p>${t('chr.empty')}</p><a class="btn" href="#/patients">${icon('search')} ${t('care.findPatient')}</a></div>` : html`${summary(q)}
       <div class="chips" role="group" aria-label="${t('chr.filter')}">${FILTERS.map((k) => html`<button type="button" aria-pressed="${String(k === pick)}" data-cl="chronicPick" data-value="${k}">${t(`chr.f.${k}`)} (${q.items.filter((f) => match(f, k, q.today)).length})</button>`)}</div>
       ${shown.length ? html`<ul class="list ch-list">${shown.slice(0, 100).map((f) => row(s, q, f))}</ul>` : html`<p class="card panel">${t('chr.filterEmpty')}</p>`}

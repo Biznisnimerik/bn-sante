@@ -1,5 +1,7 @@
 // BN Klinik: dosye pasyan (S3), fil datant, triyaj, ijans, konsiltasyon ak randevou (S4).
 // Sèvè a (0015_clinic_foundation.sql, 0017_clinic_visits.sql) verifye tout dwa yo.
+import { checkFrom, withPending } from '../core/chronic.js';
+import { scopeOf, listQueue, queueCheck, saveChronic, readChronic, reopenOp, discardOp } from '../data/offline-sales.js';
 import { patientFrom, vitalsFrom, rxLinesFrom } from './clinic-forms.js';
 import { addDays } from '../core/finance.js';
 import { reminderLists } from '../core/reminders.js';
@@ -26,9 +28,9 @@ const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft:
   meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxCode: null, rxOp: null,
   labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null, visitTab: null,
   records: null, recordsFor: null, printRef: null, refOp: null, printLab: null,
-  chronic: null, chronicFor: null, chronicOp: null, chronicList: null, chronicPick: null, printChronic: null, preg: null, pregFor: null, pregOp: null, printPreg: null, vax: null, vaxFor: null, vaxCat: null, vaxDue: null, vaxTab: null, vaxEarly: null, vaxOp: null, printVax: null, report: null, reportMonth: null });
+  chronic: null, chronicFor: null, chronicOp: null, chronicList: null, chronicOps: [], chronicForm: null, chronicPick: null, printChronic: null, preg: null, pregFor: null, pregOp: null, printPreg: null, vax: null, vaxFor: null, vaxCat: null, vaxDue: null, vaxTab: null, vaxEarly: null, vaxOp: null, printVax: null, report: null, reportMonth: null });
 
-export function createClinicController({ addUnit, state, getBackend, render, toast, t }) {
+export function createClinicController({ addUnit, queued, state, getBackend, render, toast, t }) {
   state.clinic = fresh();
   let request = 0, timer = null;
   const c = () => state.clinic;
@@ -114,9 +116,41 @@ export function createClinicController({ addUnit, state, getBackend, render, toa
       if (c().pregFor === patientId) { c().preg = { error: /could not find the function/i.test(err.message) ? '' : err.key || 'error.generic' }; redraw(); }
     }
   }
+  const linked = () => navigator.onLine !== false && !state.account?.offline;
+  const loadChecks = async () => { c().chronicOps = (await listQueue(scopeOf(state)).catch(() => [])).filter((o) => o.type === 'chronic'); };
+  /** Lis swivi a: sèvè a, oswa dènye kopi a si pa gen rezo. */
+  async function loadChronicList() {
+    const at = pid(), scope = scopeOf(state);
+    let q = null;
+    try { if (linked()) q = await api().chronicList(at); } catch (err) { if (err.key !== 'error.network') return fail(err); }
+    if (q) await saveChronic(scope, q).catch((e) => console.warn(e));
+    else { const r = await readChronic(scope).catch(() => null); q = r && { ...r.data, today: haitiDay(), savedAt: r.savedAt }; }
+    await loadChecks();
+    if (pid() !== at || sub()[0] !== 'chronic') return;
+    if (!q) return fail({ key: 'chr.noCopy' });
+    c().error = ''; c().chronicList = { ...q, items: withPending(q.items, c().chronicOps) };
+    if (!document.querySelector('#main form[data-dirty]')) redraw();
+  }
+  for (const type of ['online', 'offline', 'bn:synced']) window.addEventListener(type, () => {
+    if (state.auth || state.admin) return;
+    if (/^#\/chronic/.test(location.hash)) loadChronicList(); else if (type === 'bn:synced' && /^#\/patients\/p\//.test(location.hash) && c().chronicFor && !document.querySelector('#main form[data-dirty]')) loadChronic(c().chronicFor);
+  });
+  /** Voye vizit la; si pa gen rezo, kenbe l sou aparèy la ak menm nimewo a. Li pa janm di « anrejistre » si sèvè a pa reponn. */
+  async function saveCheck(data) {
+    const x = c(), check = checkFrom(data, haitiDay()), op = (x.chronicOp ||= crypto.randomUUID());
+    if (linked()) {
+      try { await api().addChronicCheck(pid(), op, data.file, check); x.chronicOp = null; return 'ctl.saved'; }
+      catch (err) { if (err.key?.startsWith('inv.err.')) x.chronicOp = null; if (err.key !== 'error.network') throw err; }
+    }
+    if (state.account?.entitlement && !state.account.entitlement.can_write) throw Object.assign(new Error('read_only'), { key: 'inv.err.read_only' });
+    const p = x.chronicList?.items.find((f) => f.id === data.file)?.patient || x.file.patient;
+    await queueCheck(scopeOf(state), op, { file: data.file, patient: { id: p.id, last_name: p.last_name, first_name: p.first_name }, check });
+    x.chronicOp = null; return 'chr.kept';
+  }
   async function loadChronic(patientId) {
     if (c().chronicFor !== patientId) { c().chronic = null; c().chronicOp = null; }
     c().chronicFor = patientId;
+    loadChecks().then(redraw);
     try { const x = await api().chronic(pid(), patientId); if (c().chronicFor === patientId) { c().chronic = x; redraw(); } } catch (err) {
       if (c().chronicFor === patientId) { c().chronic = { error: /could not find the function/i.test(err.message) ? '' : err.key || 'error.generic' }; redraw(); }
     }
@@ -285,6 +319,7 @@ export function createClinicController({ addUnit, state, getBackend, render, toa
     printChronic: (id) => { Object.assign(c(), { printChronic: id, printRx: null, printRef: null, printLab: null, printVax: null, printPreg: null }); render(); window.print(); },
     rxPick: (v) => { const [line, product] = v.split('|'); pickRx(line, product); },
     rxScan: () => openScanner((code) => openRxCode(code)),
+    chronicForm: (id) => { c().chronicForm = c().chronicForm === id ? null : id; c().chronicOp = null; redraw(); },
     chronicPick: (k) => { c().chronicPick = k; redraw(); },
     printPreg: (id) => { Object.assign(c(), { printPreg: id, printRx: null, printRef: null, printLab: null, printVax: null, printChronic: null }); render(); window.print(); },
     printReport: () => window.print(),
@@ -329,7 +364,7 @@ export function createClinicController({ addUnit, state, getBackend, render, toa
       if (route === 'rxcode') { c().rxCode = null; return redraw(); }
       if (route === 'lab' || labHome()) return loadLab();
       if (route === 'vax') return loadVaxScreen();
-      if (route === 'chronic') { c().chronicList = null; try { c().chronicList = await api().chronicList(pid()); redraw(); } catch (err) { fail(err); } return; }
+      if (route === 'chronic') { c().chronicList = null; c().chronicForm = null; return loadChronicList(); }
       if (route === 'report') return loadReport();
       if (route === 'queue') {
         poll(); loadClinicians();
@@ -480,9 +515,16 @@ export function createClinicController({ addUnit, state, getBackend, render, toa
         toast(t('ctl.saved'), null, 'ok'); return loadChronic(data.patient);
       }
       if (kind === 'chronicCheck') {
-        x.chronicOp ||= crypto.randomUUID();
-        try { await api().addChronicCheck(pid(), x.chronicOp, data.file, { ...data, notes: data.notes.trim() }); } catch (err) { if (err.key?.startsWith('inv.err.')) x.chronicOp = null; throw err; }
-        x.chronicOp = null; toast(t('ctl.saved'), null, 'ok'); return loadChronic(x.chronicFor);
+        const msg = await saveCheck(data);
+        document.querySelector('#main form[data-dirty]')?.removeAttribute('data-dirty'); x.chronicForm = null; toast(t(msg), null, 'ok');
+        if (msg === 'chr.kept') await queued();
+        return sub()[0] === 'chronic' ? loadChronicList() : loadChronic(x.chronicFor);
+      }
+      if (kind === 'chronicFix' || kind === 'chronicDrop') {
+        const old = x.chronicOps.find((o) => o.seq === Number(data.seq));
+        if (kind === 'chronicDrop') await discardOp(scopeOf(state), old.seq, data.reason.trim());
+        else await reopenOp(scopeOf(state), old.seq, { check: checkFrom({ ...old.payload.check, next_on: data.next_on }, haitiDay()) });
+        await queued(); return loadChronicList();
       }
       if (kind === 'chronicVoid') { await api().voidChronicCheck(pid(), data.id, data.reason.trim()); toast(t('ctl.saved'), null, 'ok'); return loadChronic(x.chronicFor); }
       if (kind === 'pregnancy') { await api().savePregnancy(pid(), data.patient, { ...data, history: (data.history || '').trim() }); toast(t('ctl.saved'), null, 'ok'); return loadPreg(data.patient); }

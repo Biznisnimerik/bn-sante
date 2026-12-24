@@ -24,6 +24,26 @@ export function latest(checks) {
   const bp = last((k) => k.bp_sys != null);
   return { last_on: ok.at(-1)?.seen_on || null, bp_sys: bp.bp_sys ?? null, bp_dia: bp.bp_dia ?? null, glucose: last((k) => k.glucose != null && k.glucose_when === 'fasting').glucose ?? null, hba1c: last((k) => k.hba1c != null).hba1c ?? null };
 }
+const RANGES = { bp_sys: [40, 300, 1], bp_dia: [20, 200, 1], glucose: [10, 1500, 1], hba1c: [3, 20], weight_kg: [0.3, 400] };
+/** Fòm yon vizit → chaj pou sèvè a. Menm règ ak baz done a (0039), pou yon vizit ki kenbe san entènèt pa refize pita. */
+export function checkFrom(d, today) {
+  const bad = (key) => { throw Object.assign(new Error(key), { key }); };
+  const x = Object.fromEntries(['seen_on', 'next_on', ...Object.keys(RANGES), 'glucose_when', 'meds', 'notes'].map((k) => [k, String(d[k] ?? '').trim()]));
+  x.seen_on ||= today;
+  if (x.seen_on > today || x.seen_on < plus(today, -3660) || (x.next_on && x.next_on <= today)) bad('inv.err.chronic_dates');
+  for (const [k, [lo, hi, whole]] of Object.entries(RANGES)) if (x[k]) { const n = Number(x[k]); if (!(n >= lo && n <= hi) || (whole && !Number.isInteger(n))) bad('chr.badCheck'); }
+  if (Boolean(x.bp_sys) !== Boolean(x.bp_dia) || (x.bp_sys && Number(x.bp_sys) <= Number(x.bp_dia))) bad('chr.badCheck');
+  if (![...Object.keys(RANGES), 'meds', 'notes'].some((k) => x[k])) bad('chr.badCheck');
+  return x;
+}
+/** Lis la ak vizit ki poko voye yo ladan l, pou pèsonn pa antre menm vizit la de fwa. Menm règ dat ak add_chronic_check. */
+export function withPending(items, ops) {
+  return items.map((f) => ops.filter((o) => o.status === 'pending' && o.payload.file === f.id).reduce((r, { payload: { check: k } }) => {
+    const n = (v) => (v ? Number(v) : null), newest = !r.last_on || k.seen_on >= r.last_on;
+    return { ...r, waiting: (r.waiting || 0) + 1, next_on: k.next_on || (k.seen_on >= r.next_on ? null : r.next_on),
+      ...(newest ? { last_on: k.seen_on, ...(k.bp_sys ? { bp_sys: n(k.bp_sys), bp_dia: n(k.bp_dia) } : {}), ...(k.glucose && k.glucose_when === 'fasting' ? { glucose: n(k.glucose) } : {}), ...(k.hba1c ? { hba1c: n(k.hba1c) } : {}) } : {}) };
+  }, f));
+}
 /** Pwen yon grafik an pousantaj. lines = [[valè…]…] menm longè ak dates; goals antre nan echèl la pou liy objektif la toujou parèt. */
 export function plot(dates, lines, goals = []) {
   const all = [...lines.flat(), ...goals].filter((v) => v != null).map(Number), day = dates.map((d) => Date.parse(d) / 864e5);

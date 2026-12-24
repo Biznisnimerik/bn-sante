@@ -30,6 +30,11 @@ export const saveControls = async (scope, { today, points, readings, licences })
 export const readControls = async (scope) => getSetting(await openDatabase(scope), 'controls');
 /** Vizit klinik san entènèt (done medikal): yo rete nan baz lokal moun ki ekri yo a, epi yo efase lè sèvè a resevwa yo. */
 export const queueVisit = async (scope, visit) => enqueue(await openDatabase(scope), { type: 'visit', payload: visit });
+/** Vizit swivi kwonik san entènèt: menm nimewo ak demann nan, konsa sèvè a pa janm antre l de fwa. */
+export const queueCheck = async (scope, opId, payload) => enqueue(await openDatabase(scope), { type: 'chronic', payload }, () => opId);
+/** Kopi lis swivi a (done medikal): sèlman nan baz lokal moun ki konekte a, epi li efase lè moun nan dekonekte. */
+export const saveChronic = async (scope, data) => setSetting(await openDatabase(scope), 'chronic', data && { data, savedAt: Date.now() });
+export const readChronic = async (scope) => getSetting(await openDatabase(scope), 'chronic');
 export const listQueue = async (establishmentId) => listOperations(await openDatabase(establishmentId));
 export const queueSummary = async (establishmentId) => summarize(await listQueue(establishmentId));
 export const reopenOp = async (establishmentId, seq, change) => reopen(await openDatabase(establishmentId), seq, change);
@@ -37,9 +42,9 @@ export const discardOp = async (establishmentId, seq, reason) => discard(await o
 
 export function makeSend(remote, establishmentId, onApplied = () => {}) {   // establishmentId = vrè id famasi a (pou sèvè a)
   return async (op) => {
-    if (!['sale', 'temp', 'visit'].includes(op.type)) return { status: 'rejected', reason: 'inv.err.invalid_operation' };
+    if (!['sale', 'temp', 'visit', 'chronic'].includes(op.type)) return { status: 'rejected', reason: 'inv.err.invalid_operation' };
     try {
-      const result = op.type === 'visit' ? await remote.syncVisit(establishmentId, op.opId, op.payload) : op.type === 'temp' ? await remote.readTemp(establishmentId, op.opId, op.payload.reading) : await remote.syncOffline(establishmentId, op.opId, op.payload.sale);
+      const result = op.type === 'chronic' ? await remote.addCheck(establishmentId, op.opId, op.payload.file, op.payload.check) : op.type === 'visit' ? await remote.syncVisit(establishmentId, op.opId, op.payload) : op.type === 'temp' ? await remote.readTemp(establishmentId, op.opId, op.payload.reading) : await remote.syncOffline(establishmentId, op.opId, op.payload.sale);
       onApplied(op, result);
       return { status: 'applied', result };
     } catch (err) {

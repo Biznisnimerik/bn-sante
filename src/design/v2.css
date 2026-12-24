@@ -251,3 +251,4 @@ table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:va
 @media (max-width:359px){.appbar .cartlink{display:none}}
 .rxc-stock{padding:0;margin:0}.rxc-stock li{display:flex;align-items:center;gap:12px;padding:8px 0;border:0}
 .rxc ul.rxc-lines{gap:0}.rxc ul.rxc-lines>li{display:block}.rxc ul.rxc-stock{padding:0;gap:0}.rxc-lines>li>.meta{margin:8px 0 0}.rxc-lines .notice{margin:8px 0 0}
+.ch-row{align-content:start}.ch-list{grid-auto-flow:dense}.ch-row:has(form){grid-column:1/-1}
