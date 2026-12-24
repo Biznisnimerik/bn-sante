@@ -1,4 +1,5 @@
 import { dueFrom } from '../core/pregnancy.js';
+import { latest } from '../core/chronic.js';
 import { createMemoryBilling } from './memory-billing.js';
 import { allergyHits, isHighAlert, medKey, DOSE_UNITS, ROUTES } from '../core/meds.js';
 import { labFlag, LAB_SEED } from '../core/lab.js';
@@ -7,7 +8,7 @@ import { labFlag, LAB_SEED } from '../core/lab.js';
 export function createMemoryClinic({ clinical = false } = {}) {
   const patients = [], departments = [], services = [], ops = new Map();
   let pregWeeks = [];
-  const pregs = [], visits = [], appts = [], allergies = [], rxs = [], labTests = [], labOrders = [], refs = [], docs = [], vaccines = [], vaxDoses = [];
+  const chronics = [], pregs = [], visits = [], appts = [], allergies = [], rxs = [], labTests = [], labOrders = [], refs = [], docs = [], vaccines = [], vaxDoses = [];
   let seq = 0, ticket = 0;
   const me = 'demo@bn-sante.ht';
   const fail = (code) => { throw Object.assign(new Error(code), { key: `inv.err.${code}` }); };
@@ -338,6 +339,36 @@ export function createMemoryClinic({ clinical = false } = {}) {
       return copy({ ...d, url: undefined });
     },
     async openDoc(_id, did) { return (docs.find((y) => y.id === did) || fail('not_found')).url; },
+    // Swivi kwonik (menm repons ak 0039_chronic_care.sql)
+    async chronic(_id, patient) {
+      const v = visits.filter((y) => y.patient_id === patient && y.visit_date === today()).flatMap((y) => y.vitals || []).filter((y) => y.bp_sys || y.weight_kg).at(-1);
+      return copy({ today: today(), triage: v ? { bp_sys: v.bp_sys, bp_dia: v.bp_dia, weight_kg: v.weight_kg } : null, items: chronics.filter((f) => f.patient_id === patient).sort((a, b) => b.status.localeCompare(a.status)) });
+    },
+    async saveChronic(_id, patient, x) {
+      const v = (k) => (x[k] ? Number(x[k]) : null), old = chronics.find((f) => f.id === x.id);
+      if (!x.conditions.length || x.conditions.includes('other') !== Boolean(x.conditions.includes('other') && x.other) || Boolean(x.bp_sys_max) !== Boolean(x.bp_dia_max) || (x.bp_sys_max && v('bp_sys_max') <= v('bp_dia_max')) || (x.glucose_min && x.glucose_max && v('glucose_max') <= v('glucose_min'))) fail('chronic_invalid');
+      if (x.next_on && x.next_on < today() && x.next_on !== old?.next_on) fail('chronic_dates');
+      if (!old && chronics.some((f) => f.patient_id === patient && f.status === 'open')) fail('chronic_open');
+      const f = old || { id: crypto.randomUUID(), patient_id: patient, checks: [] };
+      Object.assign(f, { conditions: x.conditions, other: x.conditions.includes('other') ? x.other : null, notes: x.notes || null, next_on: x.next_on || null, status: x.closed_reason ? 'closed' : 'open', closed_reason: x.closed_reason || null, closed_on: x.closed_reason ? today() : null });
+      for (const k of ['bp_sys_max', 'bp_dia_max', 'glucose_min', 'glucose_max', 'hba1c_max']) f[k] = v(k);
+      if (!old) chronics.push(f); return f.id;
+    },
+    async addChronicCheck(_id, op, id, x) {
+      return once(op, () => {
+        const f = chronics.find((y) => y.id === id && y.status === 'open') || fail('not_found'), v = (k) => (x[k] ? Number(x[k]) : null), d = x.seen_on || today();
+        if (d > today() || (x.next_on && x.next_on <= today())) fail('chronic_dates');
+        if (Boolean(x.bp_sys) !== Boolean(x.bp_dia) || (x.bp_sys && v('bp_sys') <= v('bp_dia')) || !(x.bp_sys || x.glucose || x.hba1c || x.weight_kg || x.meds || x.notes)) fail('chronic_invalid');
+        f.checks.push({ id: ++seq, seen_on: d, bp_sys: v('bp_sys'), bp_dia: v('bp_dia'), glucose: v('glucose'), glucose_when: x.glucose ? x.glucose_when || 'other' : null, hba1c: v('hba1c'), weight_kg: v('weight_kg'), meds: x.meds || null, notes: x.notes || null, void_reason: null, by: me });
+        f.checks.sort((a, b) => a.seen_on.localeCompare(b.seen_on) || a.id - b.id);
+        f.next_on = x.next_on || (d >= f.next_on ? null : f.next_on); return { id: seq };
+      });
+    },
+    async voidChronicCheck(_id, id, reason) { const k = chronics.flatMap((f) => f.checks).find((y) => y.id === Number(id) && !y.void_reason) || fail('not_found'); k.void_reason = reason; },
+    async chronicList() {
+      const items = chronics.filter((f) => f.status === 'open').map((f) => ({ ...f, checks: undefined, patient: pat(f.patient_id), ...latest(f.checks) })).sort((a, b) => (a.next_on || '').localeCompare(b.next_on || ''));
+      return copy({ today: today(), total: items.length, items });
+    },
     // Gwosès (menm repons ak 0036_pregnancies.sql)
     async pregnancies(_id, patient) { return copy({ today: today(), weeks: pregWeeks, items: pregs.filter((g) => g.patient_id === patient).sort((a, b) => b.status.localeCompare(a.status)) }); },
     async savePregnancy(_id, patient, x) {

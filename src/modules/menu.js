@@ -6,6 +6,7 @@ import { canClinic } from './clinic-views.js';
 import { seesPlaces } from './places.js';
 import { seesLetterhead } from './sheet.js';
 import { seesControls } from './controls.js';
+import { seesChronic } from './chronic-views.js';
 import { seesPublic } from './public-profile.js';
 
 export function menu(s) {
@@ -19,6 +20,7 @@ export function menu(s) {
       ...item(care && cl('patient.view'), 'patients', 'users', 'nav.patients'),
       ...item(seesOffVisit(s), 'offvisit', 'note', 'off.title', 'off.tile'),
       ...item(clinic && cl('patient.view'), 'appointments', 'calendar', 'nav.appointments'),
+      ...item(clinic && seesChronic(s), 'chronic', 'pulse', 'chr.title', 'chr.tile'),
       ...item(clinic && (cl('lab.write') || cl('lab.manage')), 'lab', 'flask', 'lab.screen', 'lab.moreHelp'),
       ...item(clinic && cl('rx.dispense'), 'rx', 'rx', 'rx.queue', 'rx.moreHelp'),
       ...item(clinic && (cl('vaccine.view') || cl('vaccine.manage')), 'vax', 'syringe', 'vax.screen', 'vax.moreHelp'),

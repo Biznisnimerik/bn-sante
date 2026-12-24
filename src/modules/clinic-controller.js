@@ -25,7 +25,7 @@ const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft:
   meds: null, medsFor: null, rxLines: 1, rxConflict: null, rxOpen: false, printRx: null, rxq: null, rxOp: null,
   labs: null, labsFor: null, labCat: null, labList: null, labTab: null, labOp: null, visitTab: null,
   records: null, recordsFor: null, printRef: null, refOp: null, printLab: null,
-  preg: null, pregFor: null, pregOp: null, printPreg: null, vax: null, vaxFor: null, vaxCat: null, vaxDue: null, vaxTab: null, vaxEarly: null, vaxOp: null, printVax: null, report: null, reportMonth: null });
+  chronic: null, chronicFor: null, chronicOp: null, chronicList: null, chronicPick: null, printChronic: null, preg: null, pregFor: null, pregOp: null, printPreg: null, vax: null, vaxFor: null, vaxCat: null, vaxDue: null, vaxTab: null, vaxEarly: null, vaxOp: null, printVax: null, report: null, reportMonth: null });
 
 export function createClinicController({ state, getBackend, render, toast, t }) {
   state.clinic = fresh();
@@ -36,7 +36,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   const api = () => (state.account ? getBackend().clinic : (demo ||= createMemoryClinic()));
   const clinicHome = () => state.account?.establishment.kind === 'clinic' && /^(#\/?(home)?)?$/.test(location.hash);
   const labHome = () => state.account?.establishment.kind === 'laboratory' && /^(#\/?(home)?)?$/.test(location.hash);
-  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments|rx|lab|vax|report)/.test(location.hash) || clinicHome() || labHome());
+  const onClinic = () => !state.auth && !state.admin && (/^#\/(patients|services|queue|appointments|rx|lab|vax|report|chronic)/.test(location.hash) || clinicHome() || labHome());
   const sub = () => location.hash.replace('#/', '').split('/');
   const fail = (err) => { c().error = err.key || 'error.generic'; c().loading = false; if (onClinic()) render(); };
   const redraw = () => { if (onClinic()) render(); };
@@ -100,6 +100,13 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       if (c().pregFor === patientId) { c().preg = { error: /could not find the function/i.test(err.message) ? '' : err.key || 'error.generic' }; redraw(); }
     }
   }
+  async function loadChronic(patientId) {
+    if (c().chronicFor !== patientId) { c().chronic = null; c().chronicOp = null; }
+    c().chronicFor = patientId;
+    try { const x = await api().chronic(pid(), patientId); if (c().chronicFor === patientId) { c().chronic = x; redraw(); } } catch (err) {
+      if (c().chronicFor === patientId) { c().chronic = { error: /could not find the function/i.test(err.message) ? '' : err.key || 'error.generic' }; redraw(); }
+    }
+  }
   const vaxTab = () => (may('vaccine.view') ? c().vaxTab || 'due' : 'catalog');
   async function loadVaxScreen() {
     if (vaxTab() === 'catalog') { try { c().vaxCat = await api().vaccineCatalog(pid()); redraw(); } catch (err) { c().vaxCat = []; fail(err); } return; }
@@ -143,6 +150,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     if (!c().setup) loadSetup();
     if (may('vaccine.view') && isClinicLike(state.account?.establishment.kind)) loadVax(id, true);
     if (c().file?.clinical_access && c().file.patient.sex !== 'M' && isClinicLike(state.account?.establishment.kind)) loadPreg(id);
+    if (c().file?.clinical_access && isClinicLike(state.account?.establishment.kind)) loadChronic(id);
     if (c().file?.clinical_access) { loadHistory(id, true); loadMeds(id, true); loadLabs(id, true); loadRecords(id, true); }
     else if (state.account?.establishment.kind === 'laboratory' && (may('lab.order') || may('lab.manage'))) { loadLabs(id, true); loadLabCat(); }
   }
@@ -256,11 +264,13 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     noShow: async (id) => { try { await api().setAppointment(pid(), id, 'no_show'); loadAppts(); } catch (err) { fail(err); } },
     rxMore: () => keepRxForm(() => { c().rxLines = Math.min(20, (c().rxLines || 1) + 1); c().rxOpen = true; }),
     rxLess: () => keepRxForm(() => { c().rxLines = Math.max(1, (c().rxLines || 1) - 1); c().rxOpen = true; }),
-    printRx: (id) => { Object.assign(c(), { printRx: id, printRef: null, printLab: null, printVax: null, printPreg: null }); render(); window.print(); },
-    printRef: (id) => { Object.assign(c(), { printRef: id, printRx: null, printLab: null, printVax: null, printPreg: null }); render(); window.print(); },
-    printLab: (id) => { Object.assign(c(), { printLab: id, printRx: null, printRef: null, printVax: null, printPreg: null }); render(); window.print(); },
-    printVax: (id) => { Object.assign(c(), { printVax: id, printRx: null, printRef: null, printLab: null, printPreg: null }); render(); window.print(); },
-    printPreg: (id) => { Object.assign(c(), { printPreg: id, printRx: null, printRef: null, printLab: null, printVax: null }); render(); window.print(); },
+    printRx: (id) => { Object.assign(c(), { printRx: id, printRef: null, printLab: null, printVax: null, printPreg: null, printChronic: null }); render(); window.print(); },
+    printRef: (id) => { Object.assign(c(), { printRef: id, printRx: null, printLab: null, printVax: null, printPreg: null, printChronic: null }); render(); window.print(); },
+    printLab: (id) => { Object.assign(c(), { printLab: id, printRx: null, printRef: null, printVax: null, printPreg: null, printChronic: null }); render(); window.print(); },
+    printVax: (id) => { Object.assign(c(), { printVax: id, printRx: null, printRef: null, printLab: null, printPreg: null, printChronic: null }); render(); window.print(); },
+    printChronic: (id) => { Object.assign(c(), { printChronic: id, printRx: null, printRef: null, printLab: null, printVax: null, printPreg: null }); render(); window.print(); },
+    chronicPick: (k) => { c().chronicPick = k; redraw(); },
+    printPreg: (id) => { Object.assign(c(), { printPreg: id, printRx: null, printRef: null, printLab: null, printVax: null, printChronic: null }); render(); window.print(); },
     printReport: () => window.print(),
     csvReport: () => {
       const r = c().report; if (!r) return;
@@ -295,13 +305,14 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   return {
     api,
     reset() { request++; clearInterval(timer); timer = null; state.clinic = fresh(); },
-    entered() {
+    async entered() {
       const [route, kind, id] = sub();
       c().error = '';
       if (route === 'services') return loadSetup();
       if (route === 'rx') return loadRxQueue();
       if (route === 'lab' || labHome()) return loadLab();
       if (route === 'vax') return loadVaxScreen();
+      if (route === 'chronic') { c().chronicList = null; try { c().chronicList = await api().chronicList(pid()); redraw(); } catch (err) { fail(err); } return; }
       if (route === 'report') return loadReport();
       if (route === 'queue') {
         poll(); loadClinicians();
@@ -436,6 +447,16 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
           .catch((err) => { throw err.key === 'inv.err.duplicate_name' ? bad('vax.duplicate') : err; });
         toast(t('clinic.saved'), null, 'ok'); return loadVaxScreen();
       }
+      if (kind === 'chronic') {
+        await api().saveChronic(pid(), data.patient, { ...data, conditions: Object.keys(data).filter((k) => k.startsWith('c_')).map((k) => k.slice(2)), other: data.other.trim(), notes: data.notes.trim() });
+        toast(t('ctl.saved'), null, 'ok'); return loadChronic(data.patient);
+      }
+      if (kind === 'chronicCheck') {
+        x.chronicOp ||= crypto.randomUUID();
+        try { await api().addChronicCheck(pid(), x.chronicOp, data.file, { ...data, notes: data.notes.trim() }); } catch (err) { if (err.key?.startsWith('inv.err.')) x.chronicOp = null; throw err; }
+        x.chronicOp = null; toast(t('ctl.saved'), null, 'ok'); return loadChronic(x.chronicFor);
+      }
+      if (kind === 'chronicVoid') { await api().voidChronicCheck(pid(), data.id, data.reason.trim()); toast(t('ctl.saved'), null, 'ok'); return loadChronic(x.chronicFor); }
       if (kind === 'pregnancy') { await api().savePregnancy(pid(), data.patient, { ...data, history: (data.history || '').trim() }); toast(t('ctl.saved'), null, 'ok'); return loadPreg(data.patient); }
       if (kind === 'prenatal') {
         x.pregOp ||= crypto.randomUUID();

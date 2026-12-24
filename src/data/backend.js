@@ -217,6 +217,11 @@ export function createBackend(client) {
       labResult: (id, op, item, value, reason) => rpc('record_lab_result', { p_establishment: id, p_op: op, p_item: item, p_value: value, p_reason: reason || null }),
       patientLabs: (id, patient) => rpc('patient_labs', { p_establishment: id, p_patient: patient }),
       // Vaksinasyon ak rapò chak mwa (0025, 0026)
+      chronic: (id, patient) => rpc('patient_chronic', { p_establishment: id, p_patient: patient }),
+      saveChronic: (id, patient, x) => rpc('save_chronic_file', { p_establishment: id, p_patient: patient, p_x: x }),
+      addChronicCheck: (id, op, file, x) => rpc('add_chronic_check', { p_establishment: id, p_op: op, p_file: file, p_x: x }),
+      voidChronicCheck: (id, check, reason) => rpc('void_chronic_check', { p_establishment: id, p_id: check, p_reason: reason }),
+      chronicList: (id) => rpc('chronic_list', { p_establishment: id }),
       pregnancies: (id, patient) => rpc('patient_pregnancies', { p_establishment: id, p_patient: patient }),
       savePregnancy: (id, patient, x) => rpc('save_pregnancy', { p_establishment: id, p_patient: patient, p_x: x }),
       addPrenatal: (id, op, preg, x) => rpc('add_prenatal_visit', { p_establishment: id, p_op: op, p_pregnancy: preg, p_x: x }),
