@@ -4,6 +4,7 @@ import { t } from '../core/i18n.js';
 import { icon } from '../design/icons.js';
 import { appbar, art3d, statusline, skeleton, formatDate } from './ui.js';
 import { sheet, patientFields } from './sheet.js';
+import { sampleFace } from './labels.js';
 import { canClinic } from './clinic-views.js';
 
 const when = (iso) => {
@@ -83,13 +84,18 @@ function worklist(s, c) {
   const q = c.labList;
   if (!q) return skeleton(2);
   if (!q.length) return html`<p class="card empty art">${art3d('laboratwa')}${t(c.labTab === 'done' ? 'lab.doneEmpty' : 'lab.todoEmpty')}</p>`;
-  return html`<ul class="list one">${q.map((o) => html`<li class="card panel lab-work ${critical(o) ? 'has-crit' : ''}">
+  const one = q.find((o) => o.id === c.labFocus);
+  return html`${one ? html`<p class="notice" role="status">${t('lab.sampleFound', { no: one.order_no })} <button type="button" class="link" data-cl="labAll">${t('lab.showAll')}</button></p>` : ''}<ul class="list one">${(one ? [one] : q).map((o) => html`<li class="card panel lab-work ${critical(o) ? 'has-crit' : ''}">
     <p class="row-top"><span class="grow">${who(o.patient)}<span class="meta block">${o.patient.record_no}${o.patient.sex ? ` · ${t(`clinic.sex.${o.patient.sex}`)}` : ''} · ${o.order_no} · ${when(o.at)}</span></span>
       ${o.urgent ? html`<span class="tag out">${t('lab.urgent')}</span>` : ''}${statusTag(o)}</p>
     ${o.prescriber_name ? html`<p class="meta">${t('lab.prescriber')}: ${o.prescriber_name}</p>` : ''}
     ${o.note ? html`<p class="notice">${o.note}</p>` : ''}
     ${critical(o) ? html`<p class="notice danger" role="alert">${icon('alert')} ${t('lab.criticalCall')}</p>` : ''}
-    ${o.items.map(itemForm)}<div class="actions">${o.items.some((i) => i.result) ? html`<button type="button" class="btn ghost" data-cl="printLab" data-value="${o.id}">${icon('receipt')} ${t('lab.printReport')}</button>` : ''}</div></li>`)}</ul>`;
+    ${o.items.map(itemForm)}<div class="actions">${o.items.some((i) => i.result) ? html`<button type="button" class="btn ghost" data-cl="printLab" data-value="${o.id}">${icon('receipt')} ${t('lab.printReport')}</button>` : ''}</div>
+    <details><summary class="link">${t('lab.label')}</summary><form class="stack" data-form="cl:labLabel"><input type="hidden" name="id" value="${o.id}">
+      <div class="lab-label"><label class="field">${t('lab.labelCopies')}<input name="copies" type="number" inputmode="numeric" min="1" max="20" step="1" required value="1"></label>
+      <label class="field">${t('lbl.format')}<select name="format"><option value="roll">${t('lbl.roll')}</option><option value="letter" ${raw(c.printSample?.format === 'letter' ? 'selected' : '')}>${t('lbl.letter')}</option></select></label></div>
+      <p class="meta">${t('lab.labelHelp')}</p><button class="btn">${t('lbl.print')}</button></form></details></li>`)}</ul>`;
 }
 
 function testForm(x) {
@@ -129,7 +135,7 @@ export function labScreen(s) {
   return html`${appbar(s, t('lab.screen'), s.account?.establishment.name || t('demo.badge'), /^#\/lab/.test(location.hash) ? '#/more' : '')}<div class="content narrow">${statusline(s)}
     ${c.error ? html`<p class="notice danger" role="alert">${t(c.error)}</p>` : ''}
     ${tabs.length > 1 ? html`<div class="segment" role="group">${tabs.map((k) => html`<button type="button" aria-pressed="${String(k === tab)}" data-cl="labTab" data-value="${k}">${t(`lab.tab.${k}`)}</button>`)}</div>` : ''}
-    ${tab === 'catalog' ? catalog(s, c) : html`<p class="meta">${t(tab === 'done' ? 'lab.doneHelp' : 'lab.todoHelp')}</p>${worklist(s, c)}`}</div>${labPrint(s, c)}`;
+    ${tab === 'catalog' ? catalog(s, c) : html`<p class="meta">${t(tab === 'done' ? 'lab.doneHelp' : 'lab.todoHelp')}</p><button type="button" class="btn ghost block" data-cl="labScan">${icon('scan')} ${t('lab.scan')}</button>${worklist(s, c)}`}</div>${labPrint(s, c)}`;
 }
 
 // Lab endepandan: pasyan ki vini ak yon papye doktè (lab_walk_in)
@@ -148,6 +154,8 @@ export function labWalkIn(s, c, p) {
 
 // Rapò rezilta pou enprime (menm izolasyon enpresyon ak òdonans lan: #rxprint)
 export function labPrint(s, c) {
+  const sample = !c.printLab && c.printSample && c.labList?.find((x) => x.id === c.printSample.id);
+  if (sample) return html`<div id="rxprint" class="lblprint ${c.printSample.format}" aria-hidden="true">${Array.from({ length: c.printSample.copies }, () => sampleFace(sample))}</div>`;
   const o = [...(c.labList || []), ...(c.labs || [])]   /* lis travay la pi fre */.find((x) => x.id === c.printLab);
   if (!o) return '';
   const p = o.patient || (c.file?.patient?.id === o.patient_id ? c.file.patient : c.visit?.patient);

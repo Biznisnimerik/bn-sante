@@ -1,13 +1,13 @@
 // Politik konfidansyalite ak kondisyon itilizasyon BN Santé, nan 3 lang app la.
 // Langaj senp espre: famasyen, enfimyè, resepsyonis ak pasyan dwe ka li epi konprann yo.
 // Chak fraz isit dwe rete VRE pou app la: lè app la chanje, chanje tèks la tou (epi LEGAL_VERSION).
-export const LEGAL_VERSION = '2026-12-05';
+export const LEGAL_VERSION = '2026-12-24';
 export const LEGAL_DOCS = Object.freeze(['privacy', 'terms']);
 
 const ht = {
   privacy: {
     title: 'Politik Konfidansyalite',
-    updated: 'An aplikasyon depi 5 desanm 2026',
+    updated: 'An aplikasyon depi 24 desanm 2026',
     intro: 'BN Santé se yon aplikasyon BizNimerik fè pou jere etablisman sante ann Ayiti: famasi, klinik ak lòt sant swen. Paj sa a eksplike ki done nou kenbe, poukisa, ki moun ki ka wè yo, ak ki pwoteksyon espesyal done sante yo genyen.',
     sections: [
       { h: '1. Ki moun ki responsab done yo', p: [
@@ -24,7 +24,7 @@ const ht = {
         'Pwopriyetè ak manadjè yon klinik PA wè kontni medikal la, sof si etablisman an make yo kòm klinisyen (doktè, enfimyè). Yo wè jesyon an sèlman.',
         'Chak wòl (doktè, enfimyè, resepsyonis, kesye, laboratwa) wè sèlman sa travay li mande.',
         'Chak fwa yon moun louvri yon dosye pasyan, sa ekri nan jounal aksè a. Etablisman an ka verifye kiyès ki gade ki dosye.',
-        'Dosye pasyan yo pa kenbe sou telefòn nan pou mòd san entènèt: yo rete sou sèvè a sèlman.',
+        'Dosye pasyan yo rete sou sèvè a. Gen de eksepsyon pou travay san entènèt: yon kopi lis swivi maladi kwonik yo, ki efase lè moun nan dekonekte; ak vizit ki ekri san entènèt, ki rete sou aparèy la jiskaske yo voye.',
         'Verifikasyon an 2 etap disponib pou tout kont nan Paramèt yo (nou rekòmande l fòtman pou pwopriyetè yo); li obligatwa pou administratè BizNimerik.'] },
       { h: '4. Sa nou PA fè', li: [
         'Nou pa vann, nou pa lwe, nou pa pataje done pasyan oswa done etablisman an ak pèsonn pou piblisite.',
@@ -43,6 +43,7 @@ const ht = {
         'Pou vann san entènèt (famasi), yon kopi katalòg pwodui ak vant ki poko senkronize rete sou aparèy la. Si w efase done navigatè a, kopi sa a efase; sa ki sou sèvè a rete.'] },
       { h: '7. Ki moun ki ka wè done yo', li: [
         'Ekip etablisman an: chak moun selon wòl li (gade pwen 3).',
+        'Pasyan an: klinik la ka ba li yon lyen pèsonèl ak yon kòd sekrè pou li wè randevou, òdonans ak vaksen li. Se klinik la ki deside kiyès ki resevwa lyen an, epi li ka fèmen l nenpòt lè. Nou anrejistre dènye fwa lyen an te louvri ak konbyen fwa li louvri.',
         'Administratè BizNimerik: sèlman sa ki nesesè pou sipò, abònman ak sekirite. Yo pa louvri dosye medikal pou pwòp kont yo, epi yo respekte konfidansyalite.',
         'Otorite: sèlman si yon lwa ann Ayiti oblije nou, oswa sou demann yon tribinal. N ap avèti etablisman an si lalwa pèmèt sa.'] },
       { h: '8. Konbyen tan nou kenbe done yo', p: [
@@ -61,7 +62,7 @@ const ht = {
   },
   terms: {
     title: 'Kondisyon Itilizasyon',
-    updated: 'An aplikasyon depi 5 desanm 2026',
+    updated: 'An aplikasyon depi 24 desanm 2026',
     intro: 'Kondisyon sa yo se akò ant etablisman ki itilize BN Santé a ak BizNimerik. Lè w kreye yon kont oswa w itilize app la, ou dakò avè yo.',
     sections: [
       { h: '1. Sèvis la', p: [
@@ -94,7 +95,7 @@ const ht = {
       { h: '8. Done ou', p: [
         'Etablisman an rete pwopriyetè done li. Vant ak jounal yo pa ka efase; yon erè korije ak yon operasyon ki parèt klè. Gade Politik Konfidansyalite a pou plis detay.'] },
       { h: '9. Disponiblite', p: [
-        'Nou fè tout efò pou app la toujou disponib epi pou done yo pa pèdi, men gen moman antretyen oswa pwoblèm entènèt ki ka rive. Ak plan peye yo, famasi a ka kontinye vann san entènèt; dosye pasyan yo bezwen koneksyon. Chak etablisman dwe gen yon plan sou papye pou kontinye swen si app la pa disponib.'] },
+        'Nou fè tout efò pou app la toujou disponib epi pou done yo pa pèdi, men gen moman antretyen oswa pwoblèm entènèt ki ka rive. Ak plan peye yo, famasi a ka kontinye vann san entènèt; dosye pasyan yo bezwen koneksyon, sof swivi maladi kwonik ak vizit san entènèt. Chak etablisman dwe gen yon plan sou papye pou kontinye swen si app la pa disponib.'] },
       { h: '10. Limit responsablite', p: [
         'Nan limit lalwa pèmèt, BizNimerik pa responsab domaj ki soti nan desizyon klinik oswa famasetik, nan done ki pa t kòrèk, nan yon move itilizasyon, oswa nan yon kont ki pa t byen pwoteje.'] },
       { h: '11. Sispansyon ak fèmti', li: [
@@ -109,7 +110,7 @@ const ht = {
 const fr = {
   privacy: {
     title: 'Politique de confidentialité',
-    updated: 'En vigueur depuis le 5 décembre 2026',
+    updated: 'En vigueur depuis le 24 décembre 2026',
     intro: 'BN Santé est une application de BizNimerik pour gérer les établissements de santé en Haïti : pharmacies, cliniques et autres centres de soins. Cette page explique quelles données nous conservons, pourquoi, qui peut les voir, et les protections particulières des données de santé.',
     sections: [
       { h: '1. Qui est responsable des données', p: [
@@ -126,7 +127,7 @@ const fr = {
         'Le propriétaire et le gérant d’une clinique NE voient PAS le contenu médical, sauf si l’établissement les désigne comme cliniciens (médecin, infirmier). Ils voient uniquement la gestion.',
         'Chaque rôle (médecin, infirmier, réceptionniste, caissier, laboratoire) voit seulement ce que son travail exige.',
         'Chaque ouverture d’un dossier patient est inscrite au journal d’accès. L’établissement peut vérifier qui a consulté quel dossier.',
-        'Les dossiers patients ne sont pas conservés sur le téléphone pour le mode hors ligne : ils restent uniquement sur le serveur.',
+        'Les dossiers patients restent sur le serveur. Il y a deux exceptions pour le travail hors ligne : une copie de la liste de suivi des maladies chroniques, effacée à la déconnexion ; et les visites écrites hors ligne, qui restent sur l’appareil jusqu’à leur envoi.',
         'La vérification en 2 étapes est disponible pour tous les comptes dans les Paramètres (fortement recommandée pour les propriétaires) ; elle est obligatoire pour les administrateurs de BizNimerik.'] },
       { h: '4. Ce que nous ne faisons PAS', li: [
         'Nous ne vendons, ne louons et ne partageons pas les données des patients ou de l’établissement à des fins publicitaires.',
@@ -145,6 +146,7 @@ const fr = {
         'Pour vendre hors ligne (pharmacie), une copie du catalogue et des ventes non encore synchronisées reste sur l’appareil. Si vous effacez les données du navigateur, cette copie est effacée ; ce qui est sur le serveur reste.'] },
       { h: '7. Qui peut voir les données', li: [
         'L’équipe de l’établissement : chacun selon son rôle (voir le point 3).',
+        'Le patient : la clinique peut lui donner un lien personnel et un code secret pour voir ses rendez-vous, ses ordonnances et ses vaccins. La clinique décide qui reçoit le lien et peut le fermer à tout moment. Nous enregistrons la dernière ouverture du lien et le nombre d’ouvertures.',
         'Les administrateurs de BizNimerik : uniquement ce qui est nécessaire pour le support, l’abonnement et la sécurité. Ils n’ouvrent pas les dossiers médicaux pour leur propre compte et respectent la confidentialité.',
         'Les autorités : uniquement si une loi haïtienne nous y oblige ou sur décision de justice. Nous préviendrons l’établissement si la loi le permet.'] },
       { h: '8. Durée de conservation', p: [
@@ -163,7 +165,7 @@ const fr = {
   },
   terms: {
     title: 'Conditions d’utilisation',
-    updated: 'En vigueur depuis le 5 décembre 2026',
+    updated: 'En vigueur depuis le 24 décembre 2026',
     intro: 'Ces conditions constituent l’accord entre l’établissement qui utilise BN Santé et BizNimerik. En créant un compte ou en utilisant l’application, vous les acceptez.',
     sections: [
       { h: '1. Le service', p: [
@@ -196,7 +198,7 @@ const fr = {
       { h: '8. Vos données', p: [
         'L’établissement reste propriétaire de ses données. Les ventes et les journaux ne peuvent pas être effacés ; une erreur se corrige par une opération visible. Voir la Politique de confidentialité pour plus de détails.'] },
       { h: '9. Disponibilité', p: [
-        'Nous faisons tout notre possible pour que l’application reste disponible et que les données ne soient jamais perdues, mais des maintenances ou des problèmes de réseau peuvent survenir. Avec les plans payants, la pharmacie peut continuer à vendre hors ligne ; les dossiers patients nécessitent une connexion. Chaque établissement doit disposer d’une procédure papier pour poursuivre les soins si l’application est indisponible.'] },
+        'Nous faisons tout notre possible pour que l’application reste disponible et que les données ne soient jamais perdues, mais des maintenances ou des problèmes de réseau peuvent survenir. Avec les plans payants, la pharmacie peut continuer à vendre hors ligne ; les dossiers patients nécessitent une connexion, sauf le suivi des maladies chroniques et les visites hors ligne. Chaque établissement doit disposer d’une procédure papier pour poursuivre les soins si l’application est indisponible.'] },
       { h: '10. Limitation de responsabilité', p: [
         'Dans les limites permises par la loi, BizNimerik n’est pas responsable des dommages résultant de décisions cliniques ou pharmaceutiques, de données inexactes, d’une mauvaise utilisation ou d’un compte mal protégé.'] },
       { h: '11. Suspension et fermeture', li: [
@@ -211,7 +213,7 @@ const fr = {
 const en = {
   privacy: {
     title: 'Privacy Policy',
-    updated: 'Effective December 5, 2026',
+    updated: 'Effective December 24, 2026',
     intro: 'BN Santé is an app by BizNimerik for running healthcare facilities in Haiti: pharmacies, clinics and other care centers. This page explains what data we keep, why, who can see it, and the special protections for health data.',
     sections: [
       { h: '1. Who is responsible for the data', p: [
@@ -228,7 +230,7 @@ const en = {
         'A clinic’s owner and manager do NOT see medical content unless the facility marks them as clinicians (doctor, nurse). They see operations only.',
         'Each role (doctor, nurse, receptionist, cashier, lab) sees only what its work requires.',
         'Every time someone opens a patient record, it is written to the access log. The facility can check who viewed which record.',
-        'Patient records are not kept on the phone for offline mode: they stay on the server only.',
+        'Patient records stay on the server. There are two exceptions for offline work: a copy of the chronic illness follow-up list, erased at sign-out; and visits written offline, which stay on the device until they are sent.',
         'Two-step verification is available to every account in Settings (strongly recommended for owners); it is mandatory for BizNimerik administrators.'] },
       { h: '4. What we do NOT do', li: [
         'We do not sell, rent or share patient or facility data for advertising.',
@@ -247,6 +249,7 @@ const en = {
         'To sell offline (pharmacy), a copy of the product catalog and unsynced sales stays on the device. If you clear the browser data, that copy is erased; what is on the server remains.'] },
       { h: '7. Who can see the data', li: [
         'The facility’s team: each person according to their role (see point 3).',
+        'The patient: the clinic can give them a personal link and a secret code to see their appointments, prescriptions and vaccines. The clinic decides who receives the link and can close it at any time. We record when the link was last opened and how many times it was opened.',
         'BizNimerik administrators: only what is needed for support, subscriptions and security. They do not open medical records for their own purposes and they respect confidentiality.',
         'Authorities: only if a Haitian law requires it or under a court order. We will notify the facility if the law allows.'] },
       { h: '8. How long we keep data', p: [
@@ -265,7 +268,7 @@ const en = {
   },
   terms: {
     title: 'Terms of Use',
-    updated: 'Effective December 5, 2026',
+    updated: 'Effective December 24, 2026',
     intro: 'These terms are the agreement between the facility using BN Santé and BizNimerik. By creating an account or using the app, you accept them.',
     sections: [
       { h: '1. The service', p: [
@@ -298,7 +301,7 @@ const en = {
       { h: '8. Your data', p: [
         'The facility remains the owner of its data. Sales and logs cannot be deleted; a mistake is corrected with a visible operation. See the Privacy Policy for details.'] },
       { h: '9. Availability', p: [
-        'We do our best to keep the app available and never lose data, but maintenance or network problems can happen. With paid plans, the pharmacy can keep selling offline; patient records need a connection. Every facility should have a paper procedure to continue care if the app is unavailable.'] },
+        'We do our best to keep the app available and never lose data, but maintenance or network problems can happen. With paid plans, the pharmacy can keep selling offline; patient records need a connection, except chronic illness follow-up and offline visits. Every facility should have a paper procedure to continue care if the app is unavailable.'] },
       { h: '10. Limitation of liability', p: [
         'To the extent the law allows, BizNimerik is not liable for damage resulting from clinical or pharmaceutical decisions, inaccurate data, misuse, or a poorly protected account.'] },
       { h: '11. Suspension and closure', li: [

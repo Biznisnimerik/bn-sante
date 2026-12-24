@@ -8,6 +8,11 @@ import { formatDate } from './ui.js';
 
 // Sou 46 mm, plis pase 200 modil bay ba ki twò fen pou yon eskanè
 const MAX_MODULES = 200;
+// Tib oswa bokal yon demann lab: 2 idantifyan pasyan (non ak dat nesans), nimewo demann nan se kòd ba a
+export const sampleFace = (o) => html`<div class="lbl"><b class="lbl-name">${o.patient.last_name.toUpperCase()} ${o.patient.first_name}</b>
+  <span class="lbl-row"><span>${!o.patient.birth_date ? '' : o.patient.birth_year_estimated ? o.patient.birth_date.slice(0, 4) : formatDate(o.patient.birth_date)} ${o.patient.sex ? t(`clinic.sex.${o.patient.sex}`) : ''}</span><span>${o.patient.record_no}</span></span>
+  <span class="lbl-tests">${o.urgent ? html`<b>${t('lab.urgent')}</b> ` : ''}${o.items.map((i) => i.name).join(', ')}</span>
+  ${barsSvg(code128(o.order_no))}<span class="lbl-code">${o.order_no}</span></div>`;
 export const labelOf = (p, d = {}) => {
   const unit = p.units.find((u) => u.level === d.level) || p.units[0], bars = unit.barcode ? code128(unit.barcode) : null;
   return { unit, bars: bars && modules(bars) <= MAX_MODULES ? bars : null, tooLong: Boolean(bars) && modules(bars) > MAX_MODULES,

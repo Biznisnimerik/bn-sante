@@ -174,6 +174,19 @@ export function createClinicController({ addUnit, queued, state, getBackend, ren
     c().report = null; redraw();
     try { c().report = await api().healthReport(pid(), `${m}-01`); redraw(); } catch (err) { fail(err); }
   }
+  // Eskane yon tib: sèlman demann sa a rete sou ekran an, pou rezilta pa tonbe sou yon lòt pasyan
+  async function findSample(code) {
+    const key = (v) => String(v).toUpperCase().replace(/[^A-Z0-9]/g, ''), want = key(code), hit = (l) => l?.find((o) => key(o.order_no) === want);
+    try {
+      let o = hit(c().labList);
+      if (!o) {
+        const done = labTab() !== 'done', list = await api().labWorklist(pid(), done);
+        o = hit(list); if (o) Object.assign(c(), { labTab: done ? 'done' : 'todo', labList: list });
+      }
+      if (!o) return toast(t('lab.sampleMissing', { no: String(code).slice(0, 40) }));
+      c().labFocus = o.id; redraw();
+    } catch (err) { fail(err); }
+  }
   const labTab = () => (may('lab.write') ? c().labTab || 'todo' : 'catalog');
   async function loadLab() {
     if (labTab() === 'catalog') return loadLabCat();
@@ -357,7 +370,9 @@ export function createClinicController({ addUnit, queued, state, getBackend, ren
     dispense: async (id) => {
       try { await api().dispense(pid(), id); toast(t('rx.dispensedOk'), null, 'ok'); await loadRxQueue(); } catch (err) { fail(err); }
     },
-    labTab: (k) => { c().labTab = k; loadLab(); },
+    labTab: (k) => { c().labTab = k; c().labFocus = null; loadLab(); },
+    labAll: () => { c().labFocus = null; redraw(); },
+    labScan: () => openScanner(findSample),
     // San re-desine: sa moun nan te ekri nan lòt onglè yo pa efase
     visitTab: (k) => {
       c().visitTab = { id: location.hash.split('/').pop(), tab: k };
@@ -471,6 +486,10 @@ export function createClinicController({ addUnit, queued, state, getBackend, ren
         x.labOp ||= crypto.randomUUID();
         try { await api().labWalkIn(pid(), x.labOp, data.patient, tests, data.urgent === '1', (data.note || '').trim(), (data.prescriber || '').trim()); } finally { x.labOp = null; }
         toast(t('lab.sent'), null, 'ok'); return loadLabs(data.patient, true);
+      }
+      if (kind === 'labLabel') {
+        Object.assign(x, { printLab: null, printSample: { id: data.id, format: data.format === 'letter' ? 'letter' : 'roll', copies: Math.min(20, Math.max(1, Math.trunc(Number(data.copies)) || 1)) } });
+        render(); window.print(); return;
       }
       if (kind === 'labCancel') { await api().cancelLab(pid(), data.id, data.reason.trim()); toast(t('care.saved'), null, 'ok'); return loadLabs(x.labsFor, true); }
       if (kind === 'labResult') {

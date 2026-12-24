@@ -254,3 +254,4 @@ table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:va
 .ch-row{align-content:start}.ch-list{grid-auto-flow:dense}.ch-row:has(form){grid-column:1/-1}
 .plk-pin b{font-size:32px;letter-spacing:.08em;font-variant-numeric:tabular-nums}.plk-in{font-size:24px;letter-spacing:.2em;text-align:center}.plk-code{letter-spacing:.06em;color:var(--ink)}.plk-list li{flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.plk-list li:last-child{border:0}.plk-rx .plain{margin:8px 0}.finder>.card.panel{margin:0 0 14px}
 .finder ul.plain{padding:0}
+.lbl-tests{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lab-label{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:12px}
