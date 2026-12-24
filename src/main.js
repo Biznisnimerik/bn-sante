@@ -57,7 +57,7 @@ const freshAuth = (view, extra = {}) => ({ view, error: '', info: '', busy: fals
 const NAV_PHARMACY = [['home', 'home'], ['stock', 'stock'], ['sell', 'cart'], ['buy', 'receipt'], ['more', 'more']];
 // Klinik: pasyan an premye. Kès la vini nan S6.
 const NAV_CLINIC = [['home', 'home'], ['queue', 'clock'], ['patients', 'users'], ['appointments', 'calendar'], ['more', 'more']];
-const NAV_LAB = [['home', 'flask'], ['patients', 'users'], ['billing', 'wallet'], ['more', 'more']];
+const NAV_LAB = [['home', 'flask'], ['patients', 'users'], ['stock', 'stock'], ['billing', 'wallet'], ['more', 'more']];
 const $ = (sel) => document.querySelector(sel);
 const state = {
   products: [], sub: [], cart: new Map(), currency: 'HTG', rates: {}, query: '', category: 'all', onlyLow: false,

@@ -66,7 +66,7 @@ export const formatDate = (iso) => {
   const [y, m, d] = iso.split('-');
   return getLang() === 'en' ? iso : `${d}/${m}/${y}`;
 };
-const ART = { pain: 'blister', antibiotic: 'box', vitamin: 'bottle', digestive: 'syrup', care: 'box', other: 'box' };
+const ART = { pain: 'blister', antibiotic: 'box', vitamin: 'bottle', digestive: 'syrup', care: 'box', reagent: 'bottle', other: 'box' };
 export const artFor = (p) => ({ art: ART[p.category] || 'box', tone: p.name.length % 2 ? 'teal' : 'navy' });
 // Fòm senp yon pwodwi pou paj akèy la ak paj vant lan
 export const toCard = (p, usable, soonest) => ({ id: p.id, name: p.name, form: p.base_unit, category: p.category, currency: p.currency,

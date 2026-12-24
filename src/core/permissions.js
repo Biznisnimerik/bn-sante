@@ -23,7 +23,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
   doctor: ['catalog.view','stock.view','patient.view','patient.edit','clinical.view','clinical.write','vitals.write','queue.manage','emergency.flag','emergency.downgrade','lab.write','invoice.view','invoice.edit','lab.view','vaccine.view','vaccine.give','report.health'],
   nurse: ['catalog.view','stock.view','patient.view','patient.edit','clinical.view','clinical.write','vitals.write','queue.manage','emergency.flag','emergency.downgrade','invoice.view','invoice.edit','lab.view','vaccine.view','vaccine.give'],
   receptionist: ['patient.view','patient.edit','queue.manage','emergency.flag','invoice.view','invoice.edit','invoice.collect','cash.own','lab.order','vaccine.view'],
-  lab_tech: ['patient.view','lab.write','emergency.flag','lab.manage','lab.view','lab.order'],
+  lab_tech: ['patient.view','lab.write','emergency.flag','lab.manage','lab.view','lab.order','catalog.view','stock.view','stock.use'],
 });
 // Menm règ ak private.has_permission (0015, 0024): pwopriyetè/manadjè "klinisyen" = dwa doktè; nan yon lab = dwa teknisyen.
 export const can = (role, permission, clinician = false, kind = null) => Boolean(ROLE_PERMISSIONS[role]?.includes(permission)

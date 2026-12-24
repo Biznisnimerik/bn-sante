@@ -1,6 +1,7 @@
 // BN Klinik S6b: laboratwa (0022_clinic_lab.sql). Sèvè a kalkile drapo yo epi verifye dwa yo; isit nou montre yo klè.
 import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
+import { expiryAlerts, statusOf } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
 import { appbar, art3d, statusline, skeleton, formatDate } from './ui.js';
 import { sheet, patientFields } from './sheet.js';
@@ -127,6 +128,12 @@ function catalog(s, c) {
 }
 
 // Paj laboratwa: teknisyen (lis travay) ak responsab (katalòg)
+// Reyaktif ki prèt pou fini oswa ekspire (menm règ ak paj Stock la)
+function stockAlert(s) {
+  const inv = s.inv?.data, list = (inv?.products || []).filter((p) => p.status === 'active' && p.category === 'reagent');
+  const soon = new Set(expiryAlerts(list, inv?.today).map((a) => a.product.id)), n = list.filter((p) => soon.has(p.id) || statusOf(p, inv.today) !== 'ok').length;
+  return n ? html`<p class="notice">${t('lab.stockAlert', { n })} <a class="link" href="#/stock" data-cat="reagent">${t('lab.stockSee')}</a></p>` : '';
+}
 export function labScreen(s) {
   const c = s.clinic, work = canClinic(s, 'lab.write'), manage = canClinic(s, 'lab.manage');
   if (!work && !manage) return html`${appbar(s, t('lab.screen'), '')}<div class="content"><p class="card panel">${t('error.denied')}</p></div>`;
@@ -134,6 +141,7 @@ export function labScreen(s) {
   const tabs = [...(work ? ['todo', 'done'] : []), ...(manage ? ['catalog'] : [])];
   return html`${appbar(s, t('lab.screen'), s.account?.establishment.name || t('demo.badge'), /^#\/lab/.test(location.hash) ? '#/more' : '')}<div class="content narrow">${statusline(s)}
     ${c.error ? html`<p class="notice danger" role="alert">${t(c.error)}</p>` : ''}
+    ${stockAlert(s)}
     ${tabs.length > 1 ? html`<div class="segment" role="group">${tabs.map((k) => html`<button type="button" aria-pressed="${String(k === tab)}" data-cl="labTab" data-value="${k}">${t(`lab.tab.${k}`)}</button>`)}</div>` : ''}
     ${tab === 'catalog' ? catalog(s, c) : html`<p class="meta">${t(tab === 'done' ? 'lab.doneHelp' : 'lab.todoHelp')}</p><button type="button" class="btn ghost block" data-cl="labScan">${icon('scan')} ${t('lab.scan')}</button>${worklist(s, c)}`}</div>${labPrint(s, c)}`;
 }

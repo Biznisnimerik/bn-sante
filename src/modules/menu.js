@@ -28,7 +28,7 @@ export function menu(s) {
       ...item(!care, 'sell', 'cart', 'nav.sell'),
       ...item(seesRxCode(s), 'rxcode', 'rx', 'rxc.title', 'rxc.tile')] },
     { title: t('menu.stock'), items: [
-      ...item(!lab && may('stock.view'), 'stock', 'stock', 'nav.stock', clinic ? 'home.qStock' : ''),
+      ...item(may('stock.view'), 'stock', 'stock', 'nav.stock', lab ? 'cat.reagent' : clinic ? 'home.qStock' : ''),
       ...item(may('purchasing.manage') && may('costs.view'), 'buy', 'receipt', 'mod.buy', 'more.buyHelp'),
       ...item(may('stock.view'), 'intel', 'chart', 'mod.intel', 'more.intelHelp'),
       ...item(seesControls(s), 'controls', 'shield', 'ctl.title', 'ctl.subtitle')] },

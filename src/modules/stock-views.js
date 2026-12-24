@@ -2,7 +2,7 @@ import { html, raw } from '../core/html.js';
 import { t, curName } from '../core/i18n.js';
 import { CURRENCY_ORDER, formatMoney } from '../core/money.js';
 import { CATEGORIES, OUT_REASONS, breakdown, bucket, expiryAlerts, matches, statusOf, usableQty, totalQty, valuation, sortLots } from '../core/inventory.js';
-import { can } from '../core/permissions.js';
+import { can, isCare } from '../core/permissions.js';
 import { TEMPLATE_HEADERS, MAX_IMPORT } from '../core/import.js';
 import { icon } from '../design/icons.js';
 import { productArt } from '../design/art.js';
@@ -18,10 +18,12 @@ export const stockPerms = (s) => {
     costs: can(r, 'costs.view'),
     edit: open && can(r, 'catalog.edit'),
     move: open && can(r, 'stock.move'),
+    use: open && (can(r, 'stock.move') || can(r, 'stock.use', false, s.account?.establishment.kind)),
     adjust: open && can(r, 'stock.adjust.approve'),
     regulated: can(r, 'stock.regulated'),
   };
 };
+const canOut = (perms, p) => perms.move || (perms.use && p.category === 'reagent');   // menm règ ak stock_out (0042)
 const touchable = (perms, product) => !product.is_regulated || perms.regulated;
 const unitName = (p, level) => (level === 'base' ? p.base_unit : t(`inv.level.${level}`));
 export const qtyText = (p, qty) => `${qty} ${p.base_unit}`;
@@ -60,7 +62,7 @@ export function packOf(p) {
   const text = `${p.base_unit} ${p.name}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const hit = PACKS.find(([, re]) => re.test(text));
   if (hit) return hit[0];
-  return p.category === 'vitamin' && !p.units.some((u) => u.level === 'blister') ? 'poud' : `bwat-${p.category}`;
+  return p.category === 'vitamin' && !p.units.some((u) => u.level === 'blister') ? 'poud' : `bwat-${p.category === 'reagent' ? 'care' : p.category}`;
 }
 // Yon pwodwi sou etajè a: 3 anbalaj = stock bon, 1 = stock ba, plas vid = fini.
 function onShelf(p, today) {
@@ -105,7 +107,7 @@ function list(s) {
       ${perms.move || count ? tile('#/stock/count', 'count', t(count ? 'count.resume' : 'count.title')) : ''}</nav>` : ''}
     <div class="searchline"><label class="card search">${icon('search')}<span class="sr-only">${t('stock.search')}</span><input id="q" type="search" autocomplete="off" placeholder="${t('stock.search')}" value="${s.query}"></label>
       <button type="button" class="btn scanbtn" data-stk="scanFind">${icon('scan')}<span>${t('scan.short')}</span></button></div>
-    <div><div class="chips" role="group" aria-label="${t('inv.f.category')}">${['all', ...CATEGORIES].map((c) => html`<button class="chip" data-cat="${c}" aria-pressed="${String(s.category === c)}">${t(`cat.${c}`)}</button>`)}</div>
+    <div><div class="chips" role="group" aria-label="${t('inv.f.category')}">${['all', ...CATEGORIES.filter((c) => c !== 'reagent' || isCare(s.account?.establishment.kind) || products.some((p) => p.category === c))].map((c) => html`<button class="chip" data-cat="${c}" aria-pressed="${String(s.category === c)}">${t(`cat.${c}`)}</button>`)}</div>
       <label class="check"><input type="checkbox" id="onlyLow" ${raw(s.onlyLow ? 'checked' : '')}>${t('stock.onlyLow')}</label>
       ${products.some((p) => p.status === 'archived') ? html`<label class="check"><input type="checkbox" id="showArchived" ${raw(s.inv.showArchived ? 'checked' : '')}>${t('inv.showArchived')}</label>` : ''}</div>
     ${products.length ? html`<div class="segment view-pick" role="group" aria-label="${t('stock.view')}"><button type="button" data-stk="asShelf" aria-pressed="${String(!s.inv.asList)}">${t('stock.shelf')}</button><button type="button" data-stk="asList" aria-pressed="${String(Boolean(s.inv.asList))}">${t('stock.list')}</button></div>` : ''}
@@ -153,7 +155,7 @@ function detail(s, p) {
         <div class="section-head"><b>${l.lot_number ? t('stock.lot', { l: l.lot_number }) : t('inv.noLot')}</b>${expiryTag(bucket(l.expiry, today))}</div>
         <p>${qtyText(p, l.on_hand)}</p><p class="meta">${l.expiry ? t('stock.expiry', { d: formatDate(l.expiry) }) : t('inv.noExpiry')}</p>
         ${l.cost && perms.costs ? html`<p class="meta">${t('inv.lotValue', { v: formatMoney(Math.round((l.on_hand * l.cost.cost_minor) / l.cost.quantity), l.cost.currency) })}</p>` : ''}
-        ${allowed && (perms.move || perms.adjust) ? html`<div class="actions">${perms.move ? html`<a class="btn ghost" href="#/stock/out/${p.id}/${l.id}">${t('inv.stockOut')}</a>` : ''}
+        ${allowed && (canOut(perms, p) || perms.adjust) ? html`<div class="actions">${canOut(perms, p) ? html`<a class="btn ghost" href="#/stock/out/${p.id}/${l.id}">${t('inv.stockOut')}</a>` : ''}
           ${perms.adjust ? html`<a class="btn ghost" href="#/stock/adjust/${p.id}/${l.id}">${t('inv.adjust')}</a>` : ''}</div>` : ''}</li>`)}</ul>`
         : html`<p class="card empty">${t('inv.noLots')}</p>`}</section>
     <section class="card panel"><h2 class="h2">${t('inv.history')}</h2>${history(s, p)}</section>`, '#/stock');
@@ -178,10 +180,10 @@ function productForm(s, p) {
     ${field('name', t('inv.f.name'), 'required minlength="2" maxlength="160" autocomplete="off"', p?.name)}
     ${field('generic_name', t('inv.f.generic'), 'maxlength="160" autocomplete="off"', p?.generic_name)}
     ${field('brand', t('inv.f.brand'), 'maxlength="120" autocomplete="off"', p?.brand)}
-    ${select('category', t('inv.f.category'), CATEGORIES.map((c) => [c, t(`cat.${c}`)]), p?.category || 'other')}
+    ${select('category', t('inv.f.category'), CATEGORIES.map((c) => [c, t(`cat.${c}`)]), p?.category || (s.account?.establishment.kind === 'laboratory' ? 'reagent' : 'other'))}
     <fieldset><legend>${t('inv.pack.base')}</legend>
       ${field('base_unit', t('inv.f.baseUnit'), 'required maxlength="30" autocomplete="off" list="units"', p?.base_unit, t('inv.f.baseUnitHelp'))}
-      <datalist id="units">${['tablèt', 'gelil', 'flakon', 'anpoul', 'sachè', 'tib', 'pake', 'inite'].map((u) => html`<option value="${u}"></option>`)}</datalist>
+      <datalist id="units">${['tablèt', 'gelil', 'flakon', 'anpoul', 'sachè', 'tib', 'pake', 'twous', 'inite'].map((u) => html`<option value="${u}"></option>`)}</datalist>
       ${select('currency', t('inv.f.currency'), CURRENCY_ORDER.map((c) => [c, curName(c)]), p?.currency || 'HTG')}
       ${field('base_price', t('inv.f.price'), 'inputmode="decimal" autocomplete="off"', price(unit('base')), t('inv.f.priceHelp'))}
       ${barcode('base_barcode', unit('base')?.barcode || prefill)}</fieldset>
@@ -211,10 +213,11 @@ function entryForm(s, p) {
 }
 function outForm(s, p, lot) {
   const perms = stockPerms(s);
-  if (!perms.move || !touchable(perms, p)) return missing(s);
+  if (!canOut(perms, p) || !touchable(perms, p)) return missing(s);
+  const expired = bucket(lot.expiry, s.inv.data.today) === 'expired', work = ['reagent', 'care'].includes(p.category);
   return formShell(s, t('inv.stockOut'), 'out', html`${heading(p, `${lot.lot_number ? t('stock.lot', { l: lot.lot_number }) : t('inv.noLot')}: ${qtyText(p, lot.on_hand)}`)}
     <p class="notice">${t('inv.notSale')}</p>${select('level', t('inv.f.level'), p.units.map((u) => [u.level, unitName(p, u.level)]), 'base')}${quantityField}
-    ${select('reason', t('inv.f.reason'), [['', t('inv.chooseReason')], ...OUT_REASONS.map((r) => [r, t(`inv.reason.${r}`)])], bucket(lot.expiry, s.inv.data.today) === 'expired' ? 'expired' : '', 'required')}
+    ${select('reason', t('inv.f.reason'), [['', t('inv.chooseReason')], ...OUT_REASONS.filter((r) => r !== 'used' || work).map((r) => [r, t(`inv.reason.${r}`)])], expired ? 'expired' : p.category === 'reagent' ? 'used' : '', 'required')}
     ${field('note', t('inv.f.note'), 'maxlength="500"', '', t('inv.f.noteHelp'))}`, t('inv.saveOut'), `#/stock/p/${p.id}`);
 }
 function adjustForm(s, p, lot) {

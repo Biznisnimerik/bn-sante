@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql', '0026_vaccine_source.sql', '0027_drop_kapital_leftovers.sql', '0028_bn_enterprise_link.sql', '0029_basic_full_access.sql', '0030_public_care.sql', '0031_stock_transfers.sql', '0032_intelligence_all_plans.sql', '0033_controls.sql', '0034_offline_readings.sql', '0035_print_names.sql', '0036_pregnancies.sql', '0037_signers.sql', '0038_offline_visits.sql', '0039_chronic_care.sql', '0040_rx_code.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql', '0026_vaccine_source.sql', '0027_drop_kapital_leftovers.sql', '0028_bn_enterprise_link.sql', '0029_basic_full_access.sql', '0030_public_care.sql', '0031_stock_transfers.sql', '0032_intelligence_all_plans.sql', '0033_controls.sql', '0034_offline_readings.sql', '0035_print_names.sql', '0036_pregnancies.sql', '0037_signers.sql', '0038_offline_visits.sql', '0039_chronic_care.sql', '0040_rx_code.sql', '0042_reagents.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -1126,4 +1126,24 @@ test('S8 vaksinasyon: katalòg, doz, twò bonè ak rezon, anile, lis an reta, ra
   const c = await clinic(true, ['nurse']);
   assert.deepEqual((await as(c.nurse, 'select vaccine_catalog($1) c', [c.id]))[0].c, []);
   await denied(as(h.owner, 'select patient_vaccines($1,$2)', [h.id, kid]));   // pwopriyetè ki pa klinisyen: pa wè kat la
+});
+
+test('reyaktif: teknisyen an retire reyaktif sèlman, li pa antre stock ni kreye pwodui', async () => {
+  const c = await clinic(false, ['lab_tech', 'nurse', 'receptionist']);
+  const make = async (name, category) => {
+    const r = (await as(c.owner, 'select save_product($1,$2) r', [c.id, JSON.stringify({ name, category, base_unit: 'tès', currency: 'HTG', min_stock: 5, units: [{ level: 'base', factor: 1 }] })]))[0].r;
+    const id = r.product_id || r.id || r;
+    await as(c.owner, 'select stock_in($1,$2,$3)', [c.id, op(), JSON.stringify({ product_id: id, lot_number: 'A1', expiry: '2099-01-31', level: 'base', quantity: 50 })]);
+    return { id, lot: (await db.query('select id from lots where product_id = $1', [id])).rows[0].id };
+  };
+  const rea = await make('Bandlèt glisemi', 'reagent'), med = await make('Amoksisilin', 'antibiotic');
+  const out = (who, lot, n = 3) => as(who, "select stock_out($1,$2,$3,'base',$4,'used',null)", [c.id, op(), lot, n]);
+  await out(c.lab_tech, rea.lot);
+  await denied(out(c.lab_tech, med.lot));
+  await denied(out(c.nurse, rea.lot)); await denied(out(c.receptionist, rea.lot));
+  await denied(as(c.lab_tech, 'select stock_in($1,$2,$3)', [c.id, op(), JSON.stringify({ product_id: rea.id, lot_number: 'A2', level: 'base', quantity: 5 })]));
+  await denied(as(c.lab_tech, 'select save_product($1,$2)', [c.id, JSON.stringify({ name: 'Lòt', base_unit: 'tès', currency: 'HTG', units: [{ level: 'base', factor: 1 }] })]));
+  const h = (await as(c.owner, 'select demand_history($1) r', [c.id]))[0].r;
+  assert.deepEqual(h.products.map((p) => [p.id, p.daily]), [[rea.id, [[0, 3]]]]);
+  assert.ok(h.first_sale_day);
 });

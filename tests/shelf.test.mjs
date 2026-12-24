@@ -12,6 +12,7 @@ test('anbalaj sou etajè a swiv inite a ak non an', () => {
   assert.equal(packOf(p('Vitamin C', 'tablèt', 'vitamin')), 'poud');
   assert.equal(packOf(p('Amoxicillin 500 mg', 'gelil', 'antibiotic')), 'bwat-antibiotic');
 });
+// Reyaktif pran bwat « Swen » a: tests/reagent.test.mjs verifye l
 test('chak anbalaj gen imaj li', () => {
-  for (const x of ['siro', 'tib', 'anpoul', 'poud', 'ranje', ...CATEGORIES.map((c) => `bwat-${c}`)]) assert.ok(existsSync(new URL(`../public/art/et-${x}.webp`, import.meta.url)), x);
+  for (const x of ['siro', 'tib', 'anpoul', 'poud', 'ranje', ...CATEGORIES.filter((c) => c !== 'reagent').map((c) => `bwat-${c}`)]) assert.ok(existsSync(new URL(`../public/art/et-${x}.webp`, import.meta.url)), x);
 });

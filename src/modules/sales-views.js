@@ -103,7 +103,7 @@ function main(s) {
       ${perms.decide || perms.approve ? tile('#/sell/returns', 'alert', t('return.quarantine'), d.quarantine.length) : ''}
       ${perms.rates ? tile('#/sell/settings', 'other', t('sale.settings')) : ''}</nav>
     <div class="sell-layout"><section><label class="card search">${icon('search')}<span class="sr-only">${t('stock.search')}</span><input id="saleQuery" type="search" value="${s.sales.query}" placeholder="${t('stock.search')}"></label>
-      <div class="chips">${['all', ...CATEGORIES].map((c) => html`<button data-sale="category" data-value="${c}" aria-pressed="${String(s.sales.category === c)}">${t(`cat.${c}`)}</button>`)}
+      <div class="chips">${['all', ...CATEGORIES.filter((c) => c !== 'reagent')].map((c) => html`<button data-sale="category" data-value="${c}" aria-pressed="${String(s.sales.category === c)}">${t(`cat.${c}`)}</button>`)}
         <button data-sale="scan">${icon('scan')}${t('scan.short')}</button></div>
       <div id="saleResults">${sellProducts(s)}</div>${cartBar(s)}</section>${cartBox(s)}</div>`, null);
 }

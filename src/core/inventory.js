@@ -1,7 +1,7 @@
 // Règ stock yo (san DOM, san rezo). Sèvè a aplike menm règ yo ankò: sa a pa yon sekirite.
 export const LEVELS = Object.freeze(['base', 'blister', 'box']);
-export const CATEGORIES = Object.freeze(['pain', 'antibiotic', 'vitamin', 'digestive', 'care', 'other']);
-export const OUT_REASONS = Object.freeze(['damaged', 'expired', 'loss', 'supplier_return', 'other']);
+export const CATEGORIES = Object.freeze(['pain', 'antibiotic', 'vitamin', 'digestive', 'care', 'reagent', 'other']);
+export const OUT_REASONS = Object.freeze(['used', 'damaged', 'expired', 'loss', 'supplier_return', 'other']);
 
 const dayNumber = (iso) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / 864e5);
 // Dat la an Ayiti, menm si aparèy la sou yon lòt fizo.
