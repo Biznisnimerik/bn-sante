@@ -191,7 +191,7 @@ table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:va
 .scene-text{position:absolute;inset:0 0 auto;padding:16px 18px 34px;background:linear-gradient(rgba(243,250,247,.94),rgba(243,250,247,.75) 62%,transparent)}
 .scene .hero-date,.scene .ch-lead{color:#254d3f}.scene h2{color:#0a3d2c}
 .spots{display:none}
-.enter .scene>img{animation:walk-in 1.1s cubic-bezier(.2,.7,.2,1) backwards}
+.enter .scene>img{animation:walk-in .28s cubic-bezier(.2,.7,.2,1) backwards}
 @keyframes walk-in{from{transform:scale(1.14);opacity:.4}to{transform:none;opacity:1}}
 [data-theme=dark] .scene>img{filter:brightness(.82)}
 @media (prefers-reduced-motion:reduce){.enter .scene>img{animation:none}}
