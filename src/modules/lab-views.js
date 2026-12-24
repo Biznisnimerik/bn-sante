@@ -1,4 +1,5 @@
 // BN Klinik S6b: laboratwa (0022_clinic_lab.sql). Sèvè a kalkile drapo yo epi verifye dwa yo; isit nou montre yo klè.
+import { guideCard } from './guide.js';
 import { html, raw } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { expiryAlerts, statusOf } from '../core/inventory.js';
@@ -139,7 +140,7 @@ export function labScreen(s) {
   if (!work && !manage) return html`${appbar(s, t('lab.screen'), '')}<div class="content"><p class="card panel">${t('error.denied')}</p></div>`;
   const tab = work ? c.labTab || 'todo' : 'catalog';
   const tabs = [...(work ? ['todo', 'done'] : []), ...(manage ? ['catalog'] : [])];
-  return html`${appbar(s, t('lab.screen'), s.account?.establishment.name || t('demo.badge'), /^#\/lab/.test(location.hash) ? '#/more' : '')}<div class="content narrow">${statusline(s)}
+  return html`${appbar(s, t('lab.screen'), s.account?.establishment.name || t('demo.badge'), /^#\/lab/.test(location.hash) ? '#/more' : '')}<div class="content narrow">${statusline(s)}${/^#\/lab/.test(location.hash) ? '' : guideCard(s)}
     ${c.error ? html`<p class="notice danger" role="alert">${t(c.error)}</p>` : ''}
     ${stockAlert(s)}
     ${tabs.length > 1 ? html`<div class="segment" role="group">${tabs.map((k) => html`<button type="button" aria-pressed="${String(k === tab)}" data-cl="labTab" data-value="${k}">${t(`lab.tab.${k}`)}</button>`)}</div>` : ''}

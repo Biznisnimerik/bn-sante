@@ -123,9 +123,14 @@ export function rxNeed(s, l) {
 }
 const inStock = (s, l) => { if (!s.inv.data) return ''; const n = rxNeed(s, l);
   return !n.p ? html`<span class="tag">${t('rx.notOurs')}</span>` : html`<span class="tag ${n.have >= n.ask ? 'ok' : n.have ? 'low' : 'out'}">${n.have ? t('rx.haveStock', { n: n.have, u: n.p.base_unit }) : t('stock.out')}</span>${n.priced ? '' : html` <span class="tag low">${t('v360.unpriced')}</span>`}`; };
+/** Mèt klinik la poko ouvri famasi entèn nan pou tèt li: li ka fè l isit la. */
+export const canOpenPharmacy = (s) => s.account?.establishment.kind === 'clinic' && !canClinic(s, 'rx.dispense') && canClinic(s, 'members.manage');
+export const openPharmacyCard = (s) => html`<section class="card panel gd-card"><div class="gd-next"><span class="tile-ico">${icon('rx')}</span><p class="grow"><b class="block">${t('menu.inside')}</b><span class="meta">${t('inside.openHelp')}</span></p></div>
+  <button type="button" class="btn" data-cl="openPharmacy" ${raw(s.online && !s.account.offline ? '' : 'disabled')}>${t('inside.open')}</button></section>`;
 // Famasyen: preskripsyon pou bay
 export function rxScreen(s) {
   const c = s.clinic, q = c.rxq?.filter((r) => !outside(r));
+  if (canOpenPharmacy(s)) return html`${appbar(s, t('rx.queue'), s.account.establishment.name, '#/more')}<div class="content narrow">${openPharmacyCard(s)}</div>`;
   if (!canClinic(s, 'rx.dispense')) return html`${appbar(s, t('rx.queue'), '')}<div class="content"><p class="card panel">${t('error.denied')}</p></div>`;
   return html`${appbar(s, t('rx.queue'), s.account?.establishment.name || t('demo.badge'), '#/more')}<div class="content narrow">${statusline(s)}
     ${c.error ? html`<p class="notice danger" role="alert">${t(c.error)}</p>` : ''}<p class="meta">${t('rx.queueHelp')}</p>

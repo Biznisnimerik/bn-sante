@@ -30,7 +30,7 @@ export function menu(s) {
       ...item(seesRxCode(s), 'rxcode', 'rx', 'rxc.title', 'rxc.tile')] },
     // Famasi ki anndan klinik la: òdonans doktè yo, vant dirèk, menm stock ak menm kontablite
     { title: t('menu.inside'), items: clinic ? [
-      ...item(cl('rx.dispense'), 'rx', 'rx', 'rx.queue', 'rx.moreHelp'),
+      ...item(cl('rx.dispense') || cl('members.manage'), 'rx', 'rx', 'rx.queue', 'rx.moreHelp'),
       ...item(may('sales.create'), 'sell', 'cart', 'nav.sell', 'inside.sellHelp')] : [] },
     { title: t('menu.stock'), items: [
       ...item(may('stock.view'), 'stock', 'stock', 'nav.stock', lab ? 'cat.reagent' : clinic ? 'home.qStock' : ''),
@@ -42,6 +42,7 @@ export function menu(s) {
       ...item(clinic && cl('services.manage'), 'services', 'layers', 'clinic.services', 'more.servicesHelp'),
       ...item(may('reports.finance') && may('costs.view'), 'fin', 'dollar', 'mod.fin', 'more.finHelp'),
       ...item(clinic && cl('report.health'), 'report', 'chart', 'rep.title', 'rep.moreHelp'),
+      ...item(true, 'guide', 'check', 'guide.title', 'guide.tile'),
       ...item(seesPlaces(s), 'places', 'layers', 'places.title', 'places.subtitle'),
       ...item(seesLetterhead(s), 'letterhead', 'receipt', 'sheet.title', 'sheet.subtitle'),
       ...item(seesPublic(s), 'public', 'building', 'pub.title', 'pub.subtitle'),

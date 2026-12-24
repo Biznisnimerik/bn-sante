@@ -12,6 +12,7 @@ import { planBadge } from './account.js';
 import { clinicHome, pharmacyHero } from './clinic-home.js';
 import { labScreen } from './lab-views.js';
 import { appbar, art3d, statusline, stockRow, skeleton } from './ui.js';
+import { guideCard } from './guide.js';
 import { controlNotice } from './controls.js';
 import { finPerms, weekChart } from './fin-views.js';
 
@@ -29,7 +30,7 @@ export function home(s) {
   const watch = [...new Set([...exp, ...low])].slice(0, 5), role = s.account?.role || 'owner';
   return html`${appbar(s, s.account?.establishment.name || t('home.establishment'), t('home.greeting'))}<div class="content">
     ${pharmacyHero(s, low.length, alerts.length)}
-    ${controlNotice(s)}${statusline(s)}
+    ${controlNotice(s)}${statusline(s)}${guideCard(s)}
     <div class="home-acts">${can(role, 'sales.create') ? html`<a class="btn" href="#/sell">${icon('cart')} ${t('home.newSale')}</a>` : ''}${can(role, 'purchasing.manage') ? html`<a class="btn ghost" href="#/buy/receive">${icon('stock')} ${t('home.receive')}</a>` : ''}</div>
     <div class="two"><div class="side-main">${finPerms(s).see ? weekChart(s) : ''}
     <section><div class="section-head"><h2>${t('home.categories')}</h2><a class="link" href="#/stock" data-cat="all">${t('home.viewAll')}</a></div>${cats(null)}</section></div>
@@ -41,7 +42,7 @@ export function home(s) {
 
 const LANGS = [['ht', 'Kreyòl'], ['fr', 'Français'], ['en', 'English']];
 // Paramèt: paj sa yo rete nan griy « Kont ak reglaj » la, pa nan gwoup travay yo
-const SETTINGS = ['places', 'letterhead', 'public', 'security', 'support', 'feedback'];
+const SETTINGS = ['guide', 'places', 'letterhead', 'public', 'security', 'support', 'feedback'];
 const setTile = (s, x) => html`<li class="set-li"><a class="card tile" href="#/${x.route}"><span class="tile-ico">${icon(x.icon)}</span><span class="set-text"><b>${x.label}</b>${x.help ? html`<span class="meta">${x.help}</span>` : ''}</span>${x.route === 'support' && s.bn?.unread ? html`<span class="badge">${s.bn.unread}</span>` : ''}</a></li>`;
 const setGrid = (s, title, items, cls = '') => (items.length ? html`<section class="${cls}"><h2 class="set-title">${title}</h2><ul class="set-grid">${items.map((x) => setTile(s, x))}</ul></section>` : '');
 export function more(s) {

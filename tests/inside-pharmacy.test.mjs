@@ -22,3 +22,11 @@ test('famasi entèn: yon klinik gen Vann ak Òdonans; yon laboratwa pa genyen l'
   const r = (kind) => menu({ account: { role: 'owner', clinician: true, establishment: { kind } } }).flatMap((g) => g.items.map((i) => i.route));
   assert.ok(r('clinic').includes('sell') && r('clinic').includes('rx')); setInsidePharmacy(false); assert.ok(!r('laboratory').includes('sell'));
 });
+test('yon mèt klinik ki poko ouvri famasi a wè bouton pou ouvri l; yon mis pa wè l', async () => {
+  const { canOpenPharmacy } = await import('../src/modules/meds-views.js'), { setInsidePharmacy } = await import('../src/core/permissions.js'), { menu } = await import('../src/modules/menu.js');
+  const s = (role, kind = 'clinic') => ({ account: { role, establishment: { kind }, entitlement: {} }, clinic: {}, products: [] });
+  setInsidePharmacy(false);
+  assert.ok(canOpenPharmacy(s('owner'))); assert.ok(!canOpenPharmacy(s('nurse'))); assert.ok(!canOpenPharmacy(s('owner', 'pharmacy')));
+  assert.ok(menu(s('owner')).some((g) => g.items.some((x) => x.route === 'rx')));
+  setInsidePharmacy(true); assert.ok(!canOpenPharmacy(s('owner'))); setInsidePharmacy(false);
+});

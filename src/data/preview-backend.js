@@ -99,7 +99,7 @@ export function createPreviewBackend() {
       (history[x.id] ||= []).unshift({ ...q, plan_code: x.plan, cycle: x.cycle, method: x.method, reference: x.reference.toUpperCase(), converted: false });
       Object.assign(shops.find((s) => s.id === x.id), { plan_code: x.plan, status: 'active', valid_until: q.period_end });
     },
-    memberships: async () => places.map((e) => ({ role: 'owner', is_clinician: e.kind === 'clinic', in_pharmacy: e.kind === 'clinic', establishment: e })),
+    memberships: async () => places.map((e) => ({ role: 'owner', is_clinician: e.kind === 'clinic', in_pharmacy: false, establishment: e })),
     cities: async () => CITIES,
     plans: async () => plans.map((p) => ({ ...p })),
     adminUpdatePlan: async (x) => {

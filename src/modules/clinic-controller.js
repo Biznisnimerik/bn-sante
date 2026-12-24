@@ -391,6 +391,12 @@ export function createClinicController({ addUnit, queued, state, getBackend, ren
       });
       state.rxSale = x; location.hash = '#/sell'; toast(t(short ? 'rx.cartShort' : 'rx.cartReady', { n: short }), null, short ? undefined : 'ok');
     },
+    openPharmacy: async () => {
+      try {
+        await api().setPharmacy(pid(), state.user.id, true); state.account.pharmacy = true; setInsidePharmacy(true);
+        render(); toast(t('inside.opened'), null, 'ok'); loadRxQueue();
+      } catch (err) { fail(err); }
+    },
     dispense: async (id) => {
       try { await api().dispense(pid(), id); toast(t('rx.dispensedOk'), null, 'ok'); await loadRxQueue(); } catch (err) { fail(err); }
     },

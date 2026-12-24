@@ -7,6 +7,8 @@ import { stockState } from '../core/stock-status.js';
 import { expiryAlerts } from '../core/inventory.js';
 import { icon } from '../design/icons.js';
 import { canClinic } from './clinic-views.js';
+import { canOpenPharmacy, openPharmacyCard } from './meds-views.js';
+import { guideCard } from './guide.js';
 import { controlNotice } from './controls.js';
 import { seesOffVisit } from './offvisit.js';
 import { menu } from './menu.js';
@@ -102,7 +104,10 @@ export function clinicHome(s) {
   const recent = (c.results || []).slice(0, 5);
   return html`${appbar(s, s.account?.establishment.name || t('home.establishment'), t('home.greeting'))}<div class="content">
     ${hero(s, canSee)}${controlNotice(s)}
-    ${statusline(s)}
+    ${statusline(s)}${guideCard(s)}
+    ${canOpenPharmacy(s) ? openPharmacyCard(s) : canClinic(s, 'rx.dispense') || can(s.account?.role || 'owner', 'sales.create') ? html`<section><div class="section-head"><h2>${t('menu.inside')}</h2></div><div class="qgrid">
+      ${canClinic(s, 'rx.dispense') ? tile('#/rx', 'rx', t('rx.queue'), t('rx.moreHelp')) : ''}
+      ${can(s.account?.role || 'owner', 'sales.create') ? tile('#/sell', 'cart', t('nav.sell'), t('inside.sellHelp')) : ''}</div></section>` : ''}
     <section><div class="section-head"><h2>${t('home.quick')}</h2></div><div class="qgrid">
       ${canClinic(s, 'queue.manage') ? tile('#/patients', 'clock', t('home.qCheckin'), t('home.qCheckinHelp')) : ''}
       ${seesOffVisit(s) && (!s.online || s.account.offline || s.off?.ops?.length) ? tile('#/offvisit', s.off?.ops?.some((o) => o.status !== 'pending') ? 'alert' : 'note', t('off.title'), s.off?.ops?.length ? `${t('off.kept')}: ${s.off.ops.length}` : t('off.tile')) : ''}
