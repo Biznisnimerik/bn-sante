@@ -28,7 +28,7 @@ const fresh = () => ({ query: '', results: null, file: null, dupes: null, draft:
   records: null, recordsFor: null, printRef: null, refOp: null, printLab: null,
   chronic: null, chronicFor: null, chronicOp: null, chronicList: null, chronicPick: null, printChronic: null, preg: null, pregFor: null, pregOp: null, printPreg: null, vax: null, vaxFor: null, vaxCat: null, vaxDue: null, vaxTab: null, vaxEarly: null, vaxOp: null, printVax: null, report: null, reportMonth: null });
 
-export function createClinicController({ state, getBackend, render, toast, t }) {
+export function createClinicController({ addUnit, state, getBackend, render, toast, t }) {
   state.clinic = fresh();
   let request = 0, timer = null;
   const c = () => state.clinic;
@@ -47,6 +47,15 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
   const may = (perm) => can(state.account?.role || 'owner', perm, Boolean(state.account?.clinician), state.account?.establishment.kind);
   const clinicalOk = () => ['doctor', 'nurse'].includes(state.account?.role) || Boolean(state.account?.clinician);
 
+  function pickRx(line, product) {
+    const r = c().rxCode.data;
+    if (state.cart.size && state.rxSale?.code !== r.code) return toast(t('sale.finishFirst'));
+    const name = addUnit(`${product}|base`);
+    if (!name) return toast(t('inv.err.stock_insufficient'));
+    state.rxSale ||= { code: r.code, name: `${r.patient.last_name.toUpperCase()} ${r.patient.first_name}`, lines: {} };
+    state.rxSale.lines[line] = product;
+    toast(t('sell.added', { name }), null, 'ok'); redraw();
+  }
   async function openRxCode(code) {
     c().error = '';
     try { const data = await api().rxCodeOpen(pid(), code); c().rxCode = { code: data.code || code.replace(/[^0-9a-z]/gi, '').toUpperCase(), data }; redraw(); } catch (err) { c().rxCode = { code: '', data: null }; fail(err); }
@@ -274,6 +283,7 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
     printLab: (id) => { Object.assign(c(), { printLab: id, printRx: null, printRef: null, printVax: null, printPreg: null, printChronic: null }); render(); window.print(); },
     printVax: (id) => { Object.assign(c(), { printVax: id, printRx: null, printRef: null, printLab: null, printPreg: null, printChronic: null }); render(); window.print(); },
     printChronic: (id) => { Object.assign(c(), { printChronic: id, printRx: null, printRef: null, printLab: null, printVax: null, printPreg: null }); render(); window.print(); },
+    rxPick: (v) => { const [line, product] = v.split('|'); pickRx(line, product); },
     rxScan: () => openScanner((code) => openRxCode(code)),
     chronicPick: (k) => { c().chronicPick = k; redraw(); },
     printPreg: (id) => { Object.assign(c(), { printPreg: id, printRx: null, printRef: null, printLab: null, printVax: null, printChronic: null }); render(); window.print(); },
@@ -343,6 +353,10 @@ export function createClinicController({ state, getBackend, render, toast, t }) 
       const x = c();
       if (kind === 'search') return search(data.q.trim());
       if (kind === 'rxCode') return openRxCode(data.code);
+      if (kind === 'rxFind') {
+        const p = (state.inv.data?.products || []).find((y) => y.status === 'active' && y.name === data.product.trim());
+        return p ? pickRx(data.line, p.id) : toast(t('rxc.noProduct'));
+      }
       if (kind === 'rxGive' || kind === 'rxUndo') {
         const code = x.rxCode.data.code, ids = Object.keys(data).filter((k) => k.startsWith('line_')).map((k) => Number(data[k]));
         if (kind === 'rxGive' && !ids.length) return toast(t('rxc.pick'));

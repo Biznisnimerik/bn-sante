@@ -139,6 +139,12 @@ export function createSalesController({ state, getBackend, stock, render, toast 
     if (!op) throw formError('inv.err.not_found');
     return op.payload.local;
   }
+  // Medikaman òdonans lan ki toujou nan panyen an
+  function rxInCart() {
+    const x = state.rxSale; if (!x) return null;
+    const lines = Object.keys(x.lines).filter((id) => cartBase(state, x.lines[id]) > 0).map(Number);
+    return lines.length ? { code: x.code, lines } : null;
+  }
   async function paidOffline(q) {
     const sales = state.sales, inv = state.inv.data;
     if (!canOfflineSell()) throw formError('sale.needOnline');
@@ -207,12 +213,21 @@ export function createSalesController({ state, getBackend, stock, render, toast 
       if (percentToBp(sales.draft.discount) === null) throw formError('inv.err.invalid_discount');
       const status = payStatus(state);
       if (status.error) throw formError(`inv.err.${status.error}`);
-      if (isOffline()) return paidOffline(q);
+      const rx = rxInCart();
+      if (isOffline()) { const to = await paidOffline(q); if (rx) sales.rxNote = { sale: sales.justSold, ok: false }; return to; }
+      if (rx) {
+        const now = await getBackend().clinic.rxCodeOpen(pid(), rx.code).catch(() => null);
+        if (now && (now.status !== 'active' || now.lines.some((l) => rx.lines.includes(l.id) && l.given))) throw formError('inv.err.rx_given');
+      }
       const done = await repo().create(pid(), operation('sale'), { ...payload(), expected_total_minor: q.total_minor,
         payments: readPayments(sales.draft), approval_id: q.needs.length ? sales.draft.approvalId : null });
       ops.delete('sale');
       state.cart.clear();
       sales.draft = freshDraft(); sales.quote = null; sales.justSold = done.sale_id; sales.list = null;
+      if (rx) {
+        const marked = await getBackend().clinic.rxCodeGive(pid(), rx.code, rx.lines).catch(() => null);
+        sales.rxNote = { sale: done.sale_id, ok: marked?.status === 'active' }; state.rxSale = null;
+      }
       await reloadAll();
       return `#/sell/receipt/${done.sale_id}`;
     },
@@ -335,6 +350,7 @@ export function createSalesController({ state, getBackend, stock, render, toast 
     if (!p) return false;
     let unit = p.units.find((u) => u.level === level && u.price_minor !== null && u.price_minor !== undefined) || p.units.find((u) => u.price_minor !== null && u.price_minor !== undefined);
     if (!unit || cartBase(state, p.id) + unit.factor > usableQty(p, state.inv.data.today)) return false;
+    if (!state.cart.size) state.rxSale = null; // nouvo panyen = nouvo kliyan: li pa gen anyen pou wè ak ansyen òdonans lan
     const k = cartKey(p.id, unit.level);
     state.cart.set(k, (state.cart.get(k) || 0) + 1);
     return p.name;
@@ -374,7 +390,7 @@ export function createSalesController({ state, getBackend, stock, render, toast 
     hold: () => {
       const lines = cartLines(state);
       if (!lines.length) return;
-      state.sales.held.push({ label: `${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}: ${lines[0].p.name}${lines.length > 1 ? ` +${lines.length - 1}` : ''}`, cart: [...state.cart] });
+      state.sales.held.push({ label: `${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}: ${lines[0].p.name}${lines.length > 1 ? ` +${lines.length - 1}` : ''}`, cart: [...state.cart], rx: state.rxSale && { code: state.rxSale.code, lines: state.rxSale.lines } });
       state.sales.held = state.sales.held.slice(-10);
       store.write(heldKey(), state.sales.held);
       state.cart.clear(); state.sales.draft = freshDraft(); render();
@@ -383,6 +399,7 @@ export function createSalesController({ state, getBackend, stock, render, toast 
       if (state.cart.size) return toast(t('sale.finishFirst'));
       const [held] = state.sales.held.splice(Number(v), 1);
       store.write(heldKey(), state.sales.held);
+      state.rxSale = held?.rx || null;
       // mete kantite a anvan, apre sa limite li sou stock ki rete
       for (const [key, qty] of held?.cart || []) { state.cart.set(key, qty); setQty(key, qty); }
       render();

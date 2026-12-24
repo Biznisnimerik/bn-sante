@@ -159,7 +159,7 @@ const buy = createBuyController({ state, getBackend: () => backend, stock, rende
 const scan = createScanController({ state, buy, stock, render });
 const fin = createFinController({ state, getBackend: () => backend, stock, sales, render, toast });
 const intel = createIntelController({ state, getBackend: () => backend, stock, sales, render });
-const clinic = createClinicController({ state, getBackend: () => backend, render, toast, t });
+const clinic = createClinicController({ addUnit: (key) => sales.addUnit(key), state, getBackend: () => backend, render, toast, t });
 const security = createSecurityController({ state, getBackend: () => backend, render, toast });
 const billing = createBillingController({ state, getBackend: () => backend, render, toast, clinicApi: () => clinic.api() });
 const publicProfile = createPublicController({ state, getBackend: () => backend, render, toast });

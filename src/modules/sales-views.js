@@ -64,6 +64,7 @@ function cartBox(s) {
   const perms = salePerms(s);
   const session = s.sales.data.session;
   return html`<section class="card panel cartbox" id="cart" aria-labelledby="h-cart"><h2 class="h2" id="h-cart">${t('sell.cart')}</h2>
+    ${lines.length && s.rxSale ? html`<p class="meta">${icon('rx')} ${t('rxc.cartNote', { n: s.rxSale.name || s.rxSale.code })}</p>` : ''}
     ${lines.length ? html`<ul class="cartlines">${lines.map((l) => html`<li><div class="grow"><h3>${l.p.name}</h3>
         ${l.p.units.length > 1 ? html`<select class="unitpick" data-unit="${l.key}" aria-label="${t('sale.unit')}: ${l.p.name}">${l.p.units.filter((u) => u.price_minor !== null).map((u) =>
           html`<option value="${u.level}" ${raw(u.level === l.unit.level ? 'selected' : '')}>${unitName(l.p, u.level)} (${price(s, u.price_minor, l.p.currency)})</option>`)}</select>`
@@ -190,6 +191,7 @@ function receipt(s) {
   const returnable = !d.offline && !d.void && d.lines.some((l) => l.returned < l.quantity);
   const voidable = !d.offline && perms.approve && perms.write && !d.void && d.session_open && !d.returns.length;
   return page(s, t('receipt.no', { n: d.receipt_no }), html`
+    ${s.sales.rxNote?.sale === d.id ? html`<p class="notice ${s.sales.rxNote.ok ? 'okbox' : 'danger'}" role="status">${t(s.sales.rxNote.ok ? 'rxc.sold' : 'rxc.soldNotMarked')}</p>` : ''}
     ${s.sales.justSold === d.id ? html`<section class="card panel success" role="status"><span class="successmark">${icon('check')}</span><h2 class="h2">${t('sale.done')}</h2>
       ${d.change_minor ? html`<p class="bignum">${htg(d.change_minor)}</p><p class="meta">${t('pay.giveChange')}</p>` : ''}<a class="btn" href="#/sell">${t('sale.next')}</a></section>` : ''}
     ${d.void ? html`<p class="notice danger">${t('receipt.voidedBecause', { r: d.void.reason })}</p>` : ''}

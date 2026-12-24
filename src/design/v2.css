@@ -249,3 +249,5 @@ table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:va
 .sh-code{display:flex;align-items:center;gap:6mm;margin-top:6mm;break-inside:avoid}.sh-code svg{width:62mm;height:14mm;flex:none}.sh-code p{margin:0}.sh-code b{display:block;font-size:15pt;letter-spacing:.08em}.sh-code span{font-size:9pt}
 .rxc .row-top{display:flex;justify-content:space-between;gap:12px}.rxc .row-top>.meta{text-align:right;flex:none}.rxc ul.rxc-lines{padding:0;margin:0}
 @media (max-width:359px){.appbar .cartlink{display:none}}
+.rxc-stock{padding:0;margin:0}.rxc-stock li{display:flex;align-items:center;gap:12px;padding:8px 0;border:0}
+.rxc ul.rxc-lines{gap:0}.rxc ul.rxc-lines>li{display:block}.rxc ul.rxc-stock{padding:0;gap:0}.rxc-lines>li>.meta{margin:8px 0 0}.rxc-lines .notice{margin:8px 0 0}

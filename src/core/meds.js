@@ -24,3 +24,8 @@ export function allergyHits(allergies, drug) {
   return allergies.filter((a) => a.is_active !== false).map((a) => a.substance)
     .filter((s) => d.includes(medKey(s)) || medKey(s).includes(d) || (c && medClass(s) === c)).sort();
 }
+// Pwodui nan stòk ki sanble ak non sou òdonans lan: tout mo ki gen 4 lèt oswa plis dwe ladan. Se famasyen an ki konfime.
+export function stockFor(products, drug) {
+  const words = medKey(drug).split(/[^a-z]+/).filter((w) => w.length > 3);
+  return words.length ? products.filter((p) => { const k = medKey(`${p.name} ${p.generic_name || ''}`); return p.status === 'active' && words.every((w) => k.includes(w)); }) : [];
+}
