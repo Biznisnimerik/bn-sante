@@ -27,7 +27,7 @@ export function createPreviewBackend() {
   const history = {};
   const plans = DEFAULT_PLANS.map((p) => ({ ...p, prices: { ...p.prices } }));
   const quote = (x) => ({ amount_minor: x.amount, period_start: later(0), period_end: later((CYCLE_MONTHS[x.cycle] || 1) * 30), credit_minor: 0 });
-  const login = async (email) => { user = { id: 'preview-user', email }; return { session: {} }; };
+  const login = async (email) => { user = { id: 'preview-user', email, made: new Date().toISOString() }; return { session: {} }; };
   const inventory = createMemoryInventory(FEATURES.offline ? { products: demoInventory() } : {});   // ?offline = tès: katalòg demo deja ladan
   const sales = createMemorySales(inventory, { establishment: () => ({ name: establishment?.name || 'Famasi' }) });
   const purchasing = createMemoryPurchasing(inventory);
@@ -45,7 +45,7 @@ export function createPreviewBackend() {
     billing: clinic.billing,
     bn: bnAdmin.bn,
     admin: bnAdmin.admin,
-    currentUser: async () => user,
+    currentUser: async () => user, rememberGuide: async () => {},
     onAuth: () => {},
     signUp: login, signIn: login, signInGoogle: () => login('google@egzanp.ht'),
     resetPassword: async () => ({}), updatePassword: async () => ({}),

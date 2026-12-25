@@ -4,7 +4,7 @@ import { guideSteps } from '../src/modules/guide.js';
 import { ROLES_FOR } from '../src/core/permissions.js';
 import ht from '../src/locales/ht.js';
 
-const st = (kind, role, x = {}) => ({ user: { email: 'a@b.c' }, account: { establishment: { id: 'e1', kind }, role, clinic_role: null, entitlement: {} }, products: [], clinic: {}, team: [], ...x });
+const st = (kind, role, x = {}) => ({ user: { email: 'a@b.c', made: new Date().toISOString() }, account: { establishment: { id: 'e1', kind }, role, clinic_role: null, entitlement: {} }, products: [], clinic: {}, team: [], ...x });
 const ids = (...a) => guideSteps(st(...a)).map((x) => x.id);
 
 test('chak wòl jwenn omwen yon etap, ak tout tèks li', () => {
@@ -27,7 +27,7 @@ test('yon doktè jwenn etap konsiltasyon an, yon resepsyonis pa jwenn li', () =>
 });
 test('premye etap la kenbe nouvo mèt la; yon biznis ki deja ap mache pa bloke', async () => {
   const { firstStep } = await import('../src/modules/guide.js');
-  let n = 0; const s = (r, x = {}) => st('pharmacy', r, { user: { email: `m${n++}@b.c` }, online: true, inv: { data: {} }, sales: { data: { today: { count: 0 } } }, ...x });
+  let n = 0; const s = (r, x = {}) => st('pharmacy', r, { user: { email: `m${n++}@b.c`, made: new Date().toISOString() }, online: true, inv: { data: {} }, sales: { data: { today: { count: 0 } } }, ...x });
   assert.equal(firstStep(s('owner')).id, 'identity');
   assert.equal(firstStep(s('owner', { inv: {} })), null);              // done yo poko chaje
   assert.equal(firstStep(s('owner', { online: false })), null);
@@ -38,7 +38,7 @@ test('premye etap la kenbe nouvo mèt la; yon biznis ki deja ap mache pa bloke',
 });
 test('mèt famasi: idantite, epi premye pwodwi, epi akèy la louvri', async () => {
   const { firstStep } = await import('../src/modules/guide.js');
-  const s = st('pharmacy', 'owner', { user: { email: 'nouvo@b.c' }, online: true, inv: { data: {} }, sales: { data: { today: { count: 0 } } } });
+  const s = st('pharmacy', 'owner', { user: { email: 'nouvo@b.c', made: new Date().toISOString() }, online: true, inv: { data: {} }, sales: { data: { today: { count: 0 } } } });
   assert.equal(firstStep(s).id, 'identity'); Object.assign(s.account.establishment, { address: 'Ri 1', phone: '37' });
   const x = firstStep(s); assert.deepEqual([x.id, x.n, x.all], ['product', 2, 2]);
   s.products = [{ qty: 5 }]; assert.equal(firstStep(s), null);
@@ -46,7 +46,18 @@ test('mèt famasi: idantite, epi premye pwodwi, epi akèy la louvri', async () =
 test('paj la eksplike kijan li mache yon sèl fwa', async () => {
   const { guideBar, createGuideController } = await import('../src/modules/guide.js');
   globalThis.location = { hash: '#/sell' };
-  const s = st('pharmacy', 'owner', { user: { email: 'tip@b.c' }, online: true, products: [{ qty: 5 }], inv: { data: {} }, sales: { data: { today: { count: 0 } } } });
+  const s = st('pharmacy', 'owner', { user: { email: 'tip@b.c', made: new Date().toISOString() }, online: true, products: [{ qty: 5 }], inv: { data: {} }, sales: { data: { today: { count: 0 } } } });
   assert.match(String(guideBar(s)), /seen:sell/);
   createGuideController({ state: s, render() {} }).click('seen:sell'); assert.equal(String(guideBar(s)), '');
+});
+test('gid la se pou yon nouvo kont sèlman, yon sèl fwa, menm sou yon lòt telefòn', async () => {
+  const { guideBar, firstStep, activeStep, createGuideController } = await import('../src/modules/guide.js');
+  globalThis.location = { hash: '#/sell' };
+  const base = { online: true, products: [{ qty: 5 }], inv: { data: {} }, sales: { data: { today: { count: 0 } } } };
+  const old = st('pharmacy', 'owner', { ...base, products: [], user: { email: 'old@b.c', made: '2026-01-01' } });
+  assert.equal(firstStep(old), null); assert.equal(activeStep(old), null); assert.equal(String(guideBar(old)), '');
+  const made = new Date().toISOString(); let kept = null; const s = st('pharmacy', 'owner', { ...base, user: { email: 'one@b.c', made } });
+  assert.ok(activeStep(s)); createGuideController({ state: s, render() {}, remember: (g) => { kept = g; } }).click('seen:sell'); assert.equal(activeStep(s), null);
+  if (typeof localStorage !== 'undefined') localStorage.clear?.();
+  assert.equal(activeStep(st('pharmacy', 'owner', { ...base, user: { email: 'one@b.c', made, guide: kept } })), null);   // lòt telefòn
 });

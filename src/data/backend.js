@@ -58,8 +58,10 @@ export function createBackend(client) {
     async currentUser() {
       const { data } = await client.auth.getSession(); // li sesyon lokal la, menm san entènèt
       const u = data?.session?.user;
-      return u ? { id: u.id, email: u.email } : null;
+      return u ? { id: u.id, email: u.email, made: u.created_at, guide: u.user_metadata?.bn_guide } : null;
     },
+    /** Gid la fèt yon sèl fwa pa kont: li sonje sou kont lan, pou l pa rekòmanse sou yon lòt telefòn. */
+    rememberGuide: async (guide) => { await client.auth.updateUser({ data: { bn_guide: guide } }); },
     onAuth(callback) {
       client.auth.onAuthStateChange((event) => {
         if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_OUT') setTimeout(() => callback(event), 0);

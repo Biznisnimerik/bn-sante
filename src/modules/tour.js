@@ -1,5 +1,5 @@
 // Limyè gid la: li montre yon sèl bouton oswa yon sèl chan alafwa, rès ekran an vin pal.
-// Rès la rete klikab: nan yon klinik, yon ijans pa ka tann yon gid.
+// Se sèl sa ki klere a moun nan ka peze. × la toujou kite l soti: nan yon klinik, yon ijans pa ka tann yon gid.
 import { t } from '../core/i18n.js';
 import { activeStep } from './guide.js';
 
@@ -10,6 +10,7 @@ const first = (sel) => [...document.querySelectorAll(sel)].find(shown) || null;
 
 /** Pwochen chan vid la, epi bouton pou anrejistre a. `busy`: moun nan ap ekri ladan l toujou. */
 function inForm(form, names, busy) {
+  if ([...form.querySelectorAll('[role=alert]')].some((e) => shown(e) && e.textContent.trim())) return null;   // limyè a etenn pou moun nan ka li erè a
   const all = [...form.elements].filter((e) => e.name && e.type !== 'hidden' && shown(e));
   for (const e of names ? names.map((n) => all.find((x) => x.name === n)).filter(Boolean) : all.filter((x) => x.required)) {
     if (e.type === 'radio') { if (!form.querySelector(`[name="${e.name}"]:checked`)) return e.closest('fieldset') || e; continue; }
@@ -30,23 +31,44 @@ function target(step, busy) {
   return form ? inForm(form, names, busy) : PRESS[step.id] ? first(PRESS[step.id]) : null;
 }
 
+/** Non moun nan wè sou ekran an: tèks bouton an, oswa etikèt chan an. */
+function nameOf(e) {
+  const l = e.labels?.[0], own = l && ([...l.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()) || l.querySelector('span'));
+  const legend = e.matches('fieldset') && e.querySelector('legend');
+  return ((legend ? legend.textContent : l ? (own || l).textContent : e.innerText) || e.getAttribute('aria-label') || '').trim().split('\n')[0];
+}
+
 export function createTour({ state }) {
-  let spot = null, last = null, typed = 0, timer, frame = 0;
+  let spot = null, last = null, lit = null, off = false, away = 0, typed = 0, timer, frame = 0;
   const busy = (e) => e === document.activeElement && e.tagName !== 'SELECT' && Date.now() - typed < 1200;
+  // sou yon paj ki sèlman montre, × la vle di « mwen konprann »; pou yon etap obligatwa li fèmen limyè a jiska pwochen ouvèti
+  function close() { const ok = document.querySelector('[data-guide^="seen:"]'); if (ok) ok.click(); else off = true; soon(); }
+  const guard = (e) => {
+    if (!lit || !spot || !e.isTrusted || lit.contains(e.target) || spot.contains(e.target) || lit.closest('label')?.contains(e.target)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  };
+  for (const k of ['pointerdown', 'mousedown', 'click']) addEventListener(k, guard, true);
+  setInterval(() => { const r = lit?.isConnected && lit.getBoundingClientRect(); away = r && (r.bottom < 0 || r.top > innerHeight) ? away + 1 : 0; if (away > 2) { away = 0; lit.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 500);
   function draw() {
     frame = 0;
-    const step = state.auth || state.admin || document.body.classList.contains('auth-mode') || document.querySelector('dialog[open]') ? null : activeStep(state);
+    const step = off || state.auth || state.admin || document.body.classList.contains('auth-mode') || document.querySelector('dialog[open]') ? null : activeStep(state);
     const el = step && target(step, busy);
+    lit = el;
     if (!el) { spot?.remove(); spot = last = null; return; }
-    if (!spot) { spot = document.createElement('div'); spot.className = 'gd-spot'; spot.append(document.createElement('b')); spot.firstChild.setAttribute('role', 'status'); document.body.append(spot); }
+    if (!spot) { spot = document.createElement('div'); spot.className = 'gd-spot'; const b = document.createElement('b'), s = document.createElement('span'), x = document.createElement('button');
+      s.setAttribute('role', 'status'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', t('guide.close')); x.onclick = close; s.append(document.createElement('strong'), document.createElement('small')); b.append(s, x); spot.append(b); document.body.append(spot); }
     const id = `${location.hash}|${el.name || el.getAttribute('href') || el.textContent}`;
     if (id !== last) { last = id; el.scrollIntoView({ block: 'center' }); }
     const r = el.getBoundingClientRect(), pad = 5;
     Object.assign(spot.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + 2 * pad}px`, height: `${r.height + 2 * pad}px` });
     const press = el.matches('a,button');   // yon chan: etikèt la adwat, pou l pa kache non chan an
-    spot.classList.toggle('up', !press || r.bottom > innerHeight - 140); spot.classList.toggle('right', !press || r.left > innerWidth / 2);
-    const text = t(press ? 'guide.press' : el.matches('select,fieldset') ? 'guide.pick' : 'guide.write');
-    if (spot.firstChild.textContent !== text) spot.firstChild.textContent = text;
+    const tip = spot.firstChild, right = !press || r.left > innerWidth / 2;
+    const kind = el.matches('form button') ? 'save' : press ? 'press' : el.matches('select,fieldset') ? 'pick' : 'write';
+    const put = (e, v) => { if (e.textContent !== v) e.textContent = v; };
+    put(tip.querySelector('strong'), t(`guide.${kind}`, { x: nameOf(el) })); put(tip.querySelector('small'), kind === 'press' ? t(`guide.${step.id}.why`) : '');
+    const h = tip.offsetHeight + 55, below = r.bottom + h < innerHeight, above = r.top > h;
+    spot.classList.toggle('up', press ? !below : above || !below); spot.classList.toggle('right', right);
+    const at = right ? r.right + 5 - tip.offsetWidth : r.left - 5; tip.style.left = `${Math.max(8, Math.min(at, innerWidth - tip.offsetWidth - 8)) - r.left + 2}px`;
   }
   const soon = () => { frame ||= requestAnimationFrame(draw); };
   document.addEventListener('input', () => { typed = Date.now(); clearTimeout(timer); timer = setTimeout(soon, 1250); soon(); });

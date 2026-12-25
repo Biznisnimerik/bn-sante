@@ -396,11 +396,15 @@ table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:va
 .np-two{display:grid;gap:13px}.np-two .field{margin:0}.np-two{margin-bottom:13px}@media(min-width:600px){.np-two{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .np-more{border-top:1px solid var(--line);margin-top:8px}.np-more summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--primary-strong)}
 .gd-tip{grid-column:1/-1;display:flex;align-items:flex-start;gap:13px;padding:13px;background:var(--ok-bg)}.gd-tip .tile-ico{flex:none}.gd-tip p,.gd-tip h2{margin:0}.gd-tip h2{font-size:17px}.gd-tip .gd-how{margin:8px 0 13px}
-/* Limyè gid la: rès ekran an pal, men li rete klikab */
+/* Limyè gid la: rès ekran an pal epi li pa ka peze */
 .gd-spot{position:fixed;z-index:30;pointer-events:none;border:3px solid var(--primary);border-radius:12px;box-shadow:0 0 0 200vmax rgba(243,247,246,.72);animation:gd-pulse 1.4s ease-in-out infinite}
 html[data-theme=dark] .gd-spot{box-shadow:0 0 0 200vmax rgba(4,14,11,.74)}
-.gd-spot b{position:absolute;left:0;top:calc(100% + 8px);padding:8px 13px;border-radius:8px;background:var(--navy-900);color:#fff;font-size:14px;white-space:nowrap}.gd-spot.up b{top:auto;bottom:calc(100% + 8px)}.gd-spot.right b{left:auto;right:0}
-@keyframes gd-pulse{50%{border-color:var(--ok)}}@media(prefers-reduced-motion:reduce){.gd-spot{animation:none}}@media print{.gd-spot{display:none}}
+.gd-spot b{position:absolute;left:0;top:calc(100% + 42px);display:flex;align-items:center;gap:5px;padding:0 0 0 13px;border-radius:8px;background:var(--navy-900);color:#fff;font-size:14px;width:max-content;max-width:min(290px,calc(100vw - 16px))}
+.gd-spot b span{display:grid;gap:3px;padding:8px 0;overflow-wrap:anywhere}.gd-spot b strong{font-weight:700}.gd-spot b small{font-size:13px;font-weight:400;line-height:1.4;color:#dbe6f2}.gd-spot b small:empty{display:none}.gd-spot.up b{top:auto;bottom:calc(100% + 42px)}
+.gd-spot button{pointer-events:auto;min-width:36px;min-height:36px;border:0;background:none;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.gd-spot::after{content:"";position:absolute;left:21px;top:calc(100% + 5px);width:30px;height:32px;background:var(--primary);clip-path:polygon(50% 0,100% 48%,68% 48%,68% 100%,32% 100%,32% 48%,0 48%);animation:gd-arrow .7s ease-in-out infinite alternate}.gd-spot.up::after{top:auto;bottom:calc(100% + 5px);rotate:180deg}.gd-spot.right::after{left:auto;right:21px}
+@keyframes gd-arrow{to{transform:translateY(8px)}}
+@keyframes gd-pulse{50%{border-color:var(--ok)}}@media(prefers-reduced-motion:reduce){.gd-spot,.gd-spot::after{animation:none}}@media print{.gd-spot{display:none}}
 /* Super admin: liy ki louvri, ba anba sou telefòn */
 .adm-top .grow{flex:1;min-width:0}.adm-top h1{overflow-wrap:anywhere}
 .adm-fold{align-self:start}.adm-fold>summary{display:flex;align-items:center;gap:8px;min-height:52px;cursor:pointer;list-style:none}.adm-fold>summary::-webkit-details-marker{display:none}.adm-fold>summary .adm-h,.adm-fold>summary>.grow{flex:1;margin:0}.adm-fold>summary .meta{white-space:nowrap}.adm-fold>summary::after{content:"";flex:none;width:8px;height:8px;margin:0 5px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}.adm-fold[open]>summary::after{transform:rotate(225deg)}

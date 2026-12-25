@@ -29,10 +29,13 @@ const STEPS = [
 ];
 const role = (s) => s.account?.role || 'owner';
 
-// shortcut: sa moun nan make alamen rete sou aparèy sa a, mete l nan baz la si yo mande l swiv yo sou lòt aparèy
+/** Gid ki klere a se pou moun ki fèk antre: yon kont ki gen mwens pase 14 jou (oswa yon vizitè nan demonstrasyon an). */
+const NEW_DAYS = 14;
+export const isNew = (s) => !s.account || Date.now() - new Date(s.user?.made || 0).getTime() < NEW_DAYS * 864e5;
+let remember = null;
 const key = (s) => `bnpharma:guide:${s.account?.establishment.id || 'demo'}:${s.user?.email || ''}`;
 const read = (s) => { try { return JSON.parse(localStorage.getItem(key(s))) || {}; } catch { return {}; } };
-const memo = (s) => { const k = key(s); return s.guide?.k === k ? s.guide : (s.guide = { k, done: [], hidden: false, ...read(s) }); };
+const memo = (s) => { const k = key(s); return s.guide?.k === k ? s.guide : (s.guide = { k, done: [], hidden: false, ...(s.account && s.user?.guide?.[s.account.establishment.id]), ...read(s) }); };
 
 export function guideSteps(s) {
   const routes = new Set([...menu(s).flatMap((g) => g.items.map((x) => x.route)), ...(s.account?.establishment.kind === 'laboratory' ? ['lab'] : [])]);
@@ -40,7 +43,10 @@ export function guideSteps(s) {
   return STEPS.filter(([, page, , , , ok]) => (!page || routes.has(page)) && (!ok || ok(s)))
     .map(([id, , href, ic, auto]) => { const seen = Boolean(auto?.(s)); return { id, href, icon: ic, auto: seen, done: seen || mine.includes(id) }; });
 }
-const save = (m) => { try { localStorage.setItem(m.k, JSON.stringify({ done: m.done, hidden: m.hidden, base: m.base, started: m.started, seen: m.seen })); } catch { /* memwa sèlman */ } };
+const save = (m, s) => {
+  // sou kont lan tou: sa moun nan deja wè pa janm tounen sou yon lòt telefòn
+  if (remember && s?.account && isNew(s) && s.user && s.online) { s.user.guide = { ...s.user.guide, [s.account.establishment.id]: { done: m.done, hidden: m.hidden, base: m.base, started: m.started, seen: m.seen } }; Promise.resolve(remember(s.user.guide)).catch(() => {}); }
+  try { localStorage.setItem(m.k, JSON.stringify({ done: m.done, hidden: m.hidden, base: m.base, started: m.started, seen: m.seen })); } catch { /* memwa sèlman */ } };
 
 /**
  * Premye etap ki poko fèt, oswa null. Li kenbe akèy la jiskaske moun nan fè l; meni an rete ouvè, paske yon ijans pa ka tann.
@@ -48,14 +54,14 @@ const save = (m) => { try { localStorage.setItem(m.k, JSON.stringify({ done: m.d
  */
 export function firstStep(s) {
   const m = memo(s);
-  if (!s.account || m.started || !s.online || s.account.offline) return null;
+  if (!s.account || !isNew(s) || m.started || !s.online || s.account.offline) return null;
   if (!s.inv?.data || !s.sales?.data || (s.account.establishment.kind !== 'pharmacy' && canClinic(s, 'patient.view') && !s.clinic?.results)) return null;   // done yo poko chaje
   const steps = guideSteps(s), auto = steps.filter((x) => x.auto).map((x) => x.id);
-  if (!m.base) { m.base = role(s) === 'owner' ? [] : auto; m.started = role(s) === 'owner' && auto.some((id) => id !== 'identity'); save(m); if (m.started) return null; }   // biznis la deja ap mache
+  if (!m.base) { m.base = role(s) === 'owner' ? [] : auto; m.started = role(s) === 'owner' && auto.some((id) => id !== 'identity'); save(m, s); if (m.started) return null; }   // biznis la deja ap mache
   // Mèt yon famasi: idantite a ak premye pwodwi a obligatwa. Lòt moun: premye etap travay yo.
   const must = role(s) === 'owner' && s.account.establishment.kind === 'pharmacy' ? steps.filter((x) => ['identity', 'product'].includes(x.id)) : steps.slice(0, 1);
   const i = must.findIndex((x) => !m.done.includes(x.id) && !(x.auto && !m.base.includes(x.id)));
-  if (i < 0) { m.started = m.bravo = true; save(m); return null; }
+  if (i < 0) { m.started = m.bravo = true; save(m, s); return null; }
   return { ...must[i], n: i + 1, all: must.length };
 }
 const how = (id) => html`<ol class="gd-how">${t(`guide.${id}.how`).split('|').map((l) => html`<li>${l}</li>`)}</ol>`;
@@ -69,6 +75,7 @@ export function guideGate(s) {
 export function guideBar(s) {
   const x = firstStep(s), here = location.hash;
   if (/^(#\/?(home|guide)?)?$/.test(here)) return '';
+  if (!x && !isNew(s)) return '';
   if (!x) {   // premye fwa sou paj sa a: 3 liy sou kijan li mache, jiskaske moun nan di li konprann
     const tip = guideSteps(s).find((y) => y.href === here && !y.done && !memo(s).seen?.includes(y.id));
     return tip ? html`<section class="card gd-tip" aria-labelledby="h-tip"><span class="tile-ico">${icon(tip.icon)}</span><div class="grow"><p class="meta">${t('guide.tip')}</p><h2 id="h-tip">${t(`guide.${tip.id}`)}</h2>${how(tip.id)}<button type="button" class="btn ghost" data-guide="seen:${tip.id}">${t('guide.understood')}</button></div></section>` : '';
@@ -80,6 +87,7 @@ export function guideBar(s) {
 export function activeStep(s) {
   const x = firstStep(s), here = location.hash;
   if (x) return here === '#/guide' ? null : { ...x, forced: true };
+  if (!isNew(s)) return null;
   const m = memo(s), base = here.replace(/^(#\/sell)\/pay$/, '$1').replace(/^(#\/patients)\/p\/.*/, '$1');
   return guideSteps(s).find((y) => y.href === base && !y.done && !m.seen?.includes(y.id)) || null;
 }
@@ -105,11 +113,11 @@ export function guideScreen(s) {
     ${s.account && can(role(s), 'support.chat') ? html`<p class="meta">${t('guide.stuck')} <a class="link" href="#/support">${t('sup.title')}</a></p>` : ''}</div>`;
 }
 
-export const createGuideController = ({ state, render }) => ({
+export const createGuideController = ({ state, render, remember: r = null }) => { remember = r; return {
   click(id) {
     const m = memo(state);
     if (id.startsWith('seen:')) m.seen = [...(m.seen || []), id.slice(5)];
     else if (id === 'hide') m.hidden = true; else m.done = m.done.includes(id) ? m.done.filter((x) => x !== id) : [...m.done, id];
-    save(m); render();
+    save(m, state); render();
   },
-});
+}; };
