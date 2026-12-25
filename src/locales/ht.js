@@ -2200,6 +2200,7 @@ export default {
   "adm.j.plan.update": "Plan modifye",
   "adm.j.mfa.reset": "2 etap efase",
   "sub.title": "Peye abònman an",
+  "sub.payThis": "Peye plan {p}",
   "sub.lead": "Voye lajan an, apre sa voye foto resi a. BN ap verifye l epi aktive plan an.",
   "sub.month": "mwa",
   "sub.send": "Montan pou voye",

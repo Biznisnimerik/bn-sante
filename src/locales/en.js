@@ -2200,6 +2200,7 @@ export default {
   "adm.j.plan.update": "Plan changed",
   "adm.j.mfa.reset": "2-step reset",
   "sub.title": "Pay the subscription",
+  "sub.payThis": "Pay for {p}",
   "sub.lead": "Send the money, then a photo of the receipt. BN checks it and activates the plan.",
   "sub.month": "month",
   "sub.send": "Amount to send",

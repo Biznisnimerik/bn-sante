@@ -1,4 +1,4 @@
-import { payPanel } from './subscribe.js';
+import { canPay, payPanel } from './subscribe.js';
 import { html, raw } from '../core/html.js';
 import { t, getLang } from '../core/i18n.js';
 import { ROLES_FOR, isClinicLike } from '../core/permissions.js';
@@ -120,7 +120,8 @@ export function plans(s) {
       <h2>${planName(p.code)}</h2>
       <p class="plan-price">${p.tier === 'custom' ? t('plan.onDemand') : p.tier === 'free' ? t('plan.freeDays') : t('plan.perMonth', { p: formatMoney(m, 'HTG') })}</p>
       ${m ? html`<ul class="plan-cycles">${CYCLES.slice(1).map((c) => html`<li><span>${t(CYCLE_LABEL[c])}</span><b>${formatMoney(planAmount(m, c), 'HTG')}</b></li>`)}</ul>` : ''}
-      <ul class="rules">${p.max_members ? html`<li>${icon('users')}<span>${t('plan.users', { n: p.max_members })}</span></li>` : ''}${planFeatures(p).map((f) => html`<li>${icon('check')}<span>${t(`feature.${f}`)}</span></li>`)}</ul></section>`;
+      <ul class="rules">${p.max_members ? html`<li>${icon('users')}<span>${t('plan.users', { n: p.max_members })}</span></li>` : ''}${planFeatures(p).map((f) => html`<li>${icon('check')}<span>${t(`feature.${f}`)}</span></li>`)}</ul>
+      ${m && canPay(s) ? html`<button type="button" class="btn block" data-sub="plan" data-value="${p.code}">${t('sub.payThis', { p: planName(p.code) })}</button>` : ''}</section>`;
     })}</div>
     ${payPanel(s)}
     <p class="meta">${t('plan.future')}</p></div>`;

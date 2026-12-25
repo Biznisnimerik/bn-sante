@@ -352,6 +352,9 @@ a.card:active,.chip:active,.qty button:active{transform:scale(.97)}
 .wrapword{overflow-wrap:anywhere}
 .plans{display:grid;gap:13px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .plan{padding:21px;display:grid;gap:8px;align-content:start}
+.plan:has(>.btn){display:flex;flex-direction:column}.plan>.btn{margin-top:auto}
+.pay-panel{scroll-margin-top:89px}
+.plan.featured>.btn{background:#fff;color:#0d4a34}
 .plan h2{font-size:18px}
 .plan-price{font-size:19px;font-weight:700;color:var(--teal-600)}
 .plan.featured{background:linear-gradient(165deg,var(--navy-700),var(--teal-600));color:#fff}

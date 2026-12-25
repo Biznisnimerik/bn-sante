@@ -2200,6 +2200,7 @@ export default {
   "adm.j.plan.update": "Forfait modifié",
   "adm.j.mfa.reset": "2 étapes réinitialisées",
   "sub.title": "Payer l’abonnement",
+  "sub.payThis": "Payer le plan {p}",
   "sub.lead": "Envoyez l’argent puis la photo du reçu. BN vérifie et active le forfait.",
   "sub.month": "mois",
   "sub.send": "Montant à envoyer",

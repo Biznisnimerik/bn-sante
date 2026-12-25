@@ -51,7 +51,7 @@ export function payPanel(s) {
       ${methodCard(m, x, amount)}
       <label class="field">${t(m.currency === 'USD' ? 'sub.senderUsd' : 'sub.sender')}<input name="sender" required ${raw(m.currency === 'USD' ? 'minlength="3" maxlength="80"' : 'inputmode="tel" minlength="8" maxlength="20"')} autocomplete="off" value="${x.sender}"></label>
       <label class="field">${t(m.currency === 'USD' ? 'sub.refUsd' : 'sub.refHtg')}<input name="reference" ${raw(m.currency === 'USD' ? 'required minlength="4"' : '')} maxlength="40" autocomplete="off" value="${x.reference}"></label>
-      <label class="field">${t('sub.photo')}<input name="photo" type="file" accept="image/*" required></label>
+      <label class="field">${t('sub.photo')}<input name="photo" type="file" accept="image/*" ${raw(x.photo ? '' : 'required')}>${x.photo ? html`<span class="meta wrapword">${icon('check')} ${x.photo.name}</span>` : ''}</label>
       <p class="meta">${t('sub.photoHelp')}</p>
       <button class="btn" ${raw(x.busy || (m.currency === 'USD' && !amount.usd) ? 'disabled' : '')}>${icon('upload')} ${t(x.busy ? 'sub.sending' : 'sub.submit')}</button></form>`}
     ${x.opts.requests.length ? html`<h3 class="h3">${t('sub.history')}</h3><ul class="adm-members">${x.opts.requests.map((r) => html`<li><span class="grow"><b>${planName(r.plan_code)}, ${due(r)}</b>
@@ -96,6 +96,8 @@ async function shrink(file) {
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82));
     if (blob && blob.size <= 3 * 1048576) return new File([blob], 'resi.jpg', { type: 'image/jpeg' });
   } catch { /* fòma foto a pa li: nou eseye voye l jan l ye */ }
+  // HEIC ak lòt fòma: BN pa t ap ka wè foto a, kidonk nou mande yon lòt
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw Object.assign(new Error('photo'), { key: 'sub.photoBad' });
   if (file.size > 3 * 1048576) throw Object.assign(new Error('photo'), { key: 'sub.photoBig' });
   return file;
 }
@@ -103,7 +105,7 @@ async function shrink(file) {
 export function createSubscribeController({ state, getBackend, render, toast }) {
   const id = () => state.account?.establishment.id;
   const bn = () => getBackend().bn;
-  const fresh = () => ({ opts: null, plan: '', cycle: 'month', method: '', sender: '', reference: '', busy: false, error: '', info: '' });
+  const fresh = () => ({ opts: null, plan: '', cycle: 'month', method: '', sender: '', reference: '', photo: null, busy: false, error: '', info: '' });
   async function loadOptions() {
     if (!canPay(state) || !bn()) return;
     const x = state.pay && state.pay.est === id() ? state.pay : (state.pay = { ...fresh(), est: id() });
@@ -140,15 +142,17 @@ export function createSubscribeController({ state, getBackend, render, toast }) 
       if (['home', 'more'].includes(route)) { const before = JSON.stringify(state.bn); await refreshStatus(); if (JSON.stringify(state.bn) !== before) render(); }
       return undefined;
     },
-    // Chanjman plan / dire / metòd: nou kenbe sa moun nan te deja ekri
+    // Nenpòt chanjman: nou kenbe sa moun nan te deja ekri ak foto a, paske ekran an ka refè
     change(el) {
-      if (!el.matches?.('[data-sub-pick]') || !state.pay) return;
       const f = el.form;
+      if (f?.dataset.form !== 'sub:pay' || !state.pay) return;
+      if (f.photo.files[0]) state.pay.photo = f.photo.files[0];
       Object.assign(state.pay, { plan: f.plan.value, cycle: f.cycle.value, method: f.method.value || f.querySelector('[name=method]:checked')?.value,
         sender: f.sender?.value || '', reference: f.reference?.value || '', error: '', info: '' });
-      render();
+      if (el.matches('[data-sub-pick]')) render();
     },
     click(name, value) {
+      if (name === 'plan' && state.pay) { state.pay.plan = value; render(); document.querySelector('#pay')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
       if (name === 'fbAgain') { state.feedback = null; render(); }
       if (name === 'copy') navigator.clipboard?.writeText(value).then(() => toast(t('sub.copied'), null, 'ok'), () => {});
     },
@@ -170,18 +174,19 @@ export function createSubscribeController({ state, getBackend, render, toast }) 
       }
       const x = state.pay;
       if (!x || x.busy) return;
-      Object.assign(x, { plan: data.plan, cycle: data.cycle, method: data.method, sender: data.sender.trim(), reference: data.reference.trim(), busy: true, error: '', info: '' });
+      Object.assign(x, { plan: data.plan, cycle: data.cycle, method: data.method, sender: data.sender.trim(), reference: data.reference.trim(), photo: data.photo?.size ? data.photo : x.photo, busy: true, error: '', info: '' });
       render();
       try {
-        const photo = await shrink(data.photo);
+        const photo = await shrink(x.photo);
         await bn().submit(id(), { plan: x.plan, cycle: x.cycle, method: x.method, sender: x.sender, reference: x.reference }, photo);
-        Object.assign(x, { sender: '', reference: '', info: 'sub.sent' });
+        Object.assign(x, { sender: '', reference: '', photo: null, info: 'sub.sent' });
         x.busy = false;
         await loadOptions();
         document.querySelector('#pay')?.scrollIntoView({ block: 'start' });
         return;
-      } catch (err) { x.error = err.key || 'error.generic'; }
+      } catch (err) { x.error = err.key || 'error.generic'; if (/^sub\.photo/.test(x.error)) x.photo = null; }
       x.busy = false; render();
+      document.querySelector('#pay')?.scrollIntoView({ block: 'start' });
     },
   };
 }
