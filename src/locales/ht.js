@@ -2202,6 +2202,7 @@ export default {
   "sub.title": "Peye abònman an",
   "sub.payThis": "Peye plan {p}",
   "sub.lead": "Voye lajan an, apre sa voye foto resi a. BN ap verifye l epi aktive plan an.",
+  "sub.keepDays": "Peye kounye a san pèdi anyen: jou gratis ki rete w yo ajoute nan fen plan an.",
   "sub.month": "mwa",
   "sub.send": "Montan pou voye",
   "sub.rateLine": "{htg} ÷ to BRH {r} ({d})",

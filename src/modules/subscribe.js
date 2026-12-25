@@ -42,7 +42,7 @@ export function payPanel(s) {
   const htg = plan ? planAmount(monthPrice(plan), x.cycle) : 0;
   const amount = { htg, usd: m?.currency === 'USD' && x.opts.usd_rate ? Math.round(htg / x.opts.usd_rate) : null };
   const pending = x.opts.requests.filter((r) => r.status === 'pending').length;
-  return html`<section class="card panel pay-panel" id="pay"><h2 class="h2">${icon('wallet')} ${t('sub.title')}</h2><p class="meta">${t('sub.lead')}</p>
+  return html`<section class="card panel pay-panel" id="pay"><h2 class="h2">${icon('wallet')} ${t('sub.title')}</h2><p class="meta">${t('sub.lead')}</p>${s.account.entitlement?.status === 'trial' ? html`<p class="notice good">${t('sub.keepDays')}</p>` : ''}
     ${x.error ? html`<p class="notice danger" role="alert">${t(x.error)}</p>` : ''}${x.info ? html`<p class="notice good" role="status">${t(x.info)}</p>` : ''}
     ${!methods.length ? html`<p class="notice">${t('sub.noMethod')}</p>` : pending >= 3 ? html`<p class="notice">${t('sub.tooMany')}</p>` : html`<form class="stack" data-form="sub:pay">
       <div class="adm-inline"><label class="field grow">${t('admin.plan')}<select name="plan" data-sub-pick>${list.map((p) => option(p.code, `${planName(p.code)} (${formatMoney(monthPrice(p), 'HTG')} / ${t('sub.month')})`, plan?.code))}</select></label>

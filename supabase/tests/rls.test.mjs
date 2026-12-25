@@ -19,7 +19,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql', '0026_vaccine_source.sql', '0027_drop_kapital_leftovers.sql', '0028_bn_enterprise_link.sql', '0029_basic_full_access.sql', '0030_public_care.sql', '0031_stock_transfers.sql', '0032_intelligence_all_plans.sql', '0033_controls.sql', '0034_offline_readings.sql', '0035_print_names.sql', '0036_pregnancies.sql', '0037_signers.sql', '0038_offline_visits.sql', '0039_chronic_care.sql', '0040_rx_code.sql', '0042_reagents.sql', '0043_feedback.sql', '0044_direct_default_categories.sql', '0045_accounting.sql', '0046_inside_pharmacy.sql'])
+for (const file of ['0001_foundation.sql', '0002_plans.sql', '0003_team_and_credit.sql', '0004_locations.sql', '0005_admin.sql', '0006_inventory.sql', '0007_sales.sql', '0008_purchasing.sql', '0009_finance.sql', '0010_intelligence.sql', '0011_offline.sql', '0012_sante_foundation.sql', '0013_mfa.sql', '0014_hardening.sql', '0015_clinic_foundation.sql', '0016_direct_sales.sql', '0017_clinic_visits.sql', '0018_mfa_optional.sql', '0019_clinic_billing.sql', '0020_admin_console.sql', '0021_clinic_prescriptions.sql', '0022_clinic_lab.sql', '0023_clinic_referrals_docs.sql', '0024_laboratory_kind.sql', '0025_vaccination_health_center.sql', '0026_vaccine_source.sql', '0027_drop_kapital_leftovers.sql', '0028_bn_enterprise_link.sql', '0029_basic_full_access.sql', '0030_public_care.sql', '0031_stock_transfers.sql', '0032_intelligence_all_plans.sql', '0033_controls.sql', '0034_offline_readings.sql', '0035_print_names.sql', '0036_pregnancies.sql', '0037_signers.sql', '0038_offline_visits.sql', '0039_chronic_care.sql', '0040_rx_code.sql', '0042_reagents.sql', '0043_feedback.sql', '0044_direct_default_categories.sql', '0045_accounting.sql', '0046_inside_pharmacy.sql', '0047_keep_trial_days.sql'])
   await db.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
 for (const [n, id] of Object.entries(U)) await db.query('insert into auth.users values ($1, $2, now())', [id, `${n}@test.ht`]);
 await db.query('insert into private.platform_admins values ($1)', [U.admin]);
@@ -212,8 +212,20 @@ test('peman: admin sèlman, pri egzak, referans inik', async () => {
   const same = (ref) => as('admin', `select admin_record_payment($1,'basic','month',50000,'cash',$2)`, [s.id, ref]);
   await same('RESI-9'); await assert.rejects(same(' resi-9 '), (e) => e.code === '23505');
 });
+test('peye pandan esè a: plan an louvri tousuit, jou gratis yo pa pèdi, epi yo pa konte de fwa', async () => {
+  const days = async (s) => Math.round((await db.query('select extract(epoch from (max(period_end) - now()))/86400 d from subscription_payments where establishment_id=$1', [s.id])).rows[0].d);
+  const left = (s, d) => db.query('update establishments set trial_ends_at = now() + make_interval(days => $2) where id=$1', [s.id, d]);
+  const month = async () => Number((await db.query("select extract(epoch from (now() + private.cycle_interval('month') - now()))/86400 d")).rows[0].d);
+  const m = await month();
+  const s1 = await shop(); await left(s1, 10); await pay(s1, 'basic');
+  assert.equal((await ent(s1)).status, 'active'); assert.equal(await days(s1), m + 10);
+  await pay(s1, 'basic'); const two = await days(s1); assert.ok(two >= m + 10 + 28 && two <= m + 10 + 31, 'yon renouvèlman pa ajoute jou gratis yo yon dezyèm fwa');
+  const s2 = await shop(); await left(s2, 10); await pay(s2, 'basic'); await pay(s2, 'plus');
+  assert.equal((await ent(s2)).plan_code, 'plus'); assert.ok(Math.abs(await days(s2) - (m * 1.5 + 10)) <= 1, 'monte plan pandan esè a kenbe jou gratis yo');
+  const s3 = await shop(); await expire(s3); await pay(s3, 'basic'); assert.equal(await days(s3), m);
+});
 test('renouvèlman davans ajoute tan; monte touswit; desann apre', async () => {
-  const s = await shop();
+  const s = await shop(); await expire(s);
   const months = async () => (await db.query(`select p.code, round(extract(epoch from (sp.period_start - now()))/86400/30)::int m
     from subscription_payments sp join plans p on p.id=sp.plan_id where establishment_id=$1 order by recorded_at`, [s.id])).rows;
   await pay(s, 'basic'); await pay(s, 'basic');
@@ -272,7 +284,7 @@ const monthDays = async (n = 1) => Number((await db.query(`select extract(epoch 
 const near = (a, b, tol = 1) => assert.ok(Math.abs(a - b) < tol, `${a} != ${b}`);
 
 test('kredi: valè Basic ki rete a tounen jou Plus', async () => {
-  const s = await shop(); await pay(s, 'basic'); await shift(s, '10 days');
+  const s = await shop(); await expire(s); await pay(s, 'basic'); await shift(s, '10 days');
   const total = await monthDays(); const left = total - 10;
   await pay(s, 'plus');
   const m = await monthDays();
@@ -280,7 +292,7 @@ test('kredi: valè Basic ki rete a tounen jou Plus', async () => {
   assert.equal((await db.query('select count(*)::int n from subscription_credits where establishment_id=$1', [s.id])).rows[0].n, 1);
 });
 test('kredi: Basic anyèl + peman davans; pa gen doub benefis', async () => {
-  const s = await shop(); await pay(s, 'basic', 'year');
+  const s = await shop(); await expire(s); await pay(s, 'basic', 'year');
   await pay(s, 'plus');
   const m = await monthDays();
   near(await days(s), m * 6, 3);          // 1 mwa peye + 5 mwa kredi (500000 / 100000)
@@ -357,7 +369,7 @@ test('lis admin: filt, rechèch san wildcard, paj 20', async () => {
   assert.ok(second.length > 0 && !second.some((r) => all.some((a) => a.id === r.id)));
   assert.equal((await listShops('admin', 'all', '%')).length, 0);
   assert.ok((await listShops('admin', 'pending')).every((r) => r.verification === 'pending'));
-  const s = await shop(); await pay(s, 'basic'); await shift(s, '27 days');
+  const s = await shop(); await expire(s); await pay(s, 'basic'); await shift(s, '27 days');
   const found = await listShops('admin', 'expiring', `${s.owner}@test.ht`);
   assert.deepEqual(found.map((r) => r.id), [s.id]);
   assert.equal(found[0].plan_code, 'basic');

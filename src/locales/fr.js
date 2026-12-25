@@ -2202,6 +2202,7 @@ export default {
   "sub.title": "Payer l’abonnement",
   "sub.payThis": "Payer le plan {p}",
   "sub.lead": "Envoyez l’argent puis la photo du reçu. BN vérifie et active le forfait.",
+  "sub.keepDays": "Payez maintenant sans rien perdre : vos jours gratuits restants s’ajoutent à la fin du forfait.",
   "sub.month": "mois",
   "sub.send": "Montant à envoyer",
   "sub.rateLine": "{htg} ÷ taux BRH {r} ({d})",

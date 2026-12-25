@@ -2202,6 +2202,7 @@ export default {
   "sub.title": "Pay the subscription",
   "sub.payThis": "Pay for {p}",
   "sub.lead": "Send the money, then a photo of the receipt. BN checks it and activates the plan.",
+  "sub.keepDays": "Pay now and lose nothing: your remaining free days are added to the end of the plan.",
   "sub.month": "month",
   "sub.send": "Amount to send",
   "sub.rateLine": "{htg} ÷ BRH rate {r} ({d})",
