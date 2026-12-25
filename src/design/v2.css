@@ -319,6 +319,7 @@ table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:va
 .acc-table .link{min-height:0;padding:0;text-align:left;white-space:normal}
 .acc-table.wide{min-width:560px}
 .acc-code{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:5px}
+.acc-fill{display:none}.acc-fill td{border:0!important;padding:0!important}#rxprint .acc-fill{display:none!important}
 .acc-sides{display:grid;grid-template-columns:minmax(0,1fr);gap:21px;margin-bottom:21px}
 .acc-journal,.acc-journal ul,.acc-chart{list-style:none;margin:0;padding:0}
 .acc-entry{padding:13px 0;border-bottom:1px solid var(--line)}
@@ -333,7 +334,7 @@ table.preg tr.jot td{white-space:normal;text-align:left;position:static;color:va
 .acc-edit,.content .panel .formgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:end;width:100%}
 .acc-filter{margin-bottom:8px;max-width:420px}
 @media (min-width:700px){.acc-lines fieldset{grid-template-columns:2fr 1fr 1fr}.acc-lines fieldset label:first-of-type{grid-column:auto}.acc-entry ul li{grid-template-columns:minmax(0,1fr) 130px 130px}}
-@media (min-width:1024px){.acc-sides{grid-template-columns:1fr 1fr;gap:34px;align-items:start}.acc-chart{columns:2;column-gap:34px}.acc-chart li{break-inside:avoid}}
+@media (min-width:1024px){.acc-sides{grid-template-columns:1fr 1fr;gap:34px}.acc-sides .acc-table{height:100%}.acc-sides .acc-fill{display:table-row;height:100%}.acc-chart{columns:2;column-gap:34px}.acc-chart li{break-inside:avoid}}
 #rxprint .acc-table.wide{min-width:0}#rxprint .acc-sides{display:block}#rxprint .acc-table .final td{border-top:.6mm solid var(--ink)}
 .acc-cols{display:grid;grid-template-columns:minmax(0,1fr) 98px 98px;gap:8px;margin:0;padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600;font-size:14px}.acc-cols span:not(:first-child){text-align:right}
 .segment.periods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}

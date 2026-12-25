@@ -36,7 +36,7 @@ function resultTable(o) {
 }
 function balanceTable(o) {
   const b = balanceSheet(o);
-  return html`<div class="acc-sides">${two(t('acc.assets'), html`${rows(b.assets)}${total(t('acc.assetsTotal'), b.totalAssets, 'final')}`)}
+  return html`<div class="acc-sides">${two(t('acc.assets'), html`${rows(b.assets)}<tr class="acc-fill" aria-hidden="true"><td colspan="2"></td></tr>${total(t('acc.assetsTotal'), b.totalAssets, 'final')}`)}
     ${two(t('acc.sources'), html`${head(t('acc.equity'))}${rows(b.equity)}<tr><td>${t('acc.yearResult')}</td><td>${A(b.result)}</td></tr>${total(t('acc.equityTotal'), b.totalEquity)}
       ${head(t('acc.liabilities'))}${rows(b.liabilities)}${total(t('acc.liabilitiesTotal'), b.totalLiabilities)}${total(t('acc.sourcesTotal'), b.totalEquity + b.totalLiabilities, 'final')}`)}</div>`;
 }
