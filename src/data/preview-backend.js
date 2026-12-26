@@ -78,6 +78,7 @@ export function createPreviewBackend() {
       profile: async () => ({ verified: false, profile }), saveProfile: async (id, p) => { profile = p; },
       inbox: async () => requests.map((r) => ({ ...r })), answer: async (id, req) => { requests = requests.filter((r) => r.id !== req); },
     },
+    ia: { request: async () => ({ name: 'Claude', host: 'claude.ai' }), approve: async () => { throw new BackendError('inv.err.ai_old'); }, list: async () => [{ id: '1', name: 'Claude', scopes: ['figures', 'stock'], last_used_at: null }], cut: async () => {} },
     securityStatus: async () => ({ has_factor: mfaOn, required: false, aal2: mfaOn, need_code: false, need_enroll: false }),
     mfaEnroll: async () => ({ factorId: 'demo', qr: '', secret: 'DEMO SECRET KEY' }),
     mfaVerify: async (factorId) => { if (factorId === 'demo') mfaOn = true; },

@@ -14,7 +14,7 @@ self.addEventListener('message', (e) => { if (e.data === 'SKIP_WAITING') self.sk
 // Sèlman fichye app la. Done Supabase yo pa janm antre nan cache sa a.
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin || /^\/(api|\.well-known)\//.test(url.pathname)) return;
   // OCR (gwo fichye): cache apa ki pa efase lè app la mete ajou; telechaje yon sèl fwa, apre sa mache san entènèt.
   if (url.pathname.includes('/public/vendor/ocr/')) {
     e.respondWith(caches.open('bn-ocr-v1').then(async (cache) => {

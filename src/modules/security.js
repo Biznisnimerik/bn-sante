@@ -2,6 +2,7 @@
 import { html } from '../core/html.js';
 import { t } from '../core/i18n.js';
 import { appbar } from './ui.js';
+import { iaCard } from './ia.js';
 
 const codeField = () => html`<label class="field"><span>${t('mfa.code')}</span>
   <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>`;
@@ -26,7 +27,7 @@ export function securityScreen(s) {
       <div><p><b>${t(on ? 'sec.on' : 'sec.off')}</b></p><p class="meta">${t(on ? 'sec.onHelp' : 'sec.offHelp')}</p></div></div>
     ${on ? html`<button class="btn ghost" data-sec="disable">${t('sec.disable')}</button>` : html`<button class="btn" data-sec="enable">${t('sec.enable')}</button>`}`;
   return html`${appbar(s, t('sec.title'), t('sec.subtitle'), '#/more')}<div class="content narrow">
-    <section class="card panel"><h2 class="h2">${t('mfa.codeTitle')}</h2><p class="meta">${t('sec.lead')}</p>${body}</section></div>`;
+    <section class="card panel"><h2 class="h2">${t('mfa.codeTitle')}</h2><p class="meta">${t('sec.lead')}</p>${body}</section>${iaCard(s)}</div>`;
 }
 
 export function createSecurityController({ state, getBackend, render, toast }) {

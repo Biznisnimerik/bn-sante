@@ -1164,3 +1164,5 @@ table.rep th{font-size:12px;color:var(--muted);font-weight:600}
 .empty.art .art3d{width:150px;margin:0 auto 8px}
 @media (min-width:880px){.auth-hero{position:sticky;top:0;height:100vh;min-height:0;align-self:start}.auth-hero .hero-points{margin-bottom:0}.auth-hero .find-cta{margin-bottom:auto}}
 @media (min-width:880px) and (max-width:1200px),(min-width:880px) and (max-height:720px){.auth-hero .hero-art{display:none}}
+.ia-page img{border-radius:13px}.ia-page .btn,.ia-row .btn{min-height:44px;text-align:center}.ia-pick{display:flex;gap:13px;align-items:center;min-height:44px}.ia-pick input{width:21px;height:21px;min-height:0;flex:none;margin:0}
+.ia-row{display:flex;gap:13px;align-items:center;justify-content:space-between;border-top:1px solid var(--line,rgba(127,127,127,.25));padding-top:13px}.ia-row p{margin:0}.ia-row>div{min-width:0;overflow-wrap:anywhere}

@@ -1,6 +1,12 @@
 {
   "buildCommand": "node scripts/build.mjs",
   "outputDirectory": "dist",
+  "rewrites": [
+    {"source":"/api/v1/:path*","destination":"https://umbjsbocwyvvsniterdg.supabase.co/functions/v1/ia/v1/:path*"},
+    {"source":"/.well-known/oauth-protected-resource/api/v1/mcp","destination":"https://umbjsbocwyvvsniterdg.supabase.co/functions/v1/ia/v1/oauth/resource"},
+    {"source":"/.well-known/oauth-protected-resource","destination":"https://umbjsbocwyvvsniterdg.supabase.co/functions/v1/ia/v1/oauth/resource"},
+    {"source":"/.well-known/oauth-authorization-server","destination":"https://umbjsbocwyvvsniterdg.supabase.co/functions/v1/ia/v1/oauth/server"}
+  ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/(.*)", "headers": [

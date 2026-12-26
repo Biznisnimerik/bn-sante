@@ -76,6 +76,13 @@ export function createBackend(client) {
     signOut: () => auth(client.auth.signOut({ scope: 'local' })),
     // 2 etap (TOTP). Sèvè a refize done yo si sesyon an pa fini 2 etap (0013_mfa.sql).
     securityStatus: () => rpc('security_status'),
+    // IA ki konekte (0048_ai.sql): pwopriyetè a sèlman
+    ia: {
+      request: (id, req) => rpc('ai_request_get', { p_establishment: id, p_id: req }),
+      approve: (id, req, scopes) => rpc('ai_approve', { p_establishment: id, p_id: req, p_scopes: scopes }),
+      list: (id) => rpc('ai_connection_list', { p_establishment: id }),
+      cut: (id, con) => rpc('ai_disconnect', { p_establishment: id, p_id: con }),
+    },
     // Vitrin piblik ak demann randevou (0030_public_care.sql); directory ak request mache san kont
     controls: {
       snapshot: (id) => rpc('controls_snapshot', { p_establishment: id }),
